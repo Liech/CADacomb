@@ -1,11 +1,19 @@
 ﻿#include "SceneGraph.h"
 
+#include "CADacomb/SceneGraph/Port/MatrixPort.h"
+
 #include <algorithm>
 #include <stdexcept>
 
 namespace CADacomb::SceneGraph
 {
-    SceneGraph::SceneGraph() {}
+    SceneGraph::SceneGraph()
+    {
+        rootNode = std::make_shared<SceneNode>();
+        rootNode->setName("Root");
+        rootNode->addPort(std::make_unique<MatrixPort>());
+        nodes.push_back(rootNode);
+    }
 
     SceneGraph::~SceneGraph() {}
 
@@ -16,10 +24,25 @@ namespace CADacomb::SceneGraph
 
     bool SceneGraph::removeNode(const GUID& nodeId)
     {
+        if (nodeId == rootNode->getId())
+        {
+            return false;
+        }
+
         std::erase_if(connections, [&nodeId](const std::shared_ptr<PortConnection>& connection) { return connection->getParentNodeId() == nodeId || connection->getChildNodeId() == nodeId; });
 
         size_t removedCount = std::erase_if(nodes, [&nodeId](const std::shared_ptr<SceneNode>& node) { return node->getId() == nodeId; });
         return removedCount > 0;
+    }
+
+    std::weak_ptr<SceneNode> SceneGraph::getRootNode()
+    {
+        return rootNode;
+    }
+
+    std::weak_ptr<const SceneNode> SceneGraph::getRootNode() const
+    {
+        return rootNode;
     }
 
     std::weak_ptr<SceneNode> SceneGraph::getNode(const GUID& nodeId)
@@ -58,7 +81,7 @@ namespace CADacomb::SceneGraph
         const GUID& childNodeId  = connection.getChildNodeId();
         const GUID& childPortId  = connection.getChildPortId();
 
-        if (parentNodeId == childNodeId)
+        if (parentNodeId == childNodeId || childNodeId == rootNode->getId())
         {
             return false;
         }
@@ -125,6 +148,18 @@ namespace CADacomb::SceneGraph
     {
         size_t removedCount = std::erase_if(connections, [&connectionId](const std::shared_ptr<PortConnection>& connection) { return connection->getId() == connectionId; });
         return removedCount > 0;
+    }
+
+    std::weak_ptr<PortConnection> SceneGraph::getConnection(const GUID& connectionId)
+    {
+        for (const std::shared_ptr<PortConnection>& connection : connections)
+        {
+            if (connection->getId() == connectionId)
+            {
+                return connection;
+            }
+        }
+        return std::weak_ptr<PortConnection>();
     }
 
     std::weak_ptr<const PortConnection> SceneGraph::getConnection(const GUID& connectionId) const
@@ -211,6 +246,8 @@ namespace CADacomb::SceneGraph
 }
 
 #ifdef ISTESTPROJECT
+#include "CADacomb/SceneGraph/Port/OriginPort.h"
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -658,5 +695,75 @@ TEST_CASE("SceneGraph/DisconnectAndRemoveNodeCleanup")
     CHECK(graph.getConnections().empty());
     CHECK(graph.getNode(parentId).expired());
     CHECK_THROWS_AS(graph.getWorldTransform(parentId), std::out_of_range);
+}
+
+TEST_CASE("SceneGraph/OwnedRootWithMatrixPortAndOriginPortAssets")
+{
+    CADacomb::SceneGraph::SceneGraph graph;
+
+    std::shared_ptr<CADacomb::SceneGraph::SceneNode> root = graph.getRootNode().lock();
+    REQUIRE(root != nullptr);
+    CHECK(root->getName() == "Root");
+    CHECK(graph.getWorldTransform(root->getId()) == glm::dmat4(1.0));
+    CHECK_FALSE(graph.removeNode(root->getId()));
+    REQUIRE(root->getPorts().size() == 1);
+
+    CADacomb::GUID rootMatrixPortId = root->getPorts()[0]->getId();
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode>  asset1         = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                    asset1Id       = asset1->getId();
+    std::unique_ptr<CADacomb::SceneGraph::OriginPort> asset1Origin   = std::make_unique<CADacomb::SceneGraph::OriginPort>();
+    CADacomb::GUID                                    asset1OriginId = asset1Origin->getId();
+    asset1->addPort(std::move(asset1Origin));
+    graph.addNode(std::move(asset1));
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode>  asset2         = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                    asset2Id       = asset2->getId();
+    std::unique_ptr<CADacomb::SceneGraph::OriginPort> asset2Origin   = std::make_unique<CADacomb::SceneGraph::OriginPort>();
+    CADacomb::GUID                                    asset2OriginId = asset2Origin->getId();
+    asset2->addPort(std::move(asset2Origin));
+    graph.addNode(std::move(asset2));
+
+    glm::dmat4                           transform1 = glm::translate(glm::dmat4(1.0), glm::dvec3(2.0, 3.0, 4.0));
+    CADacomb::SceneGraph::PortConnection conn1;
+    conn1.setParentNodeId(root->getId());
+    conn1.setParentPortId(rootMatrixPortId);
+    conn1.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(transform1));
+    conn1.setChildNodeId(asset1Id);
+    conn1.setChildPortId(asset1OriginId);
+    REQUIRE(graph.connect(conn1));
+
+    glm::dmat4                           transform2 = glm::translate(glm::dmat4(1.0), glm::dvec3(-5.0, 1.0, 0.0)) * glm::rotate(glm::dmat4(1.0), glm::radians(90.0), glm::dvec3(0.0, 1.0, 0.0));
+    CADacomb::SceneGraph::PortConnection conn2;
+    conn2.setParentNodeId(root->getId());
+    conn2.setParentPortId(rootMatrixPortId);
+    conn2.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(transform2));
+    conn2.setChildNodeId(asset2Id);
+    conn2.setChildPortId(asset2OriginId);
+    REQUIRE(graph.connect(conn2));
+
+    CHECK(graph.getWorldTransform(asset1Id) == transform1);
+    CHECK(graph.getWorldTransform(asset2Id) == transform2);
+
+    glm::dmat4                                            updatedTransform1 = glm::translate(glm::dmat4(1.0), glm::dvec3(9.0, 8.0, 7.0));
+    std::shared_ptr<CADacomb::SceneGraph::PortConnection> mutableConn1      = graph.getConnection(conn1.getId()).lock();
+    REQUIRE(mutableConn1 != nullptr);
+    mutableConn1->setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(updatedTransform1));
+    CHECK(graph.getWorldTransform(asset1Id) == updatedTransform1);
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode>  externalParent = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                    externalId     = externalParent->getId();
+    std::unique_ptr<CADacomb::SceneGraph::OriginPort> extOrigin      = std::make_unique<CADacomb::SceneGraph::OriginPort>();
+    CADacomb::GUID                                    extOriginId    = extOrigin->getId();
+    externalParent->addPort(std::move(extOrigin));
+    graph.addNode(std::move(externalParent));
+
+    CADacomb::SceneGraph::PortConnection attachRootAsChild;
+    attachRootAsChild.setParentNodeId(externalId);
+    attachRootAsChild.setParentPortId(extOriginId);
+    attachRootAsChild.setChildNodeId(root->getId());
+    attachRootAsChild.setChildPortId(rootMatrixPortId);
+    attachRootAsChild.setChildParameters(CADacomb::SceneGraph::MatrixPort::toParameters(glm::dmat4(1.0)));
+    CHECK_FALSE(graph.canConnect(attachRootAsChild));
 }
 #endif

@@ -205,8 +205,16 @@ set(SceneGraph_Files
 source_group("Source/SceneGraph" FILES ${SceneGraph_Files})
 
 set(SceneGraph_Port_Files
+    "Source/CADacomb/SceneGraph/Port/FixedPort.h"
+    "Source/CADacomb/SceneGraph/Port/FixedPort.cpp"
+    "Source/CADacomb/SceneGraph/Port/MatrixPort.h"
+    "Source/CADacomb/SceneGraph/Port/MatrixPort.cpp"
+    "Source/CADacomb/SceneGraph/Port/OriginPort.h"
+    "Source/CADacomb/SceneGraph/Port/OriginPort.cpp"
     "Source/CADacomb/SceneGraph/Port/Port.h"
     "Source/CADacomb/SceneGraph/Port/Port.cpp"
+    "Source/CADacomb/SceneGraph/Port/PortColorRegistry.h"
+    "Source/CADacomb/SceneGraph/Port/PortColorRegistry.cpp"
     "Source/CADacomb/SceneGraph/Port/PortGender.h"
 )
 source_group("Source/SceneGraph/Port" FILES ${SceneGraph_Port_Files})

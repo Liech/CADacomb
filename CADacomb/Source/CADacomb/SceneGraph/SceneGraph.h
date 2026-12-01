@@ -20,6 +20,8 @@ namespace CADacomb::SceneGraph
 
         void                                           addNode(std::unique_ptr<SceneNode> node);
         bool                                           removeNode(const GUID& nodeId);
+        std::weak_ptr<SceneNode>                       getRootNode();
+        std::weak_ptr<const SceneNode>                 getRootNode() const;
         std::weak_ptr<SceneNode>                       getNode(const GUID& nodeId);
         std::weak_ptr<const SceneNode>                 getNode(const GUID& nodeId) const;
         const std::vector<std::shared_ptr<SceneNode>>& getNodes() const;
@@ -27,6 +29,7 @@ namespace CADacomb::SceneGraph
         bool                                                canConnect(const PortConnection& connection) const;
         bool                                                connect(const PortConnection& connection);
         bool                                                disconnect(const GUID& connectionId);
+        std::weak_ptr<PortConnection>                       getConnection(const GUID& connectionId);
         std::weak_ptr<const PortConnection>                 getConnection(const GUID& connectionId) const;
         const std::vector<std::shared_ptr<PortConnection>>& getConnections() const;
 
@@ -37,6 +40,7 @@ namespace CADacomb::SceneGraph
         std::shared_ptr<const PortConnection> getParentConnection(const GUID& childNodeId) const;
         size_t                                getConnectionCount(const GUID& nodeId, const GUID& portId) const;
 
+        std::shared_ptr<SceneNode>                   rootNode;
         std::vector<std::shared_ptr<SceneNode>>      nodes;
         std::vector<std::shared_ptr<PortConnection>> connections;
     };
