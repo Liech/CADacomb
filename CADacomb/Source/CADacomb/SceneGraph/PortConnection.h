@@ -1,20 +1,23 @@
 ﻿#pragma once
 
+#include "CADacomb/SceneGraph/ConnectionMode.h"
 #include "CADacomb/Util/GUID.h"
 
 #include <vector>
 
 namespace CADacomb::SceneGraph
 {
-    // Directed attachment between a parent node port and a child node port with per-side parameters.
+    // Directed attachment or link between a parent node port and a child node port with per-side parameters.
     class PortConnection
     {
       public:
         PortConnection();
         virtual ~PortConnection();
 
-        void        setId(const GUID& id);
-        const GUID& getId() const;
+        void           setId(const GUID& id);
+        const GUID&    getId() const;
+        void           setMode(ConnectionMode mode);
+        ConnectionMode getMode() const;
 
         void                       setParentNodeId(const GUID& parentNodeId);
         const GUID&                getParentNodeId() const;
@@ -31,6 +34,7 @@ namespace CADacomb::SceneGraph
 
       private:
         GUID                id;
+        ConnectionMode      mode = ConnectionMode::Attach;
         GUID                parentNodeId;
         GUID                parentPortId;
         std::vector<double> parentParameters;

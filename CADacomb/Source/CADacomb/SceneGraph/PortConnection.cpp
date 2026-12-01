@@ -19,6 +19,16 @@ namespace CADacomb::SceneGraph
         return id;
     }
 
+    void PortConnection::setMode(ConnectionMode mode)
+    {
+        this->mode = mode;
+    }
+
+    ConnectionMode PortConnection::getMode() const
+    {
+        return mode;
+    }
+
     void PortConnection::setParentNodeId(const GUID& parentNodeId)
     {
         this->parentNodeId = parentNodeId;
@@ -93,8 +103,10 @@ TEST_CASE("PortConnection/ConstructionAndSetters")
     CADacomb::SceneGraph::PortConnection connection;
 
     CHECK_FALSE(connection.getId().toString().empty());
+    CHECK(connection.getMode() == CADacomb::SceneGraph::ConnectionMode::Attach);
 
     connection.setId(customId);
+    connection.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
     connection.setParentNodeId(parentNodeId);
     connection.setParentPortId(parentPortId);
     connection.setParentParameters({ 1.0, 2.0 });
@@ -103,6 +115,7 @@ TEST_CASE("PortConnection/ConstructionAndSetters")
     connection.setChildParameters({ 0.5 });
 
     CHECK(connection.getId() == customId);
+    CHECK(connection.getMode() == CADacomb::SceneGraph::ConnectionMode::Link);
     CHECK(connection.getParentNodeId() == parentNodeId);
     CHECK(connection.getParentPortId() == parentPortId);
     CHECK(connection.getParentParameters() == std::vector<double>{ 1.0, 2.0 });

@@ -27,7 +27,12 @@ namespace CADacomb::SceneGraph
         return PortGender::Female;
     }
 
-    size_t MatrixPort::getMaxConnections() const
+    size_t MatrixPort::getMaxAttachments() const
+    {
+        return std::numeric_limits<size_t>::max();
+    }
+
+    size_t MatrixPort::getMaxLinks() const
     {
         return std::numeric_limits<size_t>::max();
     }
@@ -86,7 +91,8 @@ TEST_CASE("MatrixPort/PropertiesAndCompatibilityWithOriginPort")
     CHECK(matrixPort.getType() == "Base");
     CHECK(matrixPort.getDimensionCount() == 16);
     CHECK(matrixPort.getGender() == CADacomb::SceneGraph::PortGender::Female);
-    CHECK(matrixPort.getMaxConnections() == std::numeric_limits<size_t>::max());
+    CHECK(matrixPort.getMaxAttachments() == std::numeric_limits<size_t>::max());
+    CHECK(matrixPort.getMaxLinks() == std::numeric_limits<size_t>::max());
 
     CHECK(matrixPort.isCompatibleWith(originPort));
     CHECK(originPort.isCompatibleWith(matrixPort));

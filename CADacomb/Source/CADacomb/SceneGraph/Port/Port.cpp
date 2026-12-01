@@ -65,7 +65,8 @@ class MockCompatibilityPort : public CADacomb::SceneGraph::Port
     std::string                      getType() const override;
     size_t                           getDimensionCount() const override;
     CADacomb::SceneGraph::PortGender getGender() const override;
-    size_t                           getMaxConnections() const override;
+    size_t                           getMaxAttachments() const override;
+    size_t                           getMaxLinks() const override;
     glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
 
   private:
@@ -96,7 +97,12 @@ CADacomb::SceneGraph::PortGender MockCompatibilityPort::getGender() const
     return gender;
 }
 
-size_t MockCompatibilityPort::getMaxConnections() const
+size_t MockCompatibilityPort::getMaxAttachments() const
+{
+    return 1;
+}
+
+size_t MockCompatibilityPort::getMaxLinks() const
 {
     return 1;
 }

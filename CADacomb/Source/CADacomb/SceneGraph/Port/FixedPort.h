@@ -14,7 +14,8 @@ namespace CADacomb::SceneGraph
         std::string getType() const override;
         size_t      getDimensionCount() const override;
         PortGender  getGender() const override;
-        size_t      getMaxConnections() const override;
+        size_t      getMaxAttachments() const override;
+        size_t      getMaxLinks() const override;
         glm::dmat4  evaluate(const std::vector<double>& parameters) const override;
 
         const glm::dmat4& getTransformation() const;

@@ -195,6 +195,7 @@ set(Util_Files
 source_group("Source/Util" FILES ${Util_Files})
 
 set(SceneGraph_Files
+    "Source/CADacomb/SceneGraph/ConnectionMode.h"
     "Source/CADacomb/SceneGraph/PortConnection.h"
     "Source/CADacomb/SceneGraph/PortConnection.cpp"
     "Source/CADacomb/SceneGraph/SceneGraph.h"

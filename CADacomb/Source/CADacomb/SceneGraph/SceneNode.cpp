@@ -84,7 +84,8 @@ class MockNodePort : public CADacomb::SceneGraph::Port
     std::string                      getType() const override;
     size_t                           getDimensionCount() const override;
     CADacomb::SceneGraph::PortGender getGender() const override;
-    size_t                           getMaxConnections() const override;
+    size_t                           getMaxAttachments() const override;
+    size_t                           getMaxLinks() const override;
     glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
 };
 
@@ -107,7 +108,12 @@ CADacomb::SceneGraph::PortGender MockNodePort::getGender() const
     return CADacomb::SceneGraph::PortGender::Female;
 }
 
-size_t MockNodePort::getMaxConnections() const
+size_t MockNodePort::getMaxAttachments() const
+{
+    return 1;
+}
+
+size_t MockNodePort::getMaxLinks() const
 {
     return 1;
 }

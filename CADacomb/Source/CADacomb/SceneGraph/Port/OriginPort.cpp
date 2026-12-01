@@ -1,5 +1,6 @@
 ﻿#include "OriginPort.h"
 
+#include <limits>
 #include <stdexcept>
 
 namespace CADacomb::SceneGraph
@@ -26,9 +27,14 @@ namespace CADacomb::SceneGraph
         return PortGender::Male;
     }
 
-    size_t OriginPort::getMaxConnections() const
+    size_t OriginPort::getMaxAttachments() const
     {
         return 1;
+    }
+
+    size_t OriginPort::getMaxLinks() const
+    {
+        return std::numeric_limits<size_t>::max();
     }
 
     glm::dmat4 OriginPort::evaluate(const std::vector<double>& parameters) const
@@ -53,7 +59,8 @@ TEST_CASE("OriginPort/PropertiesAndEvaluate")
     CHECK(port.getType() == "Base");
     CHECK(port.getDimensionCount() == 0);
     CHECK(port.getGender() == CADacomb::SceneGraph::PortGender::Male);
-    CHECK(port.getMaxConnections() == 1);
+    CHECK(port.getMaxAttachments() == 1);
+    CHECK(port.getMaxLinks() == std::numeric_limits<size_t>::max());
     CHECK(port.evaluate({}) == glm::dmat4(1.0));
 }
 

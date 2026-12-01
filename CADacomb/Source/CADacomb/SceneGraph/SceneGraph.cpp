@@ -81,7 +81,7 @@ namespace CADacomb::SceneGraph
         const GUID& childNodeId  = connection.getChildNodeId();
         const GUID& childPortId  = connection.getChildPortId();
 
-        if (parentNodeId == childNodeId || childNodeId == rootNode->getId())
+        if (parentNodeId == childNodeId)
         {
             return false;
         }
@@ -110,22 +110,43 @@ namespace CADacomb::SceneGraph
             return false;
         }
 
-        if (getConnectionCount(parentNodeId, parentPortId) >= parentPort->getMaxConnections())
+        ConnectionMode mode = connection.getMode();
+        if (mode == ConnectionMode::Attach)
+        {
+            if (childNodeId == rootNode->getId())
+            {
+                return false;
+            }
+
+            if (getConnectionCount(parentNodeId, parentPortId, ConnectionMode::Attach) >= parentPort->getMaxAttachments())
+            {
+                return false;
+            }
+
+            if (getConnectionCount(childNodeId, childPortId, ConnectionMode::Attach) >= childPort->getMaxAttachments())
+            {
+                return false;
+            }
+
+            if (getParentAttachment(childNodeId) != nullptr)
+            {
+                return false;
+            }
+
+            if (isAncestor(childNodeId, parentNodeId))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        if (getConnectionCount(parentNodeId, parentPortId, ConnectionMode::Link) >= parentPort->getMaxLinks())
         {
             return false;
         }
 
-        if (getConnectionCount(childNodeId, childPortId) >= childPort->getMaxConnections())
-        {
-            return false;
-        }
-
-        if (getParentConnection(childNodeId) != nullptr)
-        {
-            return false;
-        }
-
-        if (isAncestor(childNodeId, parentNodeId))
+        if (getConnectionCount(childNodeId, childPortId, ConnectionMode::Link) >= childPort->getMaxLinks())
         {
             return false;
         }
@@ -187,18 +208,18 @@ namespace CADacomb::SceneGraph
             throw std::out_of_range("SceneNode not found in SceneGraph");
         }
 
-        std::shared_ptr<const PortConnection> parentConnection = getParentConnection(nodeId);
-        if (parentConnection == nullptr)
+        std::shared_ptr<const PortConnection> parentAttachment = getParentAttachment(nodeId);
+        if (parentAttachment == nullptr)
         {
             return glm::dmat4(1.0);
         }
 
-        std::shared_ptr<const SceneNode> parentNode       = getNode(parentConnection->getParentNodeId()).lock();
-        std::shared_ptr<const Port>      parentPort       = parentNode->getPort(parentConnection->getParentPortId()).lock();
-        std::shared_ptr<const Port>      childPort        = node->getPort(parentConnection->getChildPortId()).lock();
+        std::shared_ptr<const SceneNode> parentNode       = getNode(parentAttachment->getParentNodeId()).lock();
+        std::shared_ptr<const Port>      parentPort       = parentNode->getPort(parentAttachment->getParentPortId()).lock();
+        std::shared_ptr<const Port>      childPort        = node->getPort(parentAttachment->getChildPortId()).lock();
         glm::dmat4                       parentWorld      = getWorldTransform(parentNode->getId());
-        glm::dmat4                       parentPortMatrix = parentPort->evaluate(parentConnection->getParentParameters());
-        glm::dmat4                       childPortMatrix  = childPort->evaluate(parentConnection->getChildParameters());
+        glm::dmat4                       parentPortMatrix = parentPort->evaluate(parentAttachment->getParentParameters());
+        glm::dmat4                       childPortMatrix  = childPort->evaluate(parentAttachment->getChildParameters());
 
         return parentWorld * parentPortMatrix * glm::inverse(childPortMatrix);
     }
@@ -206,24 +227,24 @@ namespace CADacomb::SceneGraph
     bool SceneGraph::isAncestor(const GUID& potentialAncestorId, const GUID& nodeId) const
     {
         GUID                                  currentId        = nodeId;
-        std::shared_ptr<const PortConnection> parentConnection = getParentConnection(currentId);
-        while (parentConnection != nullptr)
+        std::shared_ptr<const PortConnection> parentAttachment = getParentAttachment(currentId);
+        while (parentAttachment != nullptr)
         {
-            if (parentConnection->getParentNodeId() == potentialAncestorId)
+            if (parentAttachment->getParentNodeId() == potentialAncestorId)
             {
                 return true;
             }
-            currentId        = parentConnection->getParentNodeId();
-            parentConnection = getParentConnection(currentId);
+            currentId        = parentAttachment->getParentNodeId();
+            parentAttachment = getParentAttachment(currentId);
         }
         return false;
     }
 
-    std::shared_ptr<const PortConnection> SceneGraph::getParentConnection(const GUID& childNodeId) const
+    std::shared_ptr<const PortConnection> SceneGraph::getParentAttachment(const GUID& childNodeId) const
     {
         for (const std::shared_ptr<PortConnection>& connection : connections)
         {
-            if (connection->getChildNodeId() == childNodeId)
+            if (connection->getMode() == ConnectionMode::Attach && connection->getChildNodeId() == childNodeId)
             {
                 return connection;
             }
@@ -231,11 +252,15 @@ namespace CADacomb::SceneGraph
         return nullptr;
     }
 
-    size_t SceneGraph::getConnectionCount(const GUID& nodeId, const GUID& portId) const
+    size_t SceneGraph::getConnectionCount(const GUID& nodeId, const GUID& portId, ConnectionMode mode) const
     {
         size_t count = 0;
         for (const std::shared_ptr<PortConnection>& connection : connections)
         {
+            if (connection->getMode() != mode)
+            {
+                continue;
+            }
             if ((connection->getParentNodeId() == nodeId && connection->getParentPortId() == portId) || (connection->getChildNodeId() == nodeId && connection->getChildPortId() == portId))
             {
                 count++;
@@ -246,6 +271,7 @@ namespace CADacomb::SceneGraph
 }
 
 #ifdef ISTESTPROJECT
+#include "CADacomb/SceneGraph/Port/MatrixPort.h"
 #include "CADacomb/SceneGraph/Port/OriginPort.h"
 
 #include <catch2/catch_approx.hpp>
@@ -256,26 +282,29 @@ namespace CADacomb::SceneGraph
 class MockFixedPort : public CADacomb::SceneGraph::Port
 {
   public:
-    MockFixedPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxConnections, const glm::dmat4& localTransform);
+    MockFixedPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxAttachments, size_t maxLinks, const glm::dmat4& localTransform);
     virtual ~MockFixedPort();
 
     std::string                      getType() const override;
     size_t                           getDimensionCount() const override;
     CADacomb::SceneGraph::PortGender getGender() const override;
-    size_t                           getMaxConnections() const override;
+    size_t                           getMaxAttachments() const override;
+    size_t                           getMaxLinks() const override;
     glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
 
   private:
     std::string                      type;
     CADacomb::SceneGraph::PortGender gender;
-    size_t                           maxConnections;
+    size_t                           maxAttachments;
+    size_t                           maxLinks;
     glm::dmat4                       localTransform;
 };
 
-MockFixedPort::MockFixedPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxConnections, const glm::dmat4& localTransform)
+MockFixedPort::MockFixedPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxAttachments, size_t maxLinks, const glm::dmat4& localTransform)
   : type(type)
   , gender(gender)
-  , maxConnections(maxConnections)
+  , maxAttachments(maxAttachments)
+  , maxLinks(maxLinks)
   , localTransform(localTransform)
 {
 }
@@ -297,9 +326,14 @@ CADacomb::SceneGraph::PortGender MockFixedPort::getGender() const
     return gender;
 }
 
-size_t MockFixedPort::getMaxConnections() const
+size_t MockFixedPort::getMaxAttachments() const
 {
-    return maxConnections;
+    return maxAttachments;
+}
+
+size_t MockFixedPort::getMaxLinks() const
+{
+    return maxLinks;
 }
 
 glm::dmat4 MockFixedPort::evaluate(const std::vector<double>&) const
@@ -310,26 +344,29 @@ glm::dmat4 MockFixedPort::evaluate(const std::vector<double>&) const
 class MockAxisPort : public CADacomb::SceneGraph::Port
 {
   public:
-    MockAxisPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxConnections, const glm::dmat4& baseTransform);
+    MockAxisPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxAttachments, size_t maxLinks, const glm::dmat4& baseTransform);
     virtual ~MockAxisPort();
 
     std::string                      getType() const override;
     size_t                           getDimensionCount() const override;
     CADacomb::SceneGraph::PortGender getGender() const override;
-    size_t                           getMaxConnections() const override;
+    size_t                           getMaxAttachments() const override;
+    size_t                           getMaxLinks() const override;
     glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
 
   private:
     std::string                      type;
     CADacomb::SceneGraph::PortGender gender;
-    size_t                           maxConnections;
+    size_t                           maxAttachments;
+    size_t                           maxLinks;
     glm::dmat4                       baseTransform;
 };
 
-MockAxisPort::MockAxisPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxConnections, const glm::dmat4& baseTransform)
+MockAxisPort::MockAxisPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxAttachments, size_t maxLinks, const glm::dmat4& baseTransform)
   : type(type)
   , gender(gender)
-  , maxConnections(maxConnections)
+  , maxAttachments(maxAttachments)
+  , maxLinks(maxLinks)
   , baseTransform(baseTransform)
 {
 }
@@ -351,9 +388,14 @@ CADacomb::SceneGraph::PortGender MockAxisPort::getGender() const
     return gender;
 }
 
-size_t MockAxisPort::getMaxConnections() const
+size_t MockAxisPort::getMaxAttachments() const
 {
-    return maxConnections;
+    return maxAttachments;
+}
+
+size_t MockAxisPort::getMaxLinks() const
+{
+    return maxLinks;
 }
 
 glm::dmat4 MockAxisPort::evaluate(const std::vector<double>& parameters) const
@@ -369,9 +411,9 @@ TEST_CASE("SceneGraph/GenderAndTypeCompatibility")
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> parent     = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   parentId   = parent->getId();
-    std::unique_ptr<MockFixedPort>                   pMale      = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 4, glm::dmat4(1.0));
-    std::unique_ptr<MockFixedPort>                   pFemale    = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 4, glm::dmat4(1.0));
-    std::unique_ptr<MockFixedPort>                   pNeutral   = std::make_unique<MockFixedPort>("Rail", CADacomb::SceneGraph::PortGender::Neutral, 4, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   pMale      = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 4, 4, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   pFemale    = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 4, 4, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   pNeutral   = std::make_unique<MockFixedPort>("Rail", CADacomb::SceneGraph::PortGender::Neutral, 4, 4, glm::dmat4(1.0));
     CADacomb::GUID                                   pMaleId    = pMale->getId();
     CADacomb::GUID                                   pFemaleId  = pFemale->getId();
     CADacomb::GUID                                   pNeutralId = pNeutral->getId();
@@ -382,10 +424,10 @@ TEST_CASE("SceneGraph/GenderAndTypeCompatibility")
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> child      = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   childId    = child->getId();
-    std::unique_ptr<MockFixedPort>                   cFemale    = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, glm::dmat4(1.0));
-    std::unique_ptr<MockFixedPort>                   cMale      = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, glm::dmat4(1.0));
-    std::unique_ptr<MockFixedPort>                   cBolt      = std::make_unique<MockFixedPort>("Bolt", CADacomb::SceneGraph::PortGender::Female, 1, glm::dmat4(1.0));
-    std::unique_ptr<MockFixedPort>                   cNeutral   = std::make_unique<MockFixedPort>("Rail", CADacomb::SceneGraph::PortGender::Neutral, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   cFemale    = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   cMale      = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   cBolt      = std::make_unique<MockFixedPort>("Bolt", CADacomb::SceneGraph::PortGender::Female, 1, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   cNeutral   = std::make_unique<MockFixedPort>("Rail", CADacomb::SceneGraph::PortGender::Neutral, 1, 1, glm::dmat4(1.0));
     CADacomb::GUID                                   cFemaleId  = cFemale->getId();
     CADacomb::GUID                                   cMaleId    = cMale->getId();
     CADacomb::GUID                                   cBoltId    = cBolt->getId();
@@ -436,24 +478,25 @@ TEST_CASE("SceneGraph/SlotCapacityAndDimensionValidation")
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> hub     = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   hubId   = hub->getId();
-    std::unique_ptr<MockFixedPort>                   oneSlot = std::make_unique<MockFixedPort>("Socket", CADacomb::SceneGraph::PortGender::Female, 1, glm::dmat4(1.0));
-    std::unique_ptr<MockAxisPort>                    rail = std::make_unique<MockAxisPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, std::numeric_limits<size_t>::max(), glm::dmat4(1.0));
-    CADacomb::GUID                                   oneSlotId = oneSlot->getId();
-    CADacomb::GUID                                   railId    = rail->getId();
+    std::unique_ptr<MockFixedPort>                   oneSlot = std::make_unique<MockFixedPort>("Socket", CADacomb::SceneGraph::PortGender::Female, 1, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockAxisPort>                    rail =
+      std::make_unique<MockAxisPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max(), glm::dmat4(1.0));
+    CADacomb::GUID oneSlotId = oneSlot->getId();
+    CADacomb::GUID railId    = rail->getId();
     hub->addPort(std::move(oneSlot));
     hub->addPort(std::move(rail));
     graph.addNode(std::move(hub));
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> plug1    = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   plug1Id  = plug1->getId();
-    std::unique_ptr<MockFixedPort>                   p1Port   = std::make_unique<MockFixedPort>("Socket", CADacomb::SceneGraph::PortGender::Male, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   p1Port   = std::make_unique<MockFixedPort>("Socket", CADacomb::SceneGraph::PortGender::Male, 1, 1, glm::dmat4(1.0));
     CADacomb::GUID                                   p1PortId = p1Port->getId();
     plug1->addPort(std::move(p1Port));
     graph.addNode(std::move(plug1));
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> plug2    = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   plug2Id  = plug2->getId();
-    std::unique_ptr<MockFixedPort>                   p2Port   = std::make_unique<MockFixedPort>("Socket", CADacomb::SceneGraph::PortGender::Male, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   p2Port   = std::make_unique<MockFixedPort>("Socket", CADacomb::SceneGraph::PortGender::Male, 1, 1, glm::dmat4(1.0));
     CADacomb::GUID                                   p2PortId = p2Port->getId();
     plug2->addPort(std::move(p2Port));
     graph.addNode(std::move(plug2));
@@ -474,14 +517,14 @@ TEST_CASE("SceneGraph/SlotCapacityAndDimensionValidation")
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> clamp1   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   clamp1Id = clamp1->getId();
-    std::unique_ptr<MockFixedPort>                   c1Port   = std::make_unique<MockFixedPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   c1Port   = std::make_unique<MockFixedPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, 1, 1, glm::dmat4(1.0));
     CADacomb::GUID                                   c1PortId = c1Port->getId();
     clamp1->addPort(std::move(c1Port));
     graph.addNode(std::move(clamp1));
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> clamp2   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   clamp2Id = clamp2->getId();
-    std::unique_ptr<MockFixedPort>                   c2Port   = std::make_unique<MockFixedPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   c2Port   = std::make_unique<MockFixedPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, 1, 1, glm::dmat4(1.0));
     CADacomb::GUID                                   c2PortId = c2Port->getId();
     clamp2->addPort(std::move(c2Port));
     graph.addNode(std::move(clamp2));
@@ -518,8 +561,8 @@ TEST_CASE("SceneGraph/TopologyRejectsSelfSingleParentAndCycles")
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> nodeA   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   nodeAId = nodeA->getId();
-    std::unique_ptr<MockFixedPort>                   aOut    = std::make_unique<MockFixedPort>("Link", CADacomb::SceneGraph::PortGender::Neutral, 2, glm::dmat4(1.0));
-    std::unique_ptr<MockFixedPort>                   aIn     = std::make_unique<MockFixedPort>("Link", CADacomb::SceneGraph::PortGender::Neutral, 2, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   aOut    = std::make_unique<MockFixedPort>("Link", CADacomb::SceneGraph::PortGender::Neutral, 2, 2, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   aIn     = std::make_unique<MockFixedPort>("Link", CADacomb::SceneGraph::PortGender::Neutral, 2, 2, glm::dmat4(1.0));
     CADacomb::GUID                                   aOutId  = aOut->getId();
     CADacomb::GUID                                   aInId   = aIn->getId();
     nodeA->addPort(std::move(aOut));
@@ -528,14 +571,14 @@ TEST_CASE("SceneGraph/TopologyRejectsSelfSingleParentAndCycles")
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> nodeB   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   nodeBId = nodeB->getId();
-    std::unique_ptr<MockFixedPort>                   bOut    = std::make_unique<MockFixedPort>("Link", CADacomb::SceneGraph::PortGender::Neutral, 2, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   bOut    = std::make_unique<MockFixedPort>("Link", CADacomb::SceneGraph::PortGender::Neutral, 2, 2, glm::dmat4(1.0));
     CADacomb::GUID                                   bOutId  = bOut->getId();
     nodeB->addPort(std::move(bOut));
     graph.addNode(std::move(nodeB));
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> nodeC   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   nodeCId = nodeC->getId();
-    std::unique_ptr<MockFixedPort>                   cOut    = std::make_unique<MockFixedPort>("Link", CADacomb::SceneGraph::PortGender::Neutral, 2, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   cOut    = std::make_unique<MockFixedPort>("Link", CADacomb::SceneGraph::PortGender::Neutral, 2, 2, glm::dmat4(1.0));
     CADacomb::GUID                                   cOutId  = cOut->getId();
     nodeC->addPort(std::move(cOut));
     graph.addNode(std::move(nodeC));
@@ -580,20 +623,21 @@ TEST_CASE("SceneGraph/WorldTransformRootIdentityAndParametricChain")
 {
     CADacomb::SceneGraph::SceneGraph graph;
 
-    std::unique_ptr<CADacomb::SceneGraph::SceneNode> root       = std::make_unique<CADacomb::SceneGraph::SceneNode>();
-    CADacomb::GUID                                   rootId     = root->getId();
-    glm::dmat4                                       railBase   = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 2.0, 0.0));
-    std::unique_ptr<MockAxisPort>                    railPort   = std::make_unique<MockAxisPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, std::numeric_limits<size_t>::max(), railBase);
-    CADacomb::GUID                                   railPortId = railPort->getId();
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode> root     = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                   rootId   = root->getId();
+    glm::dmat4                                       railBase = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 2.0, 0.0));
+    std::unique_ptr<MockAxisPort>                    railPort =
+      std::make_unique<MockAxisPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max(), railBase);
+    CADacomb::GUID railPortId = railPort->getId();
     root->addPort(std::move(railPort));
     graph.addNode(std::move(root));
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> child   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   childId = child->getId();
     glm::dmat4                     childAdapterLocal         = glm::translate(glm::dmat4(1.0), glm::dvec3(3.0, 0.0, 0.0)) * glm::rotate(glm::dmat4(1.0), glm::radians(45.0), glm::dvec3(0.0, 1.0, 0.0));
-    std::unique_ptr<MockFixedPort> childAdapter              = std::make_unique<MockFixedPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, 1, childAdapterLocal);
+    std::unique_ptr<MockFixedPort> childAdapter              = std::make_unique<MockFixedPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, 1, 1, childAdapterLocal);
     glm::dmat4                     childSocketLocal          = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 5.0, 0.0));
-    std::unique_ptr<MockFixedPort> childSocket               = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, childSocketLocal);
+    std::unique_ptr<MockFixedPort> childSocket               = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, 1, childSocketLocal);
     CADacomb::GUID                 childAdapterId            = childAdapter->getId();
     CADacomb::GUID                 childSocketId             = childSocket->getId();
     child->addPort(std::move(childAdapter));
@@ -603,7 +647,7 @@ TEST_CASE("SceneGraph/WorldTransformRootIdentityAndParametricChain")
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> grandChild         = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   grandChildId       = grandChild->getId();
     glm::dmat4                                       grandChildPinLocal = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 0.0, 1.0));
-    std::unique_ptr<MockFixedPort>                   grandChildPin      = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, grandChildPinLocal);
+    std::unique_ptr<MockFixedPort>                   grandChildPin      = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, 1, grandChildPinLocal);
     CADacomb::GUID                                   grandChildPinId    = grandChildPin->getId();
     grandChild->addPort(std::move(grandChildPin));
     graph.addNode(std::move(grandChild));
@@ -663,7 +707,7 @@ TEST_CASE("SceneGraph/DisconnectAndRemoveNodeCleanup")
 
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> parent   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   parentId = parent->getId();
-    std::unique_ptr<MockFixedPort>                   pPort    = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, glm::dmat4(1.0));
+    std::unique_ptr<MockFixedPort>                   pPort    = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, 1, glm::dmat4(1.0));
     CADacomb::GUID                                   pPortId  = pPort->getId();
     parent->addPort(std::move(pPort));
     graph.addNode(std::move(parent));
@@ -671,7 +715,7 @@ TEST_CASE("SceneGraph/DisconnectAndRemoveNodeCleanup")
     std::unique_ptr<CADacomb::SceneGraph::SceneNode> child   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
     CADacomb::GUID                                   childId = child->getId();
     glm::dmat4                                       offset  = glm::translate(glm::dmat4(1.0), glm::dvec3(5.0, 0.0, 0.0));
-    std::unique_ptr<MockFixedPort>                   cPort   = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, offset);
+    std::unique_ptr<MockFixedPort>                   cPort   = std::make_unique<MockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, 1, offset);
     CADacomb::GUID                                   cPortId = cPort->getId();
     child->addPort(std::move(cPort));
     graph.addNode(std::move(child));
@@ -765,5 +809,145 @@ TEST_CASE("SceneGraph/OwnedRootWithMatrixPortAndOriginPortAssets")
     attachRootAsChild.setChildPortId(rootMatrixPortId);
     attachRootAsChild.setChildParameters(CADacomb::SceneGraph::MatrixPort::toParameters(glm::dmat4(1.0)));
     CHECK_FALSE(graph.canConnect(attachRootAsChild));
+}
+
+TEST_CASE("SceneGraph/LinkOnlyPortOneToOneEnforcement")
+{
+    CADacomb::SceneGraph::SceneGraph graph;
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode> emitter   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                   emitterId = emitter->getId();
+    std::unique_ptr<MockFixedPort>                   outPort   = std::make_unique<MockFixedPort>("Signal", CADacomb::SceneGraph::PortGender::Male, 0, 1, glm::dmat4(1.0));
+    CADacomb::GUID                                   outPortId = outPort->getId();
+    emitter->addPort(std::move(outPort));
+    graph.addNode(std::move(emitter));
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode> receiver1   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                   receiver1Id = receiver1->getId();
+    std::unique_ptr<MockFixedPort>                   inPort1     = std::make_unique<MockFixedPort>("Signal", CADacomb::SceneGraph::PortGender::Female, 0, 1, glm::dmat4(1.0));
+    CADacomb::GUID                                   inPort1Id   = inPort1->getId();
+    receiver1->addPort(std::move(inPort1));
+    graph.addNode(std::move(receiver1));
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode> receiver2   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                   receiver2Id = receiver2->getId();
+    std::unique_ptr<MockFixedPort>                   inPort2     = std::make_unique<MockFixedPort>("Signal", CADacomb::SceneGraph::PortGender::Female, 0, 1, glm::dmat4(1.0));
+    CADacomb::GUID                                   inPort2Id   = inPort2->getId();
+    receiver2->addPort(std::move(inPort2));
+    graph.addNode(std::move(receiver2));
+
+    CADacomb::SceneGraph::PortConnection attachAttempt;
+    attachAttempt.setMode(CADacomb::SceneGraph::ConnectionMode::Attach);
+    attachAttempt.setParentNodeId(emitterId);
+    attachAttempt.setParentPortId(outPortId);
+    attachAttempt.setChildNodeId(receiver1Id);
+    attachAttempt.setChildPortId(inPort1Id);
+    CHECK_FALSE(graph.connect(attachAttempt));
+
+    CADacomb::SceneGraph::PortConnection link1;
+    link1.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
+    link1.setParentNodeId(emitterId);
+    link1.setParentPortId(outPortId);
+    link1.setChildNodeId(receiver1Id);
+    link1.setChildPortId(inPort1Id);
+    CHECK(graph.connect(link1));
+
+    CADacomb::SceneGraph::PortConnection link2;
+    link2.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
+    link2.setParentNodeId(emitterId);
+    link2.setParentPortId(outPortId);
+    link2.setChildNodeId(receiver2Id);
+    link2.setChildPortId(inPort2Id);
+    CHECK_FALSE(graph.connect(link2));
+}
+
+TEST_CASE("SceneGraph/CameraTargetLinkWhileAttachedAndCyclicLinks")
+{
+    CADacomb::SceneGraph::SceneGraph                 graph;
+    std::shared_ptr<CADacomb::SceneGraph::SceneNode> root             = graph.getRootNode().lock();
+    CADacomb::GUID                                   rootMatrixPortId = root->getPorts()[0]->getId();
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode>  asset         = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                    assetId       = asset->getId();
+    std::unique_ptr<CADacomb::SceneGraph::OriginPort> assetOrigin   = std::make_unique<CADacomb::SceneGraph::OriginPort>();
+    CADacomb::GUID                                    assetOriginId = assetOrigin->getId();
+    asset->addPort(std::move(assetOrigin));
+    graph.addNode(std::move(asset));
+
+    glm::dmat4                           assetTransform = glm::translate(glm::dmat4(1.0), glm::dvec3(3.0, 4.0, 5.0));
+    CADacomb::SceneGraph::PortConnection attachAsset;
+    attachAsset.setParentNodeId(root->getId());
+    attachAsset.setParentPortId(rootMatrixPortId);
+    attachAsset.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(assetTransform));
+    attachAsset.setChildNodeId(assetId);
+    attachAsset.setChildPortId(assetOriginId);
+    REQUIRE(graph.connect(attachAsset));
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode> camera1         = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                   camera1Id       = camera1->getId();
+    std::unique_ptr<MockFixedPort>                   camera1Target   = std::make_unique<MockFixedPort>("Base", CADacomb::SceneGraph::PortGender::Female, 0, 1, glm::dmat4(1.0));
+    CADacomb::GUID                                   camera1TargetId = camera1Target->getId();
+    camera1->addPort(std::move(camera1Target));
+    graph.addNode(std::move(camera1));
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode> camera2         = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                   camera2Id       = camera2->getId();
+    std::unique_ptr<MockFixedPort>                   camera2Target   = std::make_unique<MockFixedPort>("Base", CADacomb::SceneGraph::PortGender::Female, 0, 1, glm::dmat4(1.0));
+    CADacomb::GUID                                   camera2TargetId = camera2Target->getId();
+    camera2->addPort(std::move(camera2Target));
+    graph.addNode(std::move(camera2));
+
+    CADacomb::SceneGraph::PortConnection cam1Link;
+    cam1Link.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
+    cam1Link.setParentNodeId(camera1Id);
+    cam1Link.setParentPortId(camera1TargetId);
+    cam1Link.setChildNodeId(assetId);
+    cam1Link.setChildPortId(assetOriginId);
+    CHECK(graph.connect(cam1Link));
+
+    CADacomb::SceneGraph::PortConnection cam2Link;
+    cam2Link.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
+    cam2Link.setParentNodeId(camera2Id);
+    cam2Link.setParentPortId(camera2TargetId);
+    cam2Link.setChildNodeId(assetId);
+    cam2Link.setChildPortId(assetOriginId);
+    CHECK(graph.connect(cam2Link));
+
+    CHECK(graph.getWorldTransform(assetId) == assetTransform);
+    CHECK(graph.getWorldTransform(camera1Id) == glm::dmat4(1.0));
+    CHECK(graph.getWorldTransform(camera2Id) == glm::dmat4(1.0));
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode> nodeA   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                   nodeAId = nodeA->getId();
+    std::unique_ptr<MockFixedPort>                   portA   = std::make_unique<MockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
+    CADacomb::GUID                                   portAId = portA->getId();
+    nodeA->addPort(std::move(portA));
+    graph.addNode(std::move(nodeA));
+
+    std::unique_ptr<CADacomb::SceneGraph::SceneNode> nodeB   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                                   nodeBId = nodeB->getId();
+    std::unique_ptr<MockFixedPort>                   portB   = std::make_unique<MockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
+    CADacomb::GUID                                   portBId = portB->getId();
+    nodeB->addPort(std::move(portB));
+    graph.addNode(std::move(nodeB));
+
+    CADacomb::SceneGraph::PortConnection linkAB;
+    linkAB.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
+    linkAB.setParentNodeId(nodeAId);
+    linkAB.setParentPortId(portAId);
+    linkAB.setChildNodeId(nodeBId);
+    linkAB.setChildPortId(portBId);
+    CHECK(graph.connect(linkAB));
+
+    CADacomb::SceneGraph::PortConnection linkBA;
+    linkBA.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
+    linkBA.setParentNodeId(nodeBId);
+    linkBA.setParentPortId(portBId);
+    linkBA.setChildNodeId(nodeAId);
+    linkBA.setChildPortId(portAId);
+    CHECK(graph.connect(linkBA));
+
+    CHECK(graph.getWorldTransform(nodeAId) == glm::dmat4(1.0));
+    CHECK(graph.getWorldTransform(nodeBId) == glm::dmat4(1.0));
 }
 #endif

@@ -20,7 +20,8 @@ namespace CADacomb::SceneGraph
         virtual std::string getType() const           = 0;
         virtual size_t      getDimensionCount() const = 0;
         virtual PortGender  getGender() const         = 0;
-        virtual size_t      getMaxConnections() const = 0;
+        virtual size_t      getMaxAttachments() const = 0;
+        virtual size_t      getMaxLinks() const       = 0;
 
         virtual glm::dmat4 evaluate(const std::vector<double>& parameters) const = 0;
 

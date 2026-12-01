@@ -1,5 +1,6 @@
 ﻿#include "FixedPort.h"
 
+#include <limits>
 #include <stdexcept>
 
 namespace CADacomb::SceneGraph
@@ -26,9 +27,14 @@ namespace CADacomb::SceneGraph
         return PortGender::Female;
     }
 
-    size_t FixedPort::getMaxConnections() const
+    size_t FixedPort::getMaxAttachments() const
     {
         return 1;
+    }
+
+    size_t FixedPort::getMaxLinks() const
+    {
+        return std::numeric_limits<size_t>::max();
     }
 
     glm::dmat4 FixedPort::evaluate(const std::vector<double>& parameters) const
@@ -67,7 +73,8 @@ TEST_CASE("FixedPort/PropertiesAndTransformation")
     CHECK(port.getType() == "Base");
     CHECK(port.getDimensionCount() == 0);
     CHECK(port.getGender() == CADacomb::SceneGraph::PortGender::Female);
-    CHECK(port.getMaxConnections() == 1);
+    CHECK(port.getMaxAttachments() == 1);
+    CHECK(port.getMaxLinks() == std::numeric_limits<size_t>::max());
     CHECK(port.getTransformation() == glm::dmat4(1.0));
     CHECK(port.evaluate({}) == glm::dmat4(1.0));
 
