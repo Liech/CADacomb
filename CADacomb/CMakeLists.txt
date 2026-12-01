@@ -204,6 +204,16 @@ set(Scene_Asset_Files
 )
 source_group("Source/Scene/Asset" FILES ${Scene_Asset_Files})
 
+set(Scene_Storage_Files
+    "Source/CADacomb/Scene/Storage/DirectoryResourceStore.h"
+    "Source/CADacomb/Scene/Storage/DirectoryResourceStore.cpp"
+    "Source/CADacomb/Scene/Storage/MemoryResourceStore.h"
+    "Source/CADacomb/Scene/Storage/MemoryResourceStore.cpp"
+    "Source/CADacomb/Scene/Storage/ResourceStore.h"
+    "Source/CADacomb/Scene/Storage/ResourceStore.cpp"
+)
+source_group("Source/Scene/Storage" FILES ${Scene_Storage_Files})
+
 set(SceneGraph_Files
     "Source/CADacomb/Scene/SceneGraph/ConnectionMode.h"
     "Source/CADacomb/Scene/SceneGraph/PortConnection.h"
@@ -582,6 +592,7 @@ set(ALL_FILES
     ${Binary_Files}
     ${Util_Files}
     ${Scene_Asset_Files}
+    ${Scene_Storage_Files}
     ${SceneGraph_Files}
     ${SceneGraph_Port_Files}
     ${Formula_Files}

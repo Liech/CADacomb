@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "CADacomb/Scene/Asset/Asset.h"
+#include "CADacomb/Scene/Storage/ResourceStore.h"
 
 #include <functional>
 #include <memory>
@@ -20,7 +21,7 @@ namespace CADacomb::Scene
         void                   registerAsset(const std::string& assetType, const std::function<std::unique_ptr<Asset>()>& creator);
         bool                   isRegistered(const std::string& assetType) const;
         std::unique_ptr<Asset> create(const std::string& assetType) const;
-        std::unique_ptr<Asset> fromJson(const nlohmann::json& json) const;
+        std::unique_ptr<Asset> fromJson(const nlohmann::json& json, const ResourceStore& resourceStore) const;
 
       private:
         std::unordered_map<std::string, std::function<std::unique_ptr<Asset>()>> creators;

@@ -4,6 +4,7 @@
 #include "CADacomb/Scene/SceneGraph/PortConnection.h"
 #include "CADacomb/Scene/SceneGraph/SceneGraph.h"
 #include "CADacomb/Scene/SceneGraph/SceneNode.h"
+#include "CADacomb/Scene/Storage/ResourceStore.h"
 #include "CADacomb/Util/GUID.h"
 
 #include <glm/glm.hpp>
@@ -30,8 +31,8 @@ namespace CADacomb::Scene
         glm::dmat4                                 getWorldTransform() const;
         std::weak_ptr<const SceneGraph::SceneNode> getSceneNode() const;
 
-        virtual nlohmann::json toJson() const;
-        virtual void           fromJson(const nlohmann::json& json);
+        virtual nlohmann::json toJson(ResourceStore& resourceStore) const;
+        virtual void           fromJson(const nlohmann::json& json, const ResourceStore& resourceStore);
 
         void                                        setId(const GUID& id);
         const GUID&                                 getId() const;

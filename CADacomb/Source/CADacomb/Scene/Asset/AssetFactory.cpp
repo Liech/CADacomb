@@ -29,16 +29,18 @@ namespace CADacomb::Scene
         return it->second();
     }
 
-    std::unique_ptr<Asset> AssetFactory::fromJson(const nlohmann::json& json) const
+    std::unique_ptr<Asset> AssetFactory::fromJson(const nlohmann::json& json, const ResourceStore& resourceStore) const
     {
         std::string            assetType = json.at("Type").get<std::string>();
         std::unique_ptr<Asset> asset     = create(assetType);
-        asset->fromJson(json);
+        asset->fromJson(json, resourceStore);
         return asset;
     }
 }
 
 #ifdef ISTESTPROJECT
+#include "CADacomb/Scene/Storage/MemoryResourceStore.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 class SampleFactoryAsset : public CADacomb::Scene::Asset
@@ -74,7 +76,8 @@ TEST_CASE("AssetFactory/RegisterCreateAndJsonRoundTrip")
     original.setId(customId);
     original.setName("PartA");
 
-    std::unique_ptr<CADacomb::Scene::Asset> loaded = factory.fromJson(original.toJson());
+    CADacomb::Scene::MemoryResourceStore    store;
+    std::unique_ptr<CADacomb::Scene::Asset> loaded = factory.fromJson(original.toJson(store), store);
     REQUIRE(loaded != nullptr);
     CHECK(loaded->getType() == "SampleAsset");
     CHECK(loaded->getId() == customId);

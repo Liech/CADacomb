@@ -6,6 +6,7 @@
 #include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
 #include "CADacomb/Scene/SceneGraph/PortConnection.h"
 #include "CADacomb/Scene/SceneGraph/SceneGraph.h"
+#include "CADacomb/Scene/Storage/ResourceStore.h"
 #include "CADacomb/Util/GUID.h"
 
 #include <memory>
@@ -37,8 +38,8 @@ namespace CADacomb::Scene
         bool disconnect(const GUID& connectionId);
         bool updateConnectionParameters(const GUID& connectionId, const std::vector<double>& parentParameters, const std::vector<double>& childParameters);
 
-        nlohmann::json toJson() const;
-        void           fromJson(const nlohmann::json& json, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory);
+        nlohmann::json toJson(ResourceStore& resourceStore) const;
+        void           fromJson(const nlohmann::json& json, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory, const ResourceStore& resourceStore);
 
       private:
         void notifyConnected(const SceneGraph::PortConnection& connection);

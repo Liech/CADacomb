@@ -46,7 +46,7 @@ namespace CADacomb::Scene
         return locked->getNode(id);
     }
 
-    nlohmann::json Asset::toJson() const
+    nlohmann::json Asset::toJson(ResourceStore&) const
     {
         nlohmann::json json;
         json["Version"] = 1;
@@ -56,7 +56,7 @@ namespace CADacomb::Scene
         return json;
     }
 
-    void Asset::fromJson(const nlohmann::json& json)
+    void Asset::fromJson(const nlohmann::json& json, const ResourceStore&)
     {
         int version = json.at("Version").get<int>();
         if (version != 1)
@@ -100,6 +100,8 @@ namespace CADacomb::Scene
 }
 
 #ifdef ISTESTPROJECT
+#include "CADacomb/Scene/Storage/MemoryResourceStore.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 class MockSceneAsset : public CADacomb::Scene::Asset
@@ -153,9 +155,10 @@ TEST_CASE("Asset/SettersHooksAndJsonRoundTrip")
     asset.onConnect(dummyConnection);
     asset.onDisconnect(dummyConnection);
 
-    nlohmann::json json = asset.toJson();
-    MockSceneAsset loaded;
-    loaded.fromJson(json);
+    CADacomb::Scene::MemoryResourceStore store;
+    nlohmann::json                       json = asset.toJson(store);
+    MockSceneAsset                       loaded;
+    loaded.fromJson(json, store);
 
     CHECK(json.at("Version").get<int>() == 1);
     CHECK(json.at("Type").get<std::string>() == "MockAsset");

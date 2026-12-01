@@ -205,7 +205,7 @@ namespace CADacomb::Scene
         return true;
     }
 
-    nlohmann::json AssetRegistry::toJson() const
+    nlohmann::json AssetRegistry::toJson(ResourceStore& resourceStore) const
     {
         nlohmann::json json;
         json["Version"]    = 1;
@@ -214,14 +214,14 @@ namespace CADacomb::Scene
         nlohmann::json assetsJson = nlohmann::json::array();
         for (const std::shared_ptr<Asset>& asset : assets)
         {
-            assetsJson.push_back(asset->toJson());
+            assetsJson.push_back(asset->toJson(resourceStore));
         }
         json["Assets"] = assetsJson;
 
         return json;
     }
 
-    void AssetRegistry::fromJson(const nlohmann::json& json, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory)
+    void AssetRegistry::fromJson(const nlohmann::json& json, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory, const ResourceStore& resourceStore)
     {
         int version = json.at("Version").get<int>();
         if (version != 1)
@@ -240,7 +240,7 @@ namespace CADacomb::Scene
         const nlohmann::json& assetsJson = json.at("Assets");
         for (const nlohmann::json& assetJson : assetsJson)
         {
-            std::shared_ptr<Asset> loadedAsset = std::shared_ptr<Asset>(assetFactory.fromJson(assetJson));
+            std::shared_ptr<Asset> loadedAsset = std::shared_ptr<Asset>(assetFactory.fromJson(assetJson, resourceStore));
             loadedAsset->setSceneGraph(sceneGraph);
             assets.push_back(loadedAsset);
         }
@@ -280,6 +280,7 @@ namespace CADacomb::Scene
 #ifdef ISTESTPROJECT
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
 #include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
+#include "CADacomb/Scene/Storage/MemoryResourceStore.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -291,18 +292,23 @@ class TrackedAsset : public CADacomb::Scene::Asset
     TrackedAsset(const std::string& name);
     virtual ~TrackedAsset();
 
-    std::string getType() const override;
-    void        onConnect(const CADacomb::SceneGraph::PortConnection& connection) override;
-    void        onDisconnect(const CADacomb::SceneGraph::PortConnection& connection) override;
+    std::string    getType() const override;
+    void           onConnect(const CADacomb::SceneGraph::PortConnection& connection) override;
+    void           onDisconnect(const CADacomb::SceneGraph::PortConnection& connection) override;
+    nlohmann::json toJson(CADacomb::Scene::ResourceStore& resourceStore) const override;
+    void           fromJson(const nlohmann::json& json, const CADacomb::Scene::ResourceStore& resourceStore) override;
 
-    int                   getConnectCount() const;
-    int                   getDisconnectCount() const;
-    const CADacomb::GUID& getLastConnectionId() const;
+    int                         getConnectCount() const;
+    int                         getDisconnectCount() const;
+    const CADacomb::GUID&       getLastConnectionId() const;
+    const std::vector<uint8_t>& getPayload() const;
+    void                        setPayload(const std::vector<uint8_t>& payload);
 
   private:
-    int            connectCount    = 0;
-    int            disconnectCount = 0;
-    CADacomb::GUID lastConnectionId;
+    int                  connectCount    = 0;
+    int                  disconnectCount = 0;
+    CADacomb::GUID       lastConnectionId;
+    std::vector<uint8_t> payload;
 };
 
 TrackedAsset::TrackedAsset() {}
@@ -331,6 +337,21 @@ void TrackedAsset::onDisconnect(const CADacomb::SceneGraph::PortConnection& conn
     lastConnectionId = connection.getId();
 }
 
+nlohmann::json TrackedAsset::toJson(CADacomb::Scene::ResourceStore& resourceStore) const
+{
+    nlohmann::json json = Asset::toJson(resourceStore);
+    std::string    key  = getId().toString() + ".bin";
+    json["ResourceKey"] = resourceStore.write(key, payload);
+    return json;
+}
+
+void TrackedAsset::fromJson(const nlohmann::json& json, const CADacomb::Scene::ResourceStore& resourceStore)
+{
+    Asset::fromJson(json, resourceStore);
+    std::string key = json.at("ResourceKey").get<std::string>();
+    payload         = resourceStore.read(key);
+}
+
 int TrackedAsset::getConnectCount() const
 {
     return connectCount;
@@ -344,6 +365,16 @@ int TrackedAsset::getDisconnectCount() const
 const CADacomb::GUID& TrackedAsset::getLastConnectionId() const
 {
     return lastConnectionId;
+}
+
+const std::vector<uint8_t>& TrackedAsset::getPayload() const
+{
+    return payload;
+}
+
+void TrackedAsset::setPayload(const std::vector<uint8_t>& payload)
+{
+    this->payload = payload;
 }
 
 TEST_CASE("AssetRegistry/AddAssetCreatesMatchingNodeWithoutAutoConnect")
@@ -475,12 +506,16 @@ TEST_CASE("AssetRegistry/JsonRoundTrip")
     CADacomb::GUID                                          rootId           = root->getId();
     CADacomb::GUID                                          rootMatrixPortId = root->getPorts()[0]->getId();
 
-    std::unique_ptr<TrackedAsset> parent   = std::make_unique<TrackedAsset>("ParentPart");
-    CADacomb::GUID                parentId = parent->getId();
+    std::unique_ptr<TrackedAsset> parent        = std::make_unique<TrackedAsset>("ParentPart");
+    CADacomb::GUID                parentId      = parent->getId();
+    std::vector<uint8_t>          parentPayload = { 0x10, 0x20, 0x30 };
+    parent->setPayload(parentPayload);
     registry.addAsset(std::move(parent));
 
-    std::unique_ptr<TrackedAsset> child   = std::make_unique<TrackedAsset>("ChildPart");
-    CADacomb::GUID                childId = child->getId();
+    std::unique_ptr<TrackedAsset> child        = std::make_unique<TrackedAsset>("ChildPart");
+    CADacomb::GUID                childId      = child->getId();
+    std::vector<uint8_t>          childPayload = { 0xAA, 0xBB, 0xCC, 0xDD };
+    child->setPayload(childPayload);
     registry.addAsset(std::move(child));
 
     std::unique_ptr<CADacomb::SceneGraph::FixedPort> mountPort   = std::make_unique<CADacomb::SceneGraph::FixedPort>();
@@ -517,20 +552,26 @@ TEST_CASE("AssetRegistry/JsonRoundTrip")
     logicalLink.setChildPortId(childOriginId);
     REQUIRE(registry.connect(logicalLink));
 
-    nlohmann::json                json = registry.toJson();
+    CADacomb::Scene::MemoryResourceStore store;
+    nlohmann::json                       json = registry.toJson(store);
+    CHECK(store.exists(parentId.toString() + ".bin"));
+    CHECK(store.exists(childId.toString() + ".bin"));
+
     CADacomb::Scene::AssetFactory assetFactory;
     assetFactory.registerAsset("Tracked", []() { return std::make_unique<TrackedAsset>(); });
     CADacomb::SceneGraph::PortFactory portFactory;
     CADacomb::Scene::AssetRegistry    loaded;
-    loaded.fromJson(json, assetFactory, portFactory);
+    loaded.fromJson(json, assetFactory, portFactory, store);
 
     CHECK(loaded.getAssets().size() == 2);
-    std::shared_ptr<CADacomb::Scene::Asset> loadedParent = loaded.getAsset(parentId).lock();
-    std::shared_ptr<CADacomb::Scene::Asset> loadedChild  = loaded.getAsset(childId).lock();
+    std::shared_ptr<TrackedAsset> loadedParent = std::dynamic_pointer_cast<TrackedAsset>(loaded.getAsset(parentId).lock());
+    std::shared_ptr<TrackedAsset> loadedChild  = std::dynamic_pointer_cast<TrackedAsset>(loaded.getAsset(childId).lock());
     REQUIRE(loadedParent != nullptr);
     REQUIRE(loadedChild != nullptr);
     CHECK(loadedParent->getName() == "ParentPart");
     CHECK(loadedChild->getName() == "ChildPart");
+    CHECK(loadedParent->getPayload() == parentPayload);
+    CHECK(loadedChild->getPayload() == childPayload);
     CHECK(loadedParent->getWorldTransform() == parentTransform);
     CHECK(loadedChild->getWorldTransform() == parentTransform * mountOffset);
     CHECK(loaded.getSceneGraph().lock()->getConnections().size() == 3);
