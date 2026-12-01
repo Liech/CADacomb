@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/SceneGraph/Port/Port.h"
+#include "CADacomb/Scene/SceneGraph/Port/Port.h"
 
 namespace CADacomb::SceneGraph
 {

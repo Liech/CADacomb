@@ -1,15 +1,15 @@
 ﻿#pragma once
 
-#include "CADacomb/SceneGraph/Port/Port.h"
+#include "CADacomb/Scene/SceneGraph/Port/Port.h"
 
 namespace CADacomb::SceneGraph
 {
-    // Male zero-dimensional origin connector for attaching base assets to a Base matrix port.
-    class OriginPort : public Port
+    // Female 16-dimensional parametric port evaluating a full 4x4 transform matrix from connection parameters.
+    class MatrixPort : public Port
     {
       public:
-        OriginPort();
-        virtual ~OriginPort();
+        MatrixPort();
+        virtual ~MatrixPort();
 
         std::string getType() const override;
         size_t      getDimensionCount() const override;
@@ -17,5 +17,8 @@ namespace CADacomb::SceneGraph
         size_t      getMaxAttachments() const override;
         size_t      getMaxLinks() const override;
         glm::dmat4  evaluate(const std::vector<double>& parameters) const override;
+
+        static std::vector<double> toParameters(const glm::dmat4& matrix);
+        static glm::dmat4          fromParameters(const std::vector<double>& parameters);
     };
 }

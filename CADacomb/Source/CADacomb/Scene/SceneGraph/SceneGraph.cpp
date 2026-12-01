@@ -1,6 +1,6 @@
 ﻿#include "SceneGraph.h"
 
-#include "CADacomb/SceneGraph/Port/MatrixPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -271,8 +271,8 @@ namespace CADacomb::SceneGraph
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/SceneGraph/Port/MatrixPort.h"
-#include "CADacomb/SceneGraph/Port/OriginPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>

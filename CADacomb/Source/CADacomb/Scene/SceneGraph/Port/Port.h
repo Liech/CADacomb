@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/SceneGraph/Port/PortGender.h"
+#include "CADacomb/Scene/SceneGraph/Port/PortGender.h"
 #include "CADacomb/Util/GUID.h"
 
 #include <cstddef>

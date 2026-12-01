@@ -195,30 +195,30 @@ set(Util_Files
 source_group("Source/Util" FILES ${Util_Files})
 
 set(SceneGraph_Files
-    "Source/CADacomb/SceneGraph/ConnectionMode.h"
-    "Source/CADacomb/SceneGraph/PortConnection.h"
-    "Source/CADacomb/SceneGraph/PortConnection.cpp"
-    "Source/CADacomb/SceneGraph/SceneGraph.h"
-    "Source/CADacomb/SceneGraph/SceneGraph.cpp"
-    "Source/CADacomb/SceneGraph/SceneNode.h"
-    "Source/CADacomb/SceneGraph/SceneNode.cpp"
+    "Source/CADacomb/Scene/SceneGraph/ConnectionMode.h"
+    "Source/CADacomb/Scene/SceneGraph/PortConnection.h"
+    "Source/CADacomb/Scene/SceneGraph/PortConnection.cpp"
+    "Source/CADacomb/Scene/SceneGraph/SceneGraph.h"
+    "Source/CADacomb/Scene/SceneGraph/SceneGraph.cpp"
+    "Source/CADacomb/Scene/SceneGraph/SceneNode.h"
+    "Source/CADacomb/Scene/SceneGraph/SceneNode.cpp"
 )
-source_group("Source/SceneGraph" FILES ${SceneGraph_Files})
+source_group("Source/Scene/SceneGraph" FILES ${SceneGraph_Files})
 
 set(SceneGraph_Port_Files
-    "Source/CADacomb/SceneGraph/Port/FixedPort.h"
-    "Source/CADacomb/SceneGraph/Port/FixedPort.cpp"
-    "Source/CADacomb/SceneGraph/Port/MatrixPort.h"
-    "Source/CADacomb/SceneGraph/Port/MatrixPort.cpp"
-    "Source/CADacomb/SceneGraph/Port/OriginPort.h"
-    "Source/CADacomb/SceneGraph/Port/OriginPort.cpp"
-    "Source/CADacomb/SceneGraph/Port/Port.h"
-    "Source/CADacomb/SceneGraph/Port/Port.cpp"
-    "Source/CADacomb/SceneGraph/Port/PortColorRegistry.h"
-    "Source/CADacomb/SceneGraph/Port/PortColorRegistry.cpp"
-    "Source/CADacomb/SceneGraph/Port/PortGender.h"
+    "Source/CADacomb/Scene/SceneGraph/Port/FixedPort.h"
+    "Source/CADacomb/Scene/SceneGraph/Port/FixedPort.cpp"
+    "Source/CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
+    "Source/CADacomb/Scene/SceneGraph/Port/MatrixPort.cpp"
+    "Source/CADacomb/Scene/SceneGraph/Port/OriginPort.h"
+    "Source/CADacomb/Scene/SceneGraph/Port/OriginPort.cpp"
+    "Source/CADacomb/Scene/SceneGraph/Port/Port.h"
+    "Source/CADacomb/Scene/SceneGraph/Port/Port.cpp"
+    "Source/CADacomb/Scene/SceneGraph/Port/PortColorRegistry.h"
+    "Source/CADacomb/Scene/SceneGraph/Port/PortColorRegistry.cpp"
+    "Source/CADacomb/Scene/SceneGraph/Port/PortGender.h"
 )
-source_group("Source/SceneGraph/Port" FILES ${SceneGraph_Port_Files})
+source_group("Source/Scene/SceneGraph/Port" FILES ${SceneGraph_Port_Files})
 
 set(Formula_Files
     "Source/CADacomb/Formula/Formula.h"

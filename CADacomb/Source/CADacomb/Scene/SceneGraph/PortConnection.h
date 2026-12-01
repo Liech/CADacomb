@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/SceneGraph/ConnectionMode.h"
+#include "CADacomb/Scene/SceneGraph/ConnectionMode.h"
 #include "CADacomb/Util/GUID.h"
 
 #include <vector>

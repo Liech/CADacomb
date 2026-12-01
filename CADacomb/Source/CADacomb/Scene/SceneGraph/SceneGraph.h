@@ -1,7 +1,7 @@
 ﻿#pragma once
 
-#include "CADacomb/SceneGraph/PortConnection.h"
-#include "CADacomb/SceneGraph/SceneNode.h"
+#include "CADacomb/Scene/SceneGraph/PortConnection.h"
+#include "CADacomb/Scene/SceneGraph/SceneNode.h"
 #include "CADacomb/Util/GUID.h"
 
 #include <cstddef>
