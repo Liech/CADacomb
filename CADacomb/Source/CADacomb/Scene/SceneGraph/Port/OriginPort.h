@@ -11,6 +11,7 @@ namespace CADacomb::SceneGraph
         OriginPort();
         virtual ~OriginPort();
 
+        std::string getClassName() const override;
         std::string getType() const override;
         size_t      getDimensionCount() const override;
         PortGender  getGender() const override;

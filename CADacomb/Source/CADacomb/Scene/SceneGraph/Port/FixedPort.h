@@ -11,12 +11,16 @@ namespace CADacomb::SceneGraph
         FixedPort();
         virtual ~FixedPort();
 
+        std::string getClassName() const override;
         std::string getType() const override;
         size_t      getDimensionCount() const override;
         PortGender  getGender() const override;
         size_t      getMaxAttachments() const override;
         size_t      getMaxLinks() const override;
         glm::dmat4  evaluate(const std::vector<double>& parameters) const override;
+
+        nlohmann::json toJson() const override;
+        void           fromJson(const nlohmann::json& json) override;
 
         const glm::dmat4& getTransformation() const;
         void              setTransformation(const glm::dmat4& transformation);

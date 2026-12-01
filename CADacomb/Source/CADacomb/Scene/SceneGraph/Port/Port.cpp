@@ -1,5 +1,7 @@
 ﻿#include "Port.h"
 
+#include <stdexcept>
+
 namespace CADacomb::SceneGraph
 {
     Port::Port()
@@ -8,6 +10,11 @@ namespace CADacomb::SceneGraph
     }
 
     Port::~Port() {}
+
+    std::vector<double> Port::getDefaultParameters() const
+    {
+        return std::vector<double>(getDimensionCount(), 0.0);
+    }
 
     bool Port::isCompatibleWith(const Port& other) const
     {
@@ -37,6 +44,33 @@ namespace CADacomb::SceneGraph
         return false;
     }
 
+    nlohmann::json Port::toJson() const
+    {
+        nlohmann::json json;
+        json["Version"]   = 1;
+        json["ClassName"] = getClassName();
+        json["Id"]        = id.toString();
+        json["Name"]      = name;
+        return json;
+    }
+
+    void Port::fromJson(const nlohmann::json& json)
+    {
+        int version = json.at("Version").get<int>();
+        if (version != 1)
+        {
+            throw std::runtime_error("Unsupported Port version");
+        }
+
+        id   = GUID(json.at("Id").get<std::string>());
+        name = json.at("Name").get<std::string>();
+    }
+
+    void Port::setId(const GUID& id)
+    {
+        this->id = id;
+    }
+
     const GUID& Port::getId() const
     {
         return id;
@@ -62,6 +96,7 @@ class MockCompatibilityPort : public CADacomb::SceneGraph::Port
     MockCompatibilityPort(const std::string& type, CADacomb::SceneGraph::PortGender gender);
     virtual ~MockCompatibilityPort();
 
+    std::string                      getClassName() const override;
     std::string                      getType() const override;
     size_t                           getDimensionCount() const override;
     CADacomb::SceneGraph::PortGender getGender() const override;
@@ -81,6 +116,11 @@ MockCompatibilityPort::MockCompatibilityPort(const std::string& type, CADacomb::
 }
 
 MockCompatibilityPort::~MockCompatibilityPort() {}
+
+std::string MockCompatibilityPort::getClassName() const
+{
+    return "MockCompatibilityPort";
+}
 
 std::string MockCompatibilityPort::getType() const
 {
@@ -107,7 +147,7 @@ size_t MockCompatibilityPort::getMaxLinks() const
     return 1;
 }
 
-glm::dmat4 MockCompatibilityPort::evaluate(const std::vector<double>& parameters) const
+glm::dmat4 MockCompatibilityPort::evaluate(const std::vector<double>&) const
 {
     return glm::dmat4(1.0);
 }
@@ -130,13 +170,24 @@ TEST_CASE("Port/CompatibilityMatrix")
     CHECK_FALSE(maleFlange.isCompatibleWith(femaleBolt));
 }
 
-TEST_CASE("Port/NameAndId")
+TEST_CASE("Port/SetIdDefaultParametersAndJsonRoundTrip")
 {
     MockCompatibilityPort port("Flange", CADacomb::SceneGraph::PortGender::Male);
-    CHECK_FALSE(port.getId().toString().empty());
-    CHECK(port.getName().empty());
-
+    CADacomb::GUID        customId = CADacomb::GUID::random();
+    port.setId(customId);
     port.setName("MainConnector");
+
+    CHECK(port.getId() == customId);
     CHECK(port.getName() == "MainConnector");
+    CHECK(port.getDefaultParameters().empty());
+
+    nlohmann::json        json = port.toJson();
+    MockCompatibilityPort loaded("Flange", CADacomb::SceneGraph::PortGender::Male);
+    loaded.fromJson(json);
+
+    CHECK(json.at("Version").get<int>() == 1);
+    CHECK(json.at("ClassName").get<std::string>() == "MockCompatibilityPort");
+    CHECK(loaded.getId() == customId);
+    CHECK(loaded.getName() == "MainConnector");
 }
 #endif

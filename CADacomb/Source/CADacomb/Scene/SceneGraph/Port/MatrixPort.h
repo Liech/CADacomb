@@ -11,12 +11,14 @@ namespace CADacomb::SceneGraph
         MatrixPort();
         virtual ~MatrixPort();
 
-        std::string getType() const override;
-        size_t      getDimensionCount() const override;
-        PortGender  getGender() const override;
-        size_t      getMaxAttachments() const override;
-        size_t      getMaxLinks() const override;
-        glm::dmat4  evaluate(const std::vector<double>& parameters) const override;
+        std::string         getClassName() const override;
+        std::string         getType() const override;
+        size_t              getDimensionCount() const override;
+        PortGender          getGender() const override;
+        size_t              getMaxAttachments() const override;
+        size_t              getMaxLinks() const override;
+        std::vector<double> getDefaultParameters() const override;
+        glm::dmat4          evaluate(const std::vector<double>& parameters) const override;
 
         static std::vector<double> toParameters(const glm::dmat4& matrix);
         static glm::dmat4          fromParameters(const std::vector<double>& parameters);

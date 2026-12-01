@@ -1,5 +1,8 @@
 ﻿#include "PortConnection.h"
 
+#include <stdexcept>
+#include <string>
+
 namespace CADacomb::SceneGraph
 {
     PortConnection::PortConnection()
@@ -8,6 +11,55 @@ namespace CADacomb::SceneGraph
     }
 
     PortConnection::~PortConnection() {}
+
+    nlohmann::json PortConnection::toJson() const
+    {
+        nlohmann::json json;
+        json["Version"]          = 1;
+        json["Id"]               = id.toString();
+        json["Mode"]             = mode == ConnectionMode::Attach ? std::string("Attach") : std::string("Link");
+        json["ParentNodeId"]     = parentNodeId.toString();
+        json["ParentPortId"]     = parentPortId.toString();
+        json["ParentParameters"] = parentParameters;
+        json["ChildNodeId"]      = childNodeId.toString();
+        json["ChildPortId"]      = childPortId.toString();
+        json["ChildParameters"]  = childParameters;
+        return json;
+    }
+
+    PortConnection PortConnection::fromJson(const nlohmann::json& json)
+    {
+        int version = json.at("Version").get<int>();
+        if (version != 1)
+        {
+            throw std::runtime_error("Unsupported PortConnection version");
+        }
+
+        PortConnection connection;
+        connection.setId(GUID(json.at("Id").get<std::string>()));
+
+        std::string modeName = json.at("Mode").get<std::string>();
+        if (modeName == "Attach")
+        {
+            connection.setMode(ConnectionMode::Attach);
+        }
+        else if (modeName == "Link")
+        {
+            connection.setMode(ConnectionMode::Link);
+        }
+        else
+        {
+            throw std::runtime_error("Unknown PortConnection mode: " + modeName);
+        }
+
+        connection.setParentNodeId(GUID(json.at("ParentNodeId").get<std::string>()));
+        connection.setParentPortId(GUID(json.at("ParentPortId").get<std::string>()));
+        connection.setParentParameters(json.at("ParentParameters").get<std::vector<double>>());
+        connection.setChildNodeId(GUID(json.at("ChildNodeId").get<std::string>()));
+        connection.setChildPortId(GUID(json.at("ChildPortId").get<std::string>()));
+        connection.setChildParameters(json.at("ChildParameters").get<std::vector<double>>());
+        return connection;
+    }
 
     void PortConnection::setId(const GUID& id)
     {
@@ -122,5 +174,38 @@ TEST_CASE("PortConnection/ConstructionAndSetters")
     CHECK(connection.getChildNodeId() == childNodeId);
     CHECK(connection.getChildPortId() == childPortId);
     CHECK(connection.getChildParameters() == std::vector<double>{ 0.5 });
+}
+
+TEST_CASE("PortConnection/JsonRoundTripAttachAndLink")
+{
+    CADacomb::SceneGraph::PortConnection attachConn;
+    attachConn.setMode(CADacomb::SceneGraph::ConnectionMode::Attach);
+    attachConn.setParentNodeId(CADacomb::GUID::random());
+    attachConn.setParentPortId(CADacomb::GUID::random());
+    attachConn.setParentParameters({ 3.0, 4.0 });
+    attachConn.setChildNodeId(CADacomb::GUID::random());
+    attachConn.setChildPortId(CADacomb::GUID::random());
+    attachConn.setChildParameters({});
+
+    CADacomb::SceneGraph::PortConnection loadedAttach = CADacomb::SceneGraph::PortConnection::fromJson(attachConn.toJson());
+    CHECK(loadedAttach.getId() == attachConn.getId());
+    CHECK(loadedAttach.getMode() == CADacomb::SceneGraph::ConnectionMode::Attach);
+    CHECK(loadedAttach.getParentNodeId() == attachConn.getParentNodeId());
+    CHECK(loadedAttach.getParentPortId() == attachConn.getParentPortId());
+    CHECK(loadedAttach.getParentParameters() == attachConn.getParentParameters());
+    CHECK(loadedAttach.getChildNodeId() == attachConn.getChildNodeId());
+    CHECK(loadedAttach.getChildPortId() == attachConn.getChildPortId());
+    CHECK(loadedAttach.getChildParameters().empty());
+
+    CADacomb::SceneGraph::PortConnection linkConn;
+    linkConn.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
+    linkConn.setParentNodeId(CADacomb::GUID::random());
+    linkConn.setParentPortId(CADacomb::GUID::random());
+    linkConn.setChildNodeId(CADacomb::GUID::random());
+    linkConn.setChildPortId(CADacomb::GUID::random());
+
+    CADacomb::SceneGraph::PortConnection loadedLink = CADacomb::SceneGraph::PortConnection::fromJson(linkConn.toJson());
+    CHECK(loadedLink.getId() == linkConn.getId());
+    CHECK(loadedLink.getMode() == CADacomb::SceneGraph::ConnectionMode::Link);
 }
 #endif

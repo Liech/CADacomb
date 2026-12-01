@@ -12,6 +12,11 @@ namespace CADacomb::SceneGraph
 
     OriginPort::~OriginPort() {}
 
+    std::string OriginPort::getClassName() const
+    {
+        return "OriginPort";
+    }
+
     std::string OriginPort::getType() const
     {
         return "Base";
@@ -55,9 +60,11 @@ TEST_CASE("OriginPort/PropertiesAndEvaluate")
 {
     CADacomb::SceneGraph::OriginPort port;
 
+    CHECK(port.getClassName() == "OriginPort");
     CHECK(port.getName() == "OriginPort");
     CHECK(port.getType() == "Base");
     CHECK(port.getDimensionCount() == 0);
+    CHECK(port.getDefaultParameters().empty());
     CHECK(port.getGender() == CADacomb::SceneGraph::PortGender::Male);
     CHECK(port.getMaxAttachments() == 1);
     CHECK(port.getMaxLinks() == std::numeric_limits<size_t>::max());

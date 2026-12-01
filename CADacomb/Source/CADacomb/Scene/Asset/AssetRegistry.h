@@ -1,12 +1,15 @@
 ﻿#pragma once
 
 #include "CADacomb/Scene/Asset/Asset.h"
+#include "CADacomb/Scene/Asset/AssetFactory.h"
 #include "CADacomb/Scene/SceneGraph/Port/Port.h"
+#include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
 #include "CADacomb/Scene/SceneGraph/PortConnection.h"
 #include "CADacomb/Scene/SceneGraph/SceneGraph.h"
 #include "CADacomb/Util/GUID.h"
 
 #include <memory>
+#include <nlohmann/json.hpp>
 #include <vector>
 
 namespace CADacomb::Scene
@@ -33,6 +36,9 @@ namespace CADacomb::Scene
         bool connect(const SceneGraph::PortConnection& connection);
         bool disconnect(const GUID& connectionId);
         bool updateConnectionParameters(const GUID& connectionId, const std::vector<double>& parentParameters, const std::vector<double>& childParameters);
+
+        nlohmann::json toJson() const;
+        void           fromJson(const nlohmann::json& json, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory);
 
       private:
         void notifyConnected(const SceneGraph::PortConnection& connection);

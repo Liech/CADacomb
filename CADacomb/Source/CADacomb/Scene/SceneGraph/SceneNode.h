@@ -1,10 +1,11 @@
 ﻿#pragma once
 
 #include "CADacomb/Scene/SceneGraph/Port/Port.h"
+#include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
 #include "CADacomb/Util/GUID.h"
 
 #include <memory>
-#include <string>
+#include <nlohmann/json.hpp>
 #include <vector>
 
 namespace CADacomb::SceneGraph
@@ -21,15 +22,15 @@ namespace CADacomb::SceneGraph
         std::weak_ptr<Port>       getPort(const GUID& portId);
         std::weak_ptr<const Port> getPort(const GUID& portId) const;
 
+        nlohmann::json                    toJson() const;
+        static std::unique_ptr<SceneNode> fromJson(const nlohmann::json& json, const PortFactory& portFactory);
+
         void                                      setId(const GUID& id);
         const GUID&                               getId() const;
-        const std::string&                        getName() const;
-        void                                      setName(const std::string& name);
         const std::vector<std::shared_ptr<Port>>& getPorts() const;
 
       private:
         GUID                               id;
-        std::string                        name = "SceneNode";
         std::vector<std::shared_ptr<Port>> ports;
     };
 }

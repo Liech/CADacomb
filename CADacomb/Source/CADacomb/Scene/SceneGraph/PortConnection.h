@@ -3,6 +3,7 @@
 #include "CADacomb/Scene/SceneGraph/ConnectionMode.h"
 #include "CADacomb/Util/GUID.h"
 
+#include <nlohmann/json.hpp>
 #include <vector>
 
 namespace CADacomb::SceneGraph
@@ -13,6 +14,9 @@ namespace CADacomb::SceneGraph
       public:
         PortConnection();
         virtual ~PortConnection();
+
+        nlohmann::json        toJson() const;
+        static PortConnection fromJson(const nlohmann::json& json);
 
         void           setId(const GUID& id);
         const GUID&    getId() const;

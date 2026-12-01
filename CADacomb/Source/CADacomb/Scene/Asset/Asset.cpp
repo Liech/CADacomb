@@ -2,6 +2,8 @@
 
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
 
+#include <stdexcept>
+
 namespace CADacomb::Scene
 {
     Asset::Asset()
@@ -42,6 +44,28 @@ namespace CADacomb::Scene
         }
 
         return locked->getNode(id);
+    }
+
+    nlohmann::json Asset::toJson() const
+    {
+        nlohmann::json json;
+        json["Version"] = 1;
+        json["Type"]    = getType();
+        json["Id"]      = id.toString();
+        json["Name"]    = name;
+        return json;
+    }
+
+    void Asset::fromJson(const nlohmann::json& json)
+    {
+        int version = json.at("Version").get<int>();
+        if (version != 1)
+        {
+            throw std::runtime_error("Unsupported Asset version");
+        }
+
+        id   = GUID(json.at("Id").get<std::string>());
+        name = json.at("Name").get<std::string>();
     }
 
     void Asset::setId(const GUID& id)
@@ -114,7 +138,7 @@ TEST_CASE("Asset/DefaultsAndUnregisteredQueries")
     CHECK(defaultPorts[0]->getGender() == CADacomb::SceneGraph::PortGender::Male);
 }
 
-TEST_CASE("Asset/SettersAndHooks")
+TEST_CASE("Asset/SettersHooksAndJsonRoundTrip")
 {
     MockSceneAsset asset;
     CADacomb::GUID customId = CADacomb::GUID::random();
@@ -128,5 +152,14 @@ TEST_CASE("Asset/SettersAndHooks")
     CADacomb::SceneGraph::PortConnection dummyConnection;
     asset.onConnect(dummyConnection);
     asset.onDisconnect(dummyConnection);
+
+    nlohmann::json json = asset.toJson();
+    MockSceneAsset loaded;
+    loaded.fromJson(json);
+
+    CHECK(json.at("Version").get<int>() == 1);
+    CHECK(json.at("Type").get<std::string>() == "MockAsset");
+    CHECK(loaded.getId() == customId);
+    CHECK(loaded.getName() == "Bracket");
 }
 #endif

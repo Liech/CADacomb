@@ -8,6 +8,7 @@
 
 #include <glm/glm.hpp>
 #include <memory>
+#include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,9 @@ namespace CADacomb::Scene
 
         glm::dmat4                                 getWorldTransform() const;
         std::weak_ptr<const SceneGraph::SceneNode> getSceneNode() const;
+
+        virtual nlohmann::json toJson() const;
+        virtual void           fromJson(const nlohmann::json& json);
 
         void                                        setId(const GUID& id);
         const GUID&                                 getId() const;

@@ -12,6 +12,11 @@ namespace CADacomb::SceneGraph
 
     MatrixPort::~MatrixPort() {}
 
+    std::string MatrixPort::getClassName() const
+    {
+        return "MatrixPort";
+    }
+
     std::string MatrixPort::getType() const
     {
         return "Base";
@@ -35,6 +40,11 @@ namespace CADacomb::SceneGraph
     size_t MatrixPort::getMaxLinks() const
     {
         return std::numeric_limits<size_t>::max();
+    }
+
+    std::vector<double> MatrixPort::getDefaultParameters() const
+    {
+        return toParameters(glm::dmat4(1.0));
     }
 
     glm::dmat4 MatrixPort::evaluate(const std::vector<double>& parameters) const
@@ -87,12 +97,14 @@ TEST_CASE("MatrixPort/PropertiesAndCompatibilityWithOriginPort")
     CADacomb::SceneGraph::MatrixPort matrixPort;
     CADacomb::SceneGraph::OriginPort originPort;
 
+    CHECK(matrixPort.getClassName() == "MatrixPort");
     CHECK(matrixPort.getName() == "MatrixPort");
     CHECK(matrixPort.getType() == "Base");
     CHECK(matrixPort.getDimensionCount() == 16);
     CHECK(matrixPort.getGender() == CADacomb::SceneGraph::PortGender::Female);
     CHECK(matrixPort.getMaxAttachments() == std::numeric_limits<size_t>::max());
     CHECK(matrixPort.getMaxLinks() == std::numeric_limits<size_t>::max());
+    CHECK(matrixPort.evaluate(matrixPort.getDefaultParameters()) == glm::dmat4(1.0));
 
     CHECK(matrixPort.isCompatibleWith(originPort));
     CHECK(originPort.isCompatibleWith(matrixPort));

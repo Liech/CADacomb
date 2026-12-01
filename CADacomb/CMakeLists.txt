@@ -197,6 +197,8 @@ source_group("Source/Util" FILES ${Util_Files})
 set(Scene_Asset_Files
     "Source/CADacomb/Scene/Asset/Asset.h"
     "Source/CADacomb/Scene/Asset/Asset.cpp"
+    "Source/CADacomb/Scene/Asset/AssetFactory.h"
+    "Source/CADacomb/Scene/Asset/AssetFactory.cpp"
     "Source/CADacomb/Scene/Asset/AssetRegistry.h"
     "Source/CADacomb/Scene/Asset/AssetRegistry.cpp"
 )
@@ -224,6 +226,8 @@ set(SceneGraph_Port_Files
     "Source/CADacomb/Scene/SceneGraph/Port/Port.cpp"
     "Source/CADacomb/Scene/SceneGraph/Port/PortColorRegistry.h"
     "Source/CADacomb/Scene/SceneGraph/Port/PortColorRegistry.cpp"
+    "Source/CADacomb/Scene/SceneGraph/Port/PortFactory.h"
+    "Source/CADacomb/Scene/SceneGraph/Port/PortFactory.cpp"
     "Source/CADacomb/Scene/SceneGraph/Port/PortGender.h"
 )
 source_group("Source/Scene/SceneGraph/Port" FILES ${SceneGraph_Port_Files})

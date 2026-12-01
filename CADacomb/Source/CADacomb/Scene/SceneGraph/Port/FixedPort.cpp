@@ -1,5 +1,7 @@
 ﻿#include "FixedPort.h"
 
+#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
+
 #include <limits>
 #include <stdexcept>
 
@@ -11,6 +13,11 @@ namespace CADacomb::SceneGraph
     }
 
     FixedPort::~FixedPort() {}
+
+    std::string FixedPort::getClassName() const
+    {
+        return "FixedPort";
+    }
 
     std::string FixedPort::getType() const
     {
@@ -45,6 +52,19 @@ namespace CADacomb::SceneGraph
         }
 
         return transformation;
+    }
+
+    nlohmann::json FixedPort::toJson() const
+    {
+        nlohmann::json json    = Port::toJson();
+        json["Transformation"] = MatrixPort::toParameters(transformation);
+        return json;
+    }
+
+    void FixedPort::fromJson(const nlohmann::json& json)
+    {
+        Port::fromJson(json);
+        transformation = MatrixPort::fromParameters(json.at("Transformation").get<std::vector<double>>());
     }
 
     const glm::dmat4& FixedPort::getTransformation() const
@@ -100,5 +120,24 @@ TEST_CASE("FixedPort/CompatibilityWithOriginPortAndMatrixPort")
     CHECK(originPort.isCompatibleWith(fixedPort));
     CHECK_FALSE(fixedPort.isCompatibleWith(matrixPort));
     CHECK_FALSE(fixedPort.isCompatibleWith(fixedPort));
+}
+
+TEST_CASE("FixedPort/JsonRoundTrip")
+{
+    CADacomb::SceneGraph::FixedPort port;
+    CADacomb::GUID                  customId  = CADacomb::GUID::random();
+    glm::dmat4                      transform = glm::translate(glm::dmat4(1.0), glm::dvec3(4.0, 5.0, 6.0));
+    port.setId(customId);
+    port.setName("FlangeMount");
+    port.setTransformation(transform);
+
+    nlohmann::json                  json = port.toJson();
+    CADacomb::SceneGraph::FixedPort loaded;
+    loaded.fromJson(json);
+
+    CHECK(json.at("ClassName").get<std::string>() == "FixedPort");
+    CHECK(loaded.getId() == customId);
+    CHECK(loaded.getName() == "FlangeMount");
+    CHECK(loaded.getTransformation() == transform);
 }
 #endif
