@@ -24,7 +24,7 @@ namespace CADacomb::Scene
 
         std::weak_ptr<const SceneGraph::SceneGraph> getSceneGraph() const;
 
-        void                                       addAsset(std::unique_ptr<Asset> asset);
+        void                                       addAsset(std::shared_ptr<Asset> asset);
         bool                                       removeAsset(const GUID& assetId);
         std::weak_ptr<Asset>                       getAsset(const GUID& assetId);
         std::weak_ptr<const Asset>                 getAsset(const GUID& assetId) const;

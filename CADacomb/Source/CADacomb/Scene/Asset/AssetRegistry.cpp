@@ -17,7 +17,7 @@ namespace CADacomb::Scene
         return sceneGraph;
     }
 
-    void AssetRegistry::addAsset(std::unique_ptr<Asset> asset)
+    void AssetRegistry::addAsset(std::shared_ptr<Asset> asset)
     {
         asset->setSceneGraph(sceneGraph);
 
@@ -31,7 +31,7 @@ namespace CADacomb::Scene
         }
 
         sceneGraph->addNode(std::move(node));
-        assets.push_back(std::shared_ptr<Asset>(std::move(asset)));
+        assets.push_back(std::move(asset));
     }
 
     bool AssetRegistry::removeAsset(const GUID& assetId)

@@ -19,7 +19,7 @@
 
 namespace CADacomb
 {
-    // Loads and saves SVO octrees, bounding boxes, and transformations from and to the CADACOMBSVO file format.
+    // Loads and saves SVO octrees and bounding boxes from and to the CADACOMBSVO file format.
     class SVOFile
     {
       public:
@@ -27,46 +27,46 @@ namespace CADacomb
         virtual ~SVOFile();
 
         template<typename T>
-        static void save(const std::string& filePath, const SVO<T>& svo, const AABB3& aabb, const glm::dmat4& transformation = glm::dmat4(1.0));
+        static void save(const std::string& filePath, const SVO<T>& svo, const AABB3& aabb);
         template<typename T>
-        static void save(std::ostream& stream, const SVO<T>& svo, const AABB3& aabb, const glm::dmat4& transformation = glm::dmat4(1.0));
+        static void save(std::ostream& stream, const SVO<T>& svo, const AABB3& aabb);
 
-        static void save(const std::string& filePath, const AnySVO& anySvo, const AABB3& aabb, const glm::dmat4& transformation = glm::dmat4(1.0));
-        static void save(std::ostream& stream, const AnySVO& anySvo, const AABB3& aabb, const glm::dmat4& transformation = glm::dmat4(1.0));
+        static void save(const std::string& filePath, const AnySVO& anySvo, const AABB3& aabb);
+        static void save(std::ostream& stream, const AnySVO& anySvo, const AABB3& aabb);
 
         template<typename T>
-        static std::unique_ptr<SVO<T>> load(const std::string& filePath, AABB3& outAABB, glm::dmat4& outTransformation);
+        static std::unique_ptr<SVO<T>> load(const std::string& filePath, AABB3& outAABB);
         template<typename T>
-        static std::unique_ptr<SVO<T>> load(std::istream& stream, AABB3& outAABB, glm::dmat4& outTransformation);
+        static std::unique_ptr<SVO<T>> load(std::istream& stream, AABB3& outAABB);
 
-        static std::unique_ptr<AnySVO> load(const std::string& filePath, AABB3& outAABB, glm::dmat4& outTransformation);
-        static std::unique_ptr<AnySVO> load(std::istream& stream, AABB3& outAABB, glm::dmat4& outTransformation);
+        static std::unique_ptr<AnySVO> load(const std::string& filePath, AABB3& outAABB);
+        static std::unique_ptr<AnySVO> load(std::istream& stream, AABB3& outAABB);
 
       private:
         static void                    writeMagicAndHeader(std::ostream& stream, const nlohmann::json& header);
         static nlohmann::json          parseHeader(std::istream& stream);
-        static std::unique_ptr<AnySVO> loadAny(std::istream& stream, const nlohmann::json& header, AABB3& outAABB, glm::dmat4& outTransformation);
+        static std::unique_ptr<AnySVO> loadAny(std::istream& stream, const nlohmann::json& header, AABB3& outAABB);
 
         template<typename T>
-        static std::unique_ptr<SVO<T>> loadFromStreamWithHeader(std::istream& stream, const nlohmann::json& header, AABB3& outAABB, glm::dmat4& outTransformation);
+        static std::unique_ptr<SVO<T>> loadFromStreamWithHeader(std::istream& stream, const nlohmann::json& header, AABB3& outAABB);
     };
 }
 
 namespace CADacomb
 {
     template<typename T>
-    void SVOFile::save(const std::string& filePath, const SVO<T>& svo, const AABB3& aabb, const glm::dmat4& transformation)
+    void SVOFile::save(const std::string& filePath, const SVO<T>& svo, const AABB3& aabb)
     {
         std::ofstream stream(filePath, std::ios::binary);
         if (!stream.is_open())
         {
             throw std::runtime_error("Could not open file for writing: " + filePath);
         }
-        save(stream, svo, aabb, transformation);
+        save(stream, svo, aabb);
     }
 
     template<typename T>
-    void SVOFile::save(std::ostream& stream, const SVO<T>& svo, const AABB3& aabb, const glm::dmat4& transformation)
+    void SVOFile::save(std::ostream& stream, const SVO<T>& svo, const AABB3& aabb)
     {
         nlohmann::json header;
         header["version"] = 1;
@@ -77,16 +77,6 @@ namespace CADacomb
         header["dimension"]     = svo.getDimension();
         header["mergeStrategy"] = toString(getMergeStrategyType(svo.getMergeStrategy()));
         header["datatype"]      = toString(getDatatype<T>());
-
-        nlohmann::json transformJson = nlohmann::json::array();
-        for (int column = 0; column < 4; column++)
-        {
-            for (int row = 0; row < 4; row++)
-            {
-                transformJson.push_back(transformation[column][row]);
-            }
-        }
-        header["transformation"] = transformJson;
 
         writeMagicAndHeader(stream, header);
         BinaryWriter writer(stream);
@@ -132,25 +122,25 @@ namespace CADacomb
     }
 
     template<typename T>
-    std::unique_ptr<SVO<T>> SVOFile::load(const std::string& filePath, AABB3& outAABB, glm::dmat4& outTransformation)
+    std::unique_ptr<SVO<T>> SVOFile::load(const std::string& filePath, AABB3& outAABB)
     {
         std::ifstream stream(filePath, std::ios::binary);
         if (!stream.is_open())
         {
             throw std::runtime_error("Could not open file for reading: " + filePath);
         }
-        return load<T>(stream, outAABB, outTransformation);
+        return load<T>(stream, outAABB);
     }
 
     template<typename T>
-    std::unique_ptr<SVO<T>> SVOFile::load(std::istream& stream, AABB3& outAABB, glm::dmat4& outTransformation)
+    std::unique_ptr<SVO<T>> SVOFile::load(std::istream& stream, AABB3& outAABB)
     {
         nlohmann::json header = parseHeader(stream);
-        return loadFromStreamWithHeader<T>(stream, header, outAABB, outTransformation);
+        return loadFromStreamWithHeader<T>(stream, header, outAABB);
     }
 
     template<typename T>
-    std::unique_ptr<SVO<T>> SVOFile::loadFromStreamWithHeader(std::istream& stream, const nlohmann::json& header, AABB3& outAABB, glm::dmat4& outTransformation)
+    std::unique_ptr<SVO<T>> SVOFile::loadFromStreamWithHeader(std::istream& stream, const nlohmann::json& header, AABB3& outAABB)
     {
         uint32_t    dimension        = header.value("dimension", 0u);
         std::string mergeStrategyStr = header.value("mergeStrategy", "");
@@ -164,19 +154,6 @@ namespace CADacomb
                 glm::dvec3 minPoint(aabbJson.at("min").at(0).get<double>(), aabbJson.at("min").at(1).get<double>(), aabbJson.at("min").at(2).get<double>());
                 glm::dvec3 maxPoint(aabbJson.at("max").at(0).get<double>(), aabbJson.at("max").at(1).get<double>(), aabbJson.at("max").at(2).get<double>());
                 outAABB = AABB3(minPoint, maxPoint);
-            }
-        }
-
-        outTransformation = glm::dmat4(1.0);
-        if (header.contains("transformation"))
-        {
-            const auto& transformJson = header.at("transformation");
-            for (int column = 0; column < 4; column++)
-            {
-                for (int row = 0; row < 4; row++)
-                {
-                    outTransformation[column][row] = transformJson.at(column * 4 + row).get<double>();
-                }
             }
         }
 
