@@ -194,6 +194,23 @@ set(Util_Files
 )
 source_group("Source/Util" FILES ${Util_Files})
 
+set(SceneGraph_Files
+    "Source/CADacomb/SceneGraph/PortConnection.h"
+    "Source/CADacomb/SceneGraph/PortConnection.cpp"
+    "Source/CADacomb/SceneGraph/SceneGraph.h"
+    "Source/CADacomb/SceneGraph/SceneGraph.cpp"
+    "Source/CADacomb/SceneGraph/SceneNode.h"
+    "Source/CADacomb/SceneGraph/SceneNode.cpp"
+)
+source_group("Source/SceneGraph" FILES ${SceneGraph_Files})
+
+set(SceneGraph_Port_Files
+    "Source/CADacomb/SceneGraph/Port/Port.h"
+    "Source/CADacomb/SceneGraph/Port/Port.cpp"
+    "Source/CADacomb/SceneGraph/Port/PortGender.h"
+)
+source_group("Source/SceneGraph/Port" FILES ${SceneGraph_Port_Files})
+
 set(Formula_Files
     "Source/CADacomb/Formula/Formula.h"
     "Source/CADacomb/Formula/Formula.cpp"
@@ -543,6 +560,8 @@ set(ALL_FILES
     ${Physics_Jolt_Files}
     ${Binary_Files}
     ${Util_Files}
+    ${SceneGraph_Files}
+    ${SceneGraph_Port_Files}
     ${Formula_Files}
     ${SDF_Files}
     ${CAD_Interface_Files}
