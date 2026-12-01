@@ -1,0 +1,132 @@
+﻿#include "Asset.h"
+
+#include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
+
+namespace CADacomb::Scene
+{
+    Asset::Asset()
+      : id(GUID::random())
+    {
+    }
+
+    Asset::~Asset() {}
+
+    std::vector<std::unique_ptr<SceneGraph::Port>> Asset::createPorts() const
+    {
+        std::vector<std::unique_ptr<SceneGraph::Port>> ports;
+        ports.push_back(std::make_unique<SceneGraph::OriginPort>());
+        return ports;
+    }
+
+    void Asset::onConnect(const SceneGraph::PortConnection&) {}
+
+    void Asset::onDisconnect(const SceneGraph::PortConnection&) {}
+
+    glm::dmat4 Asset::getWorldTransform() const
+    {
+        std::shared_ptr<const SceneGraph::SceneGraph> locked = sceneGraph.lock();
+        if (locked == nullptr)
+        {
+            return glm::dmat4(1.0);
+        }
+
+        return locked->getWorldTransform(id);
+    }
+
+    std::weak_ptr<const SceneGraph::SceneNode> Asset::getSceneNode() const
+    {
+        std::shared_ptr<const SceneGraph::SceneGraph> locked = sceneGraph.lock();
+        if (locked == nullptr)
+        {
+            return std::weak_ptr<const SceneGraph::SceneNode>();
+        }
+
+        return locked->getNode(id);
+    }
+
+    void Asset::setId(const GUID& id)
+    {
+        this->id = id;
+    }
+
+    const GUID& Asset::getId() const
+    {
+        return id;
+    }
+
+    void Asset::setName(const std::string& name)
+    {
+        this->name = name;
+    }
+
+    const std::string& Asset::getName() const
+    {
+        return name;
+    }
+
+    void Asset::setSceneGraph(const std::weak_ptr<const SceneGraph::SceneGraph>& sceneGraph)
+    {
+        this->sceneGraph = sceneGraph;
+    }
+
+    std::weak_ptr<const SceneGraph::SceneGraph> Asset::getSceneGraph() const
+    {
+        return sceneGraph;
+    }
+}
+
+#ifdef ISTESTPROJECT
+#include <catch2/catch_test_macros.hpp>
+
+class MockSceneAsset : public CADacomb::Scene::Asset
+{
+  public:
+    MockSceneAsset();
+    virtual ~MockSceneAsset();
+
+    std::string getType() const override;
+};
+
+MockSceneAsset::MockSceneAsset() {}
+
+MockSceneAsset::~MockSceneAsset() {}
+
+std::string MockSceneAsset::getType() const
+{
+    return "MockAsset";
+}
+
+TEST_CASE("Asset/DefaultsAndUnregisteredQueries")
+{
+    MockSceneAsset asset;
+
+    CHECK_FALSE(asset.getId().toString().empty());
+    CHECK(asset.getName() == "Asset");
+    CHECK(asset.getType() == "MockAsset");
+    CHECK(asset.getSceneGraph().expired());
+    CHECK(asset.getSceneNode().expired());
+    CHECK(asset.getWorldTransform() == glm::dmat4(1.0));
+
+    std::vector<std::unique_ptr<CADacomb::SceneGraph::Port>> defaultPorts = asset.createPorts();
+    REQUIRE(defaultPorts.size() == 1);
+    CHECK(defaultPorts[0]->getName() == "OriginPort");
+    CHECK(defaultPorts[0]->getType() == "Base");
+    CHECK(defaultPorts[0]->getGender() == CADacomb::SceneGraph::PortGender::Male);
+}
+
+TEST_CASE("Asset/SettersAndHooks")
+{
+    MockSceneAsset asset;
+    CADacomb::GUID customId = CADacomb::GUID::random();
+
+    asset.setId(customId);
+    asset.setName("Bracket");
+
+    CHECK(asset.getId() == customId);
+    CHECK(asset.getName() == "Bracket");
+
+    CADacomb::SceneGraph::PortConnection dummyConnection;
+    asset.onConnect(dummyConnection);
+    asset.onDisconnect(dummyConnection);
+}
+#endif

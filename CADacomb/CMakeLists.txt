@@ -194,6 +194,14 @@ set(Util_Files
 )
 source_group("Source/Util" FILES ${Util_Files})
 
+set(Scene_Asset_Files
+    "Source/CADacomb/Scene/Asset/Asset.h"
+    "Source/CADacomb/Scene/Asset/Asset.cpp"
+    "Source/CADacomb/Scene/Asset/AssetRegistry.h"
+    "Source/CADacomb/Scene/Asset/AssetRegistry.cpp"
+)
+source_group("Source/Scene/Asset" FILES ${Scene_Asset_Files})
+
 set(SceneGraph_Files
     "Source/CADacomb/Scene/SceneGraph/ConnectionMode.h"
     "Source/CADacomb/Scene/SceneGraph/PortConnection.h"
@@ -569,6 +577,7 @@ set(ALL_FILES
     ${Physics_Jolt_Files}
     ${Binary_Files}
     ${Util_Files}
+    ${Scene_Asset_Files}
     ${SceneGraph_Files}
     ${SceneGraph_Port_Files}
     ${Formula_Files}
