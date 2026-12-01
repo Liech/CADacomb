@@ -18,6 +18,8 @@ namespace CADacomb::Scene
         bool                 exists(const std::string& key) const override;
         bool                 remove(const std::string& key) override;
 
+        size_t getSizeInBytes() const;
+
       private:
         std::unordered_map<std::string, std::vector<uint8_t>> resources;
     };

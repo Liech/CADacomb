@@ -36,7 +36,7 @@ namespace CADacomb::Scene
 
         void                                        setId(const GUID& id);
         const GUID&                                 getId() const;
-        void                                        setName(const std::string& name);
+        virtual void                                setName(const std::string& name);
         const std::string&                          getName() const;
         void                                        setSceneGraph(const std::weak_ptr<const SceneGraph::SceneGraph>& sceneGraph);
         std::weak_ptr<const SceneGraph::SceneGraph> getSceneGraph() const;
