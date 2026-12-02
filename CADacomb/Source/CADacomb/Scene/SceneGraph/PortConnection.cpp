@@ -154,7 +154,7 @@ TEST_CASE("PortConnection/ConstructionAndSetters")
     CADacomb::GUID                       childPortId  = CADacomb::GUID::random();
     CADacomb::SceneGraph::PortConnection connection;
 
-    CHECK_FALSE(connection.getId().toString().empty());
+    CHECK_FALSE(connection.getId().isEmpty());
     CHECK(connection.getMode() == CADacomb::SceneGraph::ConnectionMode::Attach);
 
     connection.setId(customId);

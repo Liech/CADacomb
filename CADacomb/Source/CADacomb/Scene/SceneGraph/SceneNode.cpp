@@ -163,7 +163,7 @@ glm::dmat4 MockNodePort::evaluate(const std::vector<double>&) const
 TEST_CASE("SceneNode/DefaultConstructionAndSetters")
 {
     CADacomb::SceneGraph::SceneNode node;
-    CHECK_FALSE(node.getId().toString().empty());
+    CHECK_FALSE(node.getId().isEmpty());
     CHECK(node.getPorts().empty());
 
     CADacomb::GUID customId = CADacomb::GUID::random();

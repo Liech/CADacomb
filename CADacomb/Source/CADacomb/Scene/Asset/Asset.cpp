@@ -126,7 +126,7 @@ TEST_CASE("Asset/DefaultsAndUnregisteredQueries")
 {
     MockSceneAsset asset;
 
-    CHECK_FALSE(asset.getId().toString().empty());
+    CHECK_FALSE(asset.getId().isEmpty());
     CHECK(asset.getName() == "Asset");
     CHECK(asset.getType() == "MockAsset");
     CHECK(asset.getSceneGraph().expired());

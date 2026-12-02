@@ -201,6 +201,8 @@ set(Scene_Asset_Files
     "Source/CADacomb/Scene/Asset/AssetFactory.cpp"
     "Source/CADacomb/Scene/Asset/AssetRegistry.h"
     "Source/CADacomb/Scene/Asset/AssetRegistry.cpp"
+    "Source/CADacomb/Scene/Asset/UndoSnapshot.h"
+    "Source/CADacomb/Scene/Asset/UndoSnapshot.cpp"
 )
 source_group("Source/Scene/Asset" FILES ${Scene_Asset_Files})
 

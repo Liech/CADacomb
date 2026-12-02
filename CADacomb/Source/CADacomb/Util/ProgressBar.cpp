@@ -72,7 +72,7 @@ namespace CADacomb
             activeStacks.erase(threadGuid);
             activeCancelFlags.erase(threadGuid);
         }
-        threadGuid = guid.toString();
+        threadGuid = guid.isEmpty() ? "" : guid.toString();
         threadCanceled.store(false, std::memory_order_relaxed);
         if (!threadGuid.empty())
         {

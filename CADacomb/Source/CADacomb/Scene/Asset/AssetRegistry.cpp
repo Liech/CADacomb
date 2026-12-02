@@ -1,6 +1,8 @@
 ﻿#include "AssetRegistry.h"
 
 #include <algorithm>
+#include <map>
+#include <set>
 #include <stdexcept>
 
 namespace CADacomb::Scene
@@ -243,6 +245,113 @@ namespace CADacomb::Scene
             std::shared_ptr<Asset> loadedAsset = std::shared_ptr<Asset>(assetFactory.fromJson(assetJson, resourceStore));
             loadedAsset->setSceneGraph(sceneGraph);
             assets.push_back(loadedAsset);
+        }
+    }
+
+    UndoSnapshot AssetRegistry::createUndoSnapshot(const std::vector<GUID>& assetIds) const
+    {
+        nlohmann::json                       sceneGraphJson = sceneGraph->toJson();
+        nlohmann::json                       assetsJson     = nlohmann::json::array();
+        std::shared_ptr<MemoryResourceStore> resourceStore  = std::make_shared<MemoryResourceStore>();
+
+        std::set<GUID> seenIds;
+        for (const GUID& assetId : assetIds)
+        {
+            if (!seenIds.insert(assetId).second)
+            {
+                continue;
+            }
+
+            std::shared_ptr<const Asset> targetAsset = getAsset(assetId).lock();
+            if (targetAsset == nullptr)
+            {
+                throw std::runtime_error("Cannot create UndoSnapshot for unknown asset: " + assetId.toString());
+            }
+
+            assetsJson.push_back(targetAsset->toJson(*resourceStore));
+        }
+
+        return UndoSnapshot(std::move(sceneGraphJson), std::move(assetsJson), resourceStore);
+    }
+
+    UndoSnapshot AssetRegistry::createFullUndoSnapshot() const
+    {
+        std::vector<GUID> allIds;
+        allIds.reserve(assets.size());
+        for (const std::shared_ptr<Asset>& asset : assets)
+        {
+            allIds.push_back(asset->getId());
+        }
+        return createUndoSnapshot(allIds);
+    }
+
+    void AssetRegistry::restoreUndoSnapshot(const UndoSnapshot& snapshot, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory)
+    {
+        if (snapshot.isEmpty())
+        {
+            throw std::runtime_error("Cannot restore empty UndoSnapshot");
+        }
+
+        SceneGraph::SceneGraph restoredGraph;
+        restoredGraph.fromJson(snapshot.getSceneGraphJson(), portFactory);
+
+        std::map<GUID, std::shared_ptr<Asset>> restoredAssetMap;
+        for (const nlohmann::json& assetJson : snapshot.getAssetsJson())
+        {
+            std::shared_ptr<Asset> loadedAsset     = std::shared_ptr<Asset>(assetFactory.fromJson(assetJson, snapshot.getResourceStore()));
+            restoredAssetMap[loadedAsset->getId()] = std::move(loadedAsset);
+        }
+
+        std::map<GUID, std::shared_ptr<Asset>> existingAssetMap;
+        for (const std::shared_ptr<Asset>& existingAsset : assets)
+        {
+            existingAssetMap[existingAsset->getId()] = existingAsset;
+        }
+
+        GUID                                rootId = restoredGraph.getRootNode().lock()->getId();
+        std::vector<std::shared_ptr<Asset>> newAssets;
+        std::set<Asset*>                    retainedPointers;
+        for (const std::shared_ptr<SceneGraph::SceneNode>& node : restoredGraph.getNodes())
+        {
+            const GUID& nodeId = node->getId();
+            if (nodeId == rootId)
+            {
+                continue;
+            }
+
+            std::shared_ptr<Asset>                                 chosenAsset;
+            std::map<GUID, std::shared_ptr<Asset>>::const_iterator itRestored = restoredAssetMap.find(nodeId);
+            if (itRestored != restoredAssetMap.end())
+            {
+                chosenAsset = itRestored->second;
+            }
+            else
+            {
+                std::map<GUID, std::shared_ptr<Asset>>::const_iterator itExisting = existingAssetMap.find(nodeId);
+                if (itExisting == existingAssetMap.end())
+                {
+                    throw std::runtime_error("Missing asset for node during UndoSnapshot restore: " + nodeId.toString());
+                }
+                chosenAsset = itExisting->second;
+            }
+
+            retainedPointers.insert(chosenAsset.get());
+            newAssets.push_back(std::move(chosenAsset));
+        }
+
+        for (const std::shared_ptr<Asset>& existingAsset : assets)
+        {
+            if (retainedPointers.find(existingAsset.get()) == retainedPointers.end())
+            {
+                existingAsset->setSceneGraph(std::weak_ptr<const SceneGraph::SceneGraph>());
+            }
+        }
+
+        *sceneGraph = restoredGraph;
+        assets      = std::move(newAssets);
+        for (const std::shared_ptr<Asset>& restoredAsset : assets)
+        {
+            restoredAsset->setSceneGraph(sceneGraph);
         }
     }
 
@@ -575,5 +684,158 @@ TEST_CASE("AssetRegistry/JsonRoundTrip")
     CHECK(loadedParent->getWorldTransform() == parentTransform);
     CHECK(loadedChild->getWorldTransform() == parentTransform * mountOffset);
     CHECK(loaded.getSceneGraph().lock()->getConnections().size() == 3);
+}
+
+TEST_CASE("AssetRegistry/UndoSnapshotGraphOnly")
+{
+    CADacomb::Scene::AssetRegistry                          registry;
+    std::shared_ptr<const CADacomb::SceneGraph::SceneGraph> graph            = registry.getSceneGraph().lock();
+    std::shared_ptr<const CADacomb::SceneGraph::SceneNode>  root             = graph->getRootNode().lock();
+    CADacomb::GUID                                          rootId           = root->getId();
+    CADacomb::GUID                                          rootMatrixPortId = root->getPorts()[0]->getId();
+
+    std::shared_ptr<TrackedAsset> asset   = std::make_shared<TrackedAsset>("MovedMesh");
+    CADacomb::GUID                assetId = asset->getId();
+    asset->setPayload({ 0x01, 0x02, 0x03, 0x04 });
+    registry.addAsset(asset);
+
+    CADacomb::GUID                       originPortId = asset->getSceneNode().lock()->getPorts()[0]->getId();
+    glm::dmat4                           startTf      = glm::translate(glm::dmat4(1.0), glm::dvec3(1.0, 2.0, 3.0));
+    CADacomb::SceneGraph::PortConnection conn;
+    conn.setParentNodeId(rootId);
+    conn.setParentPortId(rootMatrixPortId);
+    conn.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(startTf));
+    conn.setChildNodeId(assetId);
+    conn.setChildPortId(originPortId);
+    REQUIRE(registry.connect(conn));
+
+    CADacomb::Scene::UndoSnapshot snapshot = registry.createUndoSnapshot();
+    CHECK_FALSE(snapshot.isEmpty());
+    CHECK(snapshot.getAssetCount() == 0);
+
+    glm::dmat4 movedTf = glm::translate(glm::dmat4(1.0), glm::dvec3(10.0, 20.0, 30.0));
+    REQUIRE(registry.updateConnectionParameters(conn.getId(), CADacomb::SceneGraph::MatrixPort::toParameters(movedTf), {}));
+    CHECK(asset->getWorldTransform() == movedTf);
+
+    CADacomb::Scene::AssetFactory     assetFactory;
+    CADacomb::SceneGraph::PortFactory portFactory;
+    registry.restoreUndoSnapshot(snapshot, assetFactory, portFactory);
+
+    CHECK(registry.getAsset(assetId).lock().get() == asset.get());
+    CHECK(asset->getWorldTransform() == startTf);
+    CHECK(graph->getConnections().size() == 1);
+}
+
+TEST_CASE("AssetRegistry/UndoSnapshotSingleAssetAndTopology")
+{
+    CADacomb::Scene::AssetRegistry                          registry;
+    std::shared_ptr<const CADacomb::SceneGraph::SceneGraph> graph            = registry.getSceneGraph().lock();
+    std::shared_ptr<const CADacomb::SceneGraph::SceneNode>  root             = graph->getRootNode().lock();
+    CADacomb::GUID                                          rootId           = root->getId();
+    CADacomb::GUID                                          rootMatrixPortId = root->getPorts()[0]->getId();
+
+    std::shared_ptr<TrackedAsset> parent        = std::make_shared<TrackedAsset>("Parent");
+    CADacomb::GUID                parentId      = parent->getId();
+    std::vector<uint8_t>          parentPayload = { 0xDE, 0xAD, 0xBE, 0xEF };
+    parent->setPayload(parentPayload);
+    registry.addAsset(parent);
+
+    std::shared_ptr<TrackedAsset> child   = std::make_shared<TrackedAsset>("Child");
+    CADacomb::GUID                childId = child->getId();
+    registry.addAsset(child);
+
+    std::unique_ptr<CADacomb::SceneGraph::FixedPort> mountPort   = std::make_unique<CADacomb::SceneGraph::FixedPort>();
+    CADacomb::GUID                                   mountPortId = mountPort->getId();
+    glm::dmat4                                       mountOffset = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 6.0, 0.0));
+    mountPort->setTransformation(mountOffset);
+    REQUIRE(registry.addPort(parentId, std::move(mountPort)));
+
+    CADacomb::GUID parentOriginId = parent->getSceneNode().lock()->getPorts()[0]->getId();
+    CADacomb::GUID childOriginId  = child->getSceneNode().lock()->getPorts()[0]->getId();
+
+    glm::dmat4                           parentTransform = glm::translate(glm::dmat4(1.0), glm::dvec3(3.0, 0.0, 0.0));
+    CADacomb::SceneGraph::PortConnection rootToParent;
+    rootToParent.setParentNodeId(rootId);
+    rootToParent.setParentPortId(rootMatrixPortId);
+    rootToParent.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(parentTransform));
+    rootToParent.setChildNodeId(parentId);
+    rootToParent.setChildPortId(parentOriginId);
+    REQUIRE(registry.connect(rootToParent));
+
+    CADacomb::SceneGraph::PortConnection parentToChild;
+    parentToChild.setParentNodeId(parentId);
+    parentToChild.setParentPortId(mountPortId);
+    parentToChild.setChildNodeId(childId);
+    parentToChild.setChildPortId(childOriginId);
+    REQUIRE(registry.connect(parentToChild));
+
+    CADacomb::SceneGraph::PortConnection logicalLink;
+    logicalLink.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
+    logicalLink.setParentNodeId(rootId);
+    logicalLink.setParentPortId(rootMatrixPortId);
+    logicalLink.setParentParameters(root->getPorts()[0]->getDefaultParameters());
+    logicalLink.setChildNodeId(childId);
+    logicalLink.setChildPortId(childOriginId);
+    REQUIRE(registry.connect(logicalLink));
+
+    CADacomb::Scene::UndoSnapshot snapshot = registry.createUndoSnapshot({ parentId });
+    CHECK(snapshot.getAssetCount() == 1);
+    CHECK(snapshot.getSizeInBytes() > sizeof(CADacomb::Scene::UndoSnapshot));
+
+    REQUIRE(registry.removeAsset(parentId));
+    CHECK(registry.getAsset(parentId).expired());
+    CHECK(child->getWorldTransform() == glm::dmat4(1.0));
+
+    CADacomb::Scene::AssetFactory assetFactory;
+    assetFactory.registerAsset("Tracked", []() { return std::make_unique<TrackedAsset>(); });
+    CADacomb::SceneGraph::PortFactory portFactory;
+
+    registry.restoreUndoSnapshot(snapshot, assetFactory, portFactory);
+
+    std::shared_ptr<TrackedAsset> restoredParent = std::dynamic_pointer_cast<TrackedAsset>(registry.getAsset(parentId).lock());
+    REQUIRE(restoredParent != nullptr);
+    CHECK(restoredParent->getPayload() == parentPayload);
+    CHECK(restoredParent->getWorldTransform() == parentTransform);
+    CHECK_FALSE(restoredParent->getSceneNode().lock()->getPort(mountPortId).expired());
+    CHECK(registry.getAsset(childId).lock().get() == child.get());
+    CHECK(child->getWorldTransform() == parentTransform * mountOffset);
+    CHECK(graph->getConnections().size() == 3);
+}
+
+TEST_CASE("AssetRegistry/UndoSnapshotFullAndErrorHandling")
+{
+    CADacomb::Scene::AssetRegistry registry;
+
+    std::shared_ptr<TrackedAsset> a1 = std::make_shared<TrackedAsset>("One");
+    a1->setPayload({ 0x11, 0x22, 0x33 });
+    registry.addAsset(a1);
+
+    std::shared_ptr<TrackedAsset> a2 = std::make_shared<TrackedAsset>("Two");
+    a2->setPayload({ 0x44, 0x55 });
+    registry.addAsset(a2);
+
+    CADacomb::Scene::UndoSnapshot fullSnapshot = registry.createFullUndoSnapshot();
+    CHECK(fullSnapshot.getAssetCount() == 2);
+    CHECK(fullSnapshot.getSizeInBytes() >= sizeof(CADacomb::Scene::UndoSnapshot) + 5);
+
+    std::shared_ptr<TrackedAsset> a3 = std::make_shared<TrackedAsset>("Three");
+    registry.addAsset(a3);
+    REQUIRE(registry.removeAsset(a1->getId()));
+    CHECK(registry.getAssets().size() == 2);
+
+    CADacomb::Scene::AssetFactory assetFactory;
+    assetFactory.registerAsset("Tracked", []() { return std::make_unique<TrackedAsset>(); });
+    CADacomb::SceneGraph::PortFactory portFactory;
+
+    CHECK_THROWS_AS(registry.createUndoSnapshot({ CADacomb::GUID::random() }), std::runtime_error);
+    CHECK_THROWS_AS(registry.restoreUndoSnapshot(CADacomb::Scene::UndoSnapshot(), assetFactory, portFactory), std::runtime_error);
+
+    registry.restoreUndoSnapshot(fullSnapshot, assetFactory, portFactory);
+
+    CHECK(registry.getAssets().size() == 2);
+    CHECK_FALSE(registry.getAsset(a1->getId()).expired());
+    CHECK_FALSE(registry.getAsset(a2->getId()).expired());
+    CHECK(registry.getAsset(a3->getId()).expired());
+    CHECK(a3->getSceneGraph().expired());
 }
 #endif

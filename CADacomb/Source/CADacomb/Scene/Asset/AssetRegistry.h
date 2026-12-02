@@ -2,6 +2,7 @@
 
 #include "CADacomb/Scene/Asset/Asset.h"
 #include "CADacomb/Scene/Asset/AssetFactory.h"
+#include "CADacomb/Scene/Asset/UndoSnapshot.h"
 #include "CADacomb/Scene/SceneGraph/Port/Port.h"
 #include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
 #include "CADacomb/Scene/SceneGraph/PortConnection.h"
@@ -40,6 +41,10 @@ namespace CADacomb::Scene
 
         nlohmann::json toJson(ResourceStore& resourceStore) const;
         void           fromJson(const nlohmann::json& json, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory, const ResourceStore& resourceStore);
+
+        UndoSnapshot createUndoSnapshot(const std::vector<GUID>& assetIds = {}) const;
+        UndoSnapshot createFullUndoSnapshot() const;
+        void         restoreUndoSnapshot(const UndoSnapshot& snapshot, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory);
 
       private:
         void notifyConnected(const SceneGraph::PortConnection& connection);
