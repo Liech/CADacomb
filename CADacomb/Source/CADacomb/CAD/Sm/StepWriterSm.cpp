@@ -27,80 +27,18 @@ namespace CADacomb::CAD
 
     void StepWriterSm::writeShape(const Shape& shape, const std::string& filePath, const std::string& productName, const glm::dmat4& transformation) const
     {
-        bool hasTransform = (transformation != glm::dmat4(1.0));
+        std::vector<std::shared_ptr<SmBrep>> clonedStorage;
+        std::vector<const SmBrep*>           breps;
+        collectBreps(shape, transformation, clonedStorage, breps);
+        writeBreps(breps, filePath, productName);
+    }
 
-        if (shape.getShapeType() == ShapeType::Solid)
-        {
-            const SolidSm& solid = dynamic_cast<const SolidSm&>(shape);
-            if (hasTransform)
-            {
-                std::shared_ptr<SmBrep> cloned = BrepTransformSm::cloneBrep(solid.getSharedBrep());
-                BrepTransformSm::transform(cloned.get(), transformation);
-                writeFile(cloned.get(), filePath, productName);
-            }
-            else
-            {
-                writeFile(solid.getBrep(), filePath, productName);
-            }
-            return;
-        }
-        if (shape.getShapeType() == ShapeType::Compound)
-        {
-            const CompoundSm&                           compound   = dynamic_cast<const CompoundSm&>(shape);
-            const std::vector<std::shared_ptr<SmBrep>>& sharedList = compound.getBreps();
-            std::vector<std::shared_ptr<SmBrep>>        clonedStorage;
-            std::vector<const SmBrep*>                  breps;
-            breps.reserve(sharedList.size());
-            if (hasTransform)
-            {
-                clonedStorage.reserve(sharedList.size());
-                for (size_t index = 0; index < sharedList.size(); index++)
-                {
-                    std::shared_ptr<SmBrep> cloned = BrepTransformSm::cloneBrep(sharedList[index]);
-                    BrepTransformSm::transform(cloned.get(), transformation);
-                    breps.push_back(cloned.get());
-                    clonedStorage.push_back(std::move(cloned));
-                }
-            }
-            else
-            {
-                for (size_t index = 0; index < sharedList.size(); index++)
-                {
-                    breps.push_back(sharedList[index].get());
-                }
-            }
-            writeBreps(breps, filePath, productName);
-            return;
-        }
-        if (shape.getShapeType() == ShapeType::CompSolid)
-        {
-            const CompSolidSm&                          compSolid  = dynamic_cast<const CompSolidSm&>(shape);
-            const std::vector<std::shared_ptr<SmBrep>>& sharedList = compSolid.getBreps();
-            std::vector<std::shared_ptr<SmBrep>>        clonedStorage;
-            std::vector<const SmBrep*>                  breps;
-            breps.reserve(sharedList.size());
-            if (hasTransform)
-            {
-                clonedStorage.reserve(sharedList.size());
-                for (size_t index = 0; index < sharedList.size(); index++)
-                {
-                    std::shared_ptr<SmBrep> cloned = BrepTransformSm::cloneBrep(sharedList[index]);
-                    BrepTransformSm::transform(cloned.get(), transformation);
-                    breps.push_back(cloned.get());
-                    clonedStorage.push_back(std::move(cloned));
-                }
-            }
-            else
-            {
-                for (size_t index = 0; index < sharedList.size(); index++)
-                {
-                    breps.push_back(sharedList[index].get());
-                }
-            }
-            writeBreps(breps, filePath, productName);
-            return;
-        }
-        throw std::invalid_argument("Unsupported shape type for STEP export");
+    void StepWriterSm::writeShape(const Shape& shape, std::ostream& outputStream, const std::string& productName, const glm::dmat4& transformation) const
+    {
+        std::vector<std::shared_ptr<SmBrep>> clonedStorage;
+        std::vector<const SmBrep*>           breps;
+        collectBreps(shape, transformation, clonedStorage, breps);
+        writeBreps(breps, outputStream, productName, productName + ".step");
     }
 
     void StepWriterSm::writeFile(const SmBrep* brep, const std::string& filePath, const std::string& productName) const
@@ -110,7 +48,24 @@ namespace CADacomb::CAD
         writeBreps(breps, filePath, productName);
     }
 
+    void StepWriterSm::writeStream(const SmBrep* brep, std::ostream& outputStream, const std::string& productName) const
+    {
+        std::vector<const SmBrep*> breps;
+        breps.push_back(brep);
+        writeBreps(breps, outputStream, productName, productName + ".step");
+    }
+
     void StepWriterSm::writeBreps(const std::vector<const SmBrep*>& breps, const std::string& filePath, const std::string& productName) const
+    {
+        std::ofstream outputStream(filePath, std::ios::binary);
+        if (!outputStream)
+        {
+            throw std::runtime_error("Cannot open STEP file for writing: " + filePath);
+        }
+        writeBreps(breps, outputStream, productName, filePath);
+    }
+
+    void StepWriterSm::writeBreps(const std::vector<const SmBrep*>& breps, std::ostream& outputStream, const std::string& productName, const std::string& fileName) const
     {
         StepEntityBuffer buffer;
         int              applicationId = buffer.addRawLine("APPLICATION_CONTEXT('core data for automotive mechanical design processes')");
@@ -152,14 +107,10 @@ namespace CADacomb::CAD
         int representationId = buffer.addRawLine("ADVANCED_BREP_SHAPE_REPRESENTATION(" + buffer.formatString(productName) + ",(" + itemsText + "),#" + std::to_string(geometricContextId) + ")");
         buffer.addRawLine("SHAPE_DEFINITION_REPRESENTATION(#" + std::to_string(productShapeId) + ",#" + std::to_string(representationId) + ")");
 
-        std::ofstream outputStream(filePath, std::ios::binary);
-        if (!outputStream)
-        {
-            throw std::runtime_error("Cannot open STEP file for writing: " + filePath);
-        }
+        std::string resolvedFileName = fileName.empty() ? (productName + ".step") : fileName;
         outputStream << "ISO-10303-21;\nHEADER;\n";
         outputStream << "FILE_DESCRIPTION(('CADacomb STEP export'),'2;1');\n";
-        outputStream << "FILE_NAME(" << buffer.formatString(filePath) << ",'2026-01-01T00:00:00',(''),(''),'CADacomb','SMLib kernel','');\n";
+        outputStream << "FILE_NAME(" << buffer.formatString(resolvedFileName) << ",'2026-01-01T00:00:00',(''),(''),'CADacomb','SMLib kernel','');\n";
         outputStream << "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\n";
         outputStream << "ENDSEC;\nDATA;\n";
         const std::vector<std::string>& lines = buffer.getLines();
@@ -169,6 +120,62 @@ namespace CADacomb::CAD
         }
         outputStream << "ENDSEC;\nEND-ISO-10303-21;\n";
         bar.addProgress(1);
+    }
+
+    void StepWriterSm::collectBreps(const Shape& shape, const glm::dmat4& transformation, std::vector<std::shared_ptr<SmBrep>>& clonedStorage, std::vector<const SmBrep*>& breps) const
+    {
+        bool hasTransform = (transformation != glm::dmat4(1.0));
+
+        if (shape.getShapeType() == ShapeType::Solid)
+        {
+            const SolidSm& solid = dynamic_cast<const SolidSm&>(shape);
+            if (hasTransform)
+            {
+                std::shared_ptr<SmBrep> cloned = BrepTransformSm::cloneBrep(solid.getSharedBrep());
+                BrepTransformSm::transform(cloned.get(), transformation);
+                breps.push_back(cloned.get());
+                clonedStorage.push_back(std::move(cloned));
+            }
+            else
+            {
+                breps.push_back(solid.getBrep());
+            }
+            return;
+        }
+
+        const std::vector<std::shared_ptr<SmBrep>>* sharedList = nullptr;
+        if (shape.getShapeType() == ShapeType::Compound)
+        {
+            sharedList = &dynamic_cast<const CompoundSm&>(shape).getBreps();
+        }
+        else if (shape.getShapeType() == ShapeType::CompSolid)
+        {
+            sharedList = &dynamic_cast<const CompSolidSm&>(shape).getBreps();
+        }
+        else
+        {
+            throw std::invalid_argument("Unsupported shape type for STEP export");
+        }
+
+        breps.reserve(sharedList->size());
+        if (hasTransform)
+        {
+            clonedStorage.reserve(sharedList->size());
+            for (size_t index = 0; index < sharedList->size(); index++)
+            {
+                std::shared_ptr<SmBrep> cloned = BrepTransformSm::cloneBrep((*sharedList)[index]);
+                BrepTransformSm::transform(cloned.get(), transformation);
+                breps.push_back(cloned.get());
+                clonedStorage.push_back(std::move(cloned));
+            }
+        }
+        else
+        {
+            for (size_t index = 0; index < sharedList->size(); index++)
+            {
+                breps.push_back((*sharedList)[index].get());
+            }
+        }
     }
 
     int StepWriterSm::writeBSplineCurve(StepEntityBuffer& buffer, const smlibpy::Value& curveValue) const

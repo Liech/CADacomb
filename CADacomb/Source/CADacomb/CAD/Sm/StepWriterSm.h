@@ -6,6 +6,8 @@
 #include "value.h"
 #include <SmTArray.h>
 #include <glm/glm.hpp>
+#include <memory>
+#include <ostream>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -24,13 +26,17 @@ namespace CADacomb::CAD
         virtual ~StepWriterSm();
 
         void writeShape(const Shape& shape, const std::string& filePath, const std::string& productName, const glm::dmat4& transformation = glm::dmat4(1.0)) const;
+        void writeShape(const Shape& shape, std::ostream& outputStream, const std::string& productName, const glm::dmat4& transformation = glm::dmat4(1.0)) const;
         void writeFile(const SmBrep* brep, const std::string& filePath, const std::string& productName) const;
+        void writeStream(const SmBrep* brep, std::ostream& outputStream, const std::string& productName) const;
         void writeBreps(const std::vector<const SmBrep*>& breps, const std::string& filePath, const std::string& productName) const;
+        void writeBreps(const std::vector<const SmBrep*>& breps, std::ostream& outputStream, const std::string& productName, const std::string& fileName = "") const;
 
       private:
-        int                                   writeBSplineCurve(StepEntityBuffer& buffer, const smlibpy::Value& curveValue) const;
-        std::pair<int, bool>                  writeCurve(StepEntityBuffer& buffer, const smlibpy::Value& dumpValue, const SmTArray<SmEdge*>& kernelEdges, int edgeIndex) const;
-        int                                   writeBSplineSurface(StepEntityBuffer& buffer, const smlibpy::Value& surfaceValue) const;
+        void                 collectBreps(const Shape& shape, const glm::dmat4& transformation, std::vector<std::shared_ptr<SmBrep>>& clonedStorage, std::vector<const SmBrep*>& breps) const;
+        int                  writeBSplineCurve(StepEntityBuffer& buffer, const smlibpy::Value& curveValue) const;
+        std::pair<int, bool> writeCurve(StepEntityBuffer& buffer, const smlibpy::Value& dumpValue, const SmTArray<SmEdge*>& kernelEdges, int edgeIndex) const;
+        int                  writeBSplineSurface(StepEntityBuffer& buffer, const smlibpy::Value& surfaceValue) const;
         std::pair<int, StepSurfaceNormalInfo> writeSurface(StepEntityBuffer& buffer, const smlibpy::Value& dumpValue, int faceIndex) const;
         int                                   getOrCreateVertexEntity(StepEntityBuffer& buffer, const smlibpy::Value& dumpValue, std::unordered_map<int, int>& vertexEntityIds, int vertexIndex) const;
         int                                   getOrCreateEdgeEntity(StepEntityBuffer&             buffer,

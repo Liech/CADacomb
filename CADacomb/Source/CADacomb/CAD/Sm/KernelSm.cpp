@@ -676,10 +676,22 @@ namespace CADacomb::CAD
         return reader.loadFile(filePath);
     }
 
+    std::vector<std::unique_ptr<Shape>> KernelSm::loadStepStream(std::istream& inputStream) const
+    {
+        StepReaderSm reader;
+        return reader.loadStream(inputStream);
+    }
+
     void KernelSm::saveStepFile(const Shape& shape, const std::string& filePath, const std::string& productName, const glm::dmat4& transformation) const
     {
         StepWriterSm writer;
         writer.writeShape(shape, filePath, productName, transformation);
+    }
+
+    void KernelSm::saveStepStream(const Shape& shape, std::ostream& outputStream, const std::string& productName, const glm::dmat4& transformation) const
+    {
+        StepWriterSm writer;
+        writer.writeShape(shape, outputStream, productName, transformation);
     }
 
     SmBrep* KernelSm::copyBrepFromShape(const Shape& shape) const
@@ -699,6 +711,7 @@ namespace CADacomb::CAD
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
+#include <sstream>
 
 TEST_CASE("KernelSm/CreateBoxWithHoleAndTessellate")
 {
@@ -1009,5 +1022,39 @@ TEST_CASE("KernelSm/PlanarFaceMergeAndStitch")
     std::unique_ptr<CADacomb::Triangulation> tri = kernel.tessellate(*stitched, tessOptions);
     REQUIRE(tri != nullptr);
     REQUIRE(tri->indices.size() >= 36);
+}
+
+TEST_CASE("KernelSm/StepStreamRoundTrip")
+{
+    CADacomb::CAD::KernelSm kernel;
+
+    std::unique_ptr<CADacomb::CAD::Solid> box      = kernel.createBox(glm::dvec3(-30.0, -20.0, -10.0), glm::dvec3(60.0, 40.0, 20.0));
+    std::unique_ptr<CADacomb::CAD::Solid> cylinder = kernel.createCylinder(glm::dvec3(0.0, 0.0, -15.0), 10.0, 30.0);
+    std::unique_ptr<CADacomb::CAD::Shape> original = kernel.booleanDifference(*box, *cylinder);
+
+    const CADacomb::CAD::Solid& originalSolid = dynamic_cast<const CADacomb::CAD::Solid&>(*original);
+    double                      originalVol   = originalSolid.getVolume();
+
+    std::stringstream stepStream(std::ios::in | std::ios::out | std::ios::binary);
+    kernel.saveStepStream(*original, stepStream, "StreamBoxWithHole");
+    REQUIRE_FALSE(stepStream.str().empty());
+
+    std::vector<std::unique_ptr<CADacomb::CAD::Shape>> loadedShapes = kernel.loadStepStream(stepStream);
+    REQUIRE(loadedShapes.size() == 1);
+    REQUIRE(loadedShapes[0] != nullptr);
+    REQUIRE(loadedShapes[0]->getShapeType() == CADacomb::CAD::ShapeType::Solid);
+
+    const CADacomb::CAD::Solid& loadedSolid = dynamic_cast<const CADacomb::CAD::Solid&>(*loadedShapes[0]);
+    CHECK(loadedSolid.getName() == "StreamBoxWithHole");
+    CHECK(loadedSolid.isManifold());
+    CHECK(loadedSolid.getVolume() == Catch::Approx(originalVol).epsilon(1e-3));
+
+    CADacomb::AABB3 bounds = loadedSolid.getAABB();
+    CHECK(bounds.getMin().x == Catch::Approx(-30.0).margin(1e-3));
+    CHECK(bounds.getMin().y == Catch::Approx(-20.0).margin(1e-3));
+    CHECK(bounds.getMin().z == Catch::Approx(-10.0).margin(1e-3));
+    CHECK(bounds.getMax().x == Catch::Approx(30.0).margin(1e-3));
+    CHECK(bounds.getMax().y == Catch::Approx(20.0).margin(1e-3));
+    CHECK(bounds.getMax().z == Catch::Approx(10.0).margin(1e-3));
 }
 #endif

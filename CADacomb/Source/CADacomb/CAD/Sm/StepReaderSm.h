@@ -5,6 +5,7 @@
 #include "CADacomb/CAD/Step/StepDocument.h"
 #include "value.h"
 #include <glm/glm.hpp>
+#include <istream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -20,6 +21,7 @@ namespace CADacomb::CAD
         virtual ~StepReaderSm();
 
         std::vector<std::unique_ptr<Shape>> loadFile(const std::string& filePath) const;
+        std::vector<std::unique_ptr<Shape>> loadStream(std::istream& inputStream) const;
 
       private:
         double                  detectLengthScale(const StepDocument& document) const;

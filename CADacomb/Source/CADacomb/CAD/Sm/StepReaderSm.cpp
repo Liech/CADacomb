@@ -34,6 +34,11 @@ namespace CADacomb::CAD
             throw std::runtime_error("Cannot open STEP file: " + filePath);
         }
 
+        return loadStream(inputStream);
+    }
+
+    std::vector<std::unique_ptr<Shape>> StepReaderSm::loadStream(std::istream& inputStream) const
+    {
         std::ostringstream bufferStream;
         bufferStream << inputStream.rdbuf();
 
@@ -103,7 +108,7 @@ namespace CADacomb::CAD
 
         if (shapes.empty())
         {
-            throw std::runtime_error("No B-rep solids or shells found in STEP file: " + filePath);
+            throw std::runtime_error("No B-rep solids or shells found in STEP stream");
         }
 
         return shapes;
