@@ -218,6 +218,7 @@ source_group("Source/Scene/Storage" FILES ${Scene_Storage_Files})
 
 set(SceneGraph_Files
     "Source/CADacomb/Scene/SceneGraph/ConnectionMode.h"
+    "Source/CADacomb/Scene/SceneGraph/ConnectionMode.cpp"
     "Source/CADacomb/Scene/SceneGraph/PortConnection.h"
     "Source/CADacomb/Scene/SceneGraph/PortConnection.cpp"
     "Source/CADacomb/Scene/SceneGraph/SceneGraph.h"
@@ -241,6 +242,7 @@ set(SceneGraph_Port_Files
     "Source/CADacomb/Scene/SceneGraph/Port/PortFactory.h"
     "Source/CADacomb/Scene/SceneGraph/Port/PortFactory.cpp"
     "Source/CADacomb/Scene/SceneGraph/Port/PortGender.h"
+    "Source/CADacomb/Scene/SceneGraph/Port/PortGender.cpp"
 )
 source_group("Source/Scene/SceneGraph/Port" FILES ${SceneGraph_Port_Files})
 

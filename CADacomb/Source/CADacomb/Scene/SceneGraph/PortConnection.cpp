@@ -17,7 +17,7 @@ namespace CADacomb::SceneGraph
         nlohmann::json json;
         json["Version"]          = 1;
         json["Id"]               = id.toString();
-        json["Mode"]             = mode == ConnectionMode::Attach ? std::string("Attach") : std::string("Link");
+        json["Mode"]             = toString(mode);
         json["ParentNodeId"]     = parentNodeId.toString();
         json["ParentPortId"]     = parentPortId.toString();
         json["ParentParameters"] = parentParameters;
@@ -38,19 +38,7 @@ namespace CADacomb::SceneGraph
         PortConnection connection;
         connection.setId(GUID(json.at("Id").get<std::string>()));
 
-        std::string modeName = json.at("Mode").get<std::string>();
-        if (modeName == "Attach")
-        {
-            connection.setMode(ConnectionMode::Attach);
-        }
-        else if (modeName == "Link")
-        {
-            connection.setMode(ConnectionMode::Link);
-        }
-        else
-        {
-            throw std::runtime_error("Unknown PortConnection mode: " + modeName);
-        }
+        connection.setMode(connectionModeFromString(json.at("Mode").get<std::string>()));
 
         connection.setParentNodeId(GUID(json.at("ParentNodeId").get<std::string>()));
         connection.setParentPortId(GUID(json.at("ParentPortId").get<std::string>()));
