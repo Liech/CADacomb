@@ -508,8 +508,9 @@ TEST_CASE("AssetRegistry/AddAssetCreatesMatchingNodeWithoutAutoConnect")
     std::shared_ptr<const CADacomb::SceneGraph::SceneNode> node = storedAsset->getSceneNode().lock();
     REQUIRE(node != nullptr);
     CHECK(node->getId() == assetId);
-    REQUIRE(node->getPorts().size() == 1);
-    CHECK(node->getPorts()[0]->getName() == "OriginPort");
+    REQUIRE(node->getPorts().size() == 2);
+    CHECK(node->getPorts()[0]->getName() == "Origin");
+    CHECK(node->getPorts()[1]->getName() == "Children");
 }
 
 TEST_CASE("AssetRegistry/ExplicitConnectAndUpdateConnectionParameters")

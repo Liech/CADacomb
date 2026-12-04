@@ -1,5 +1,6 @@
 ﻿#include "Asset.h"
 
+#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
 
 #include <stdexcept>
@@ -16,7 +17,15 @@ namespace CADacomb::Scene
     std::vector<std::unique_ptr<SceneGraph::Port>> Asset::createPorts() const
     {
         std::vector<std::unique_ptr<SceneGraph::Port>> ports;
-        ports.push_back(std::make_unique<SceneGraph::OriginPort>());
+
+        std::unique_ptr<SceneGraph::OriginPort> originPort = std::make_unique<SceneGraph::OriginPort>();
+        originPort->setName("Origin");
+        ports.push_back(std::move(originPort));
+
+        std::unique_ptr<SceneGraph::MatrixPort> childrenPort = std::make_unique<SceneGraph::MatrixPort>();
+        childrenPort->setName("Children");
+        ports.push_back(std::move(childrenPort));
+
         return ports;
     }
 
@@ -134,10 +143,13 @@ TEST_CASE("Asset/DefaultsAndUnregisteredQueries")
     CHECK(asset.getWorldTransform() == glm::dmat4(1.0));
 
     std::vector<std::unique_ptr<CADacomb::SceneGraph::Port>> defaultPorts = asset.createPorts();
-    REQUIRE(defaultPorts.size() == 1);
-    CHECK(defaultPorts[0]->getName() == "OriginPort");
+    REQUIRE(defaultPorts.size() == 2);
+    CHECK(defaultPorts[0]->getName() == "Origin");
     CHECK(defaultPorts[0]->getType() == "Base");
     CHECK(defaultPorts[0]->getGender() == CADacomb::SceneGraph::PortGender::Male);
+    CHECK(defaultPorts[1]->getName() == "Children");
+    CHECK(defaultPorts[1]->getType() == "Base");
+    CHECK(defaultPorts[1]->getGender() == CADacomb::SceneGraph::PortGender::Female);
 }
 
 TEST_CASE("Asset/SettersHooksAndJsonRoundTrip")
