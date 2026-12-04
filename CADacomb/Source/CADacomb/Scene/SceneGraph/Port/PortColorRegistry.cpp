@@ -4,7 +4,7 @@ namespace CADacomb::SceneGraph
 {
     PortColorRegistry::PortColorRegistry()
     {
-        colors["Base"] = glm::u8vec4(0, 0, 255, 255);
+        colors["Base"] = glm::u8vec4(0, 214, 163, 255);
     }
 
     PortColorRegistry::~PortColorRegistry() {}
@@ -43,12 +43,12 @@ namespace CADacomb::SceneGraph
 #ifdef ISTESTPROJECT
 #include <catch2/catch_test_macros.hpp>
 
-TEST_CASE("PortColorRegistry/BaseDefaultsToBlue")
+TEST_CASE("PortColorRegistry/BlenderStandardDefaults")
 {
     CADacomb::SceneGraph::PortColorRegistry registry;
 
     CHECK(registry.hasColor("Base"));
-    CHECK(registry.getColor("Base") == glm::u8vec4(0, 0, 255, 255));
+    CHECK(registry.getColor("Base") == glm::u8vec4(0, 214, 163, 255));
 }
 
 TEST_CASE("PortColorRegistry/OutsideRegistrationAndOverwrite")

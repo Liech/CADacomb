@@ -6,7 +6,7 @@
 
 namespace CADacomb::SceneGraph
 {
-    // Registry mapping port type identifiers to RGBA8 display colors, defaulting Base to blue.
+    // Registry mapping port type identifiers to RGBA8 display colors following Blender's socket color standard (Base = Geometry Teal).
     class PortColorRegistry
     {
       public:
