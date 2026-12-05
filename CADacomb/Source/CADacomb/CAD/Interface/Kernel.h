@@ -44,7 +44,8 @@ namespace CADacomb::CAD
         virtual std::unique_ptr<Shape> booleanDifference(const Shape& shapeA, const Shape& shapeB) const   = 0;
         virtual std::unique_ptr<Shape> booleanIntersection(const Shape& shapeA, const Shape& shapeB) const = 0;
 
-        virtual std::unique_ptr<Triangulation> tessellate(const Shape& shape, const TessellationOptions& options) const = 0;
+        virtual std::unique_ptr<Triangulation> tessellate(const Shape& shape, const TessellationOptions& options) const                                                             = 0;
+        virtual std::unique_ptr<Triangulation> tessellateWithFaceIndices(const Shape& shape, const TessellationOptions& options, std::vector<size_t>& outTriangleFaceIndices) const = 0;
 
         virtual std::vector<std::unique_ptr<Shape>> loadStepFile(const std::string& filePath) const                                                                           = 0;
         virtual std::vector<std::unique_ptr<Shape>> loadStepStream(std::istream& inputStream) const                                                                           = 0;

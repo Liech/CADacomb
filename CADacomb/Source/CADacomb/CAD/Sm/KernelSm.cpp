@@ -611,6 +611,14 @@ namespace CADacomb::CAD
 
     std::unique_ptr<Triangulation> KernelSm::tessellate(const Shape& shape, const TessellationOptions& options) const
     {
+        std::vector<size_t> unusedFaceIndices;
+        return tessellateWithFaceIndices(shape, options, unusedFaceIndices);
+    }
+
+    std::unique_ptr<Triangulation> KernelSm::tessellateWithFaceIndices(const Shape& shape, const TessellationOptions& options, std::vector<size_t>& outTriangleFaceIndices) const
+    {
+        outTriangleFaceIndices.clear();
+
         const SolidSm&             solid = dynamic_cast<const SolidSm&>(shape);
         smlibpy::TessellateOptions smOptions;
         smOptions.chord_height_tolerance      = options.getChordHeightTolerance();
@@ -621,6 +629,8 @@ namespace CADacomb::CAD
         {
             SmPyRaise(tessellation.status, "smlibpy::tessellate", __FILE__, __LINE__);
         }
+
+        std::vector<int32_t> polyFaceIds = smlibpy::poly_face_indices(tessellation.mesh, solid.getBrep());
 
         std::unique_ptr<Triangulation> result = std::make_unique<Triangulation>();
 
@@ -641,6 +651,7 @@ namespace CADacomb::CAD
             result->vertices.push_back(glm::dvec3(point.x, point.y, point.z));
         }
 
+        size_t validPolyIndex = 0;
         for (ULONG faceIndex = 0; faceIndex < polyFaces.GetSize(); faceIndex++)
         {
             SmPolyLoop* outerLoop = polyFaces[faceIndex]->GetOuterPolyLoop();
@@ -655,6 +666,13 @@ namespace CADacomb::CAD
                 continue;
             }
 
+            size_t brepFaceId = 0;
+            if (validPolyIndex < polyFaceIds.size() && polyFaceIds[validPolyIndex] >= 0)
+            {
+                brepFaceId = static_cast<size_t>(polyFaceIds[validPolyIndex]);
+            }
+            validPolyIndex++;
+
             size_t firstVertexIndex = vertexIndexMap[loopEdges[0]->GetStartPolyVertex()];
             for (ULONG edgeIndex = 1; edgeIndex + 1 < loopEdges.GetSize(); edgeIndex++)
             {
@@ -663,6 +681,7 @@ namespace CADacomb::CAD
                 result->indices.push_back(firstVertexIndex);
                 result->indices.push_back(secondVertexIndex);
                 result->indices.push_back(thirdVertexIndex);
+                outTriangleFaceIndices.push_back(brepFaceId);
             }
         }
 
