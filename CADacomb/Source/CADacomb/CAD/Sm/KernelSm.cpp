@@ -609,6 +609,110 @@ namespace CADacomb::CAD
         return std::make_unique<SolidSm>(resultBrep);
     }
 
+    std::unique_ptr<Shape> KernelSm::extrudeFaces(const Shape& shape, const std::vector<size_t>& faceIndices, double distance) const
+    {
+        if (faceIndices.empty() || glm::abs(distance) < 1e-9)
+        {
+            return std::make_unique<SolidSm>(copyBrepFromShape(shape));
+        }
+
+        const SolidSm&    solid   = dynamic_cast<const SolidSm&>(shape);
+        SmBrep*           srcBrep = solid.getBrep();
+        SmTArray<SmFace*> allFaces;
+        srcBrep->GetFaces(allFaces);
+
+        std::vector<size_t> uniqueIndices;
+        uniqueIndices.reserve(faceIndices.size());
+        for (size_t idx : faceIndices)
+        {
+            if (idx < static_cast<size_t>(allFaces.GetSize()) && std::find(uniqueIndices.begin(), uniqueIndices.end(), idx) == uniqueIndices.end())
+            {
+                uniqueIndices.push_back(idx);
+            }
+        }
+
+        if (uniqueIndices.empty())
+        {
+            return std::make_unique<SolidSm>(copyBrepFromShape(shape));
+        }
+
+        SmBrep* currentResult = copyBrepFromShape(shape);
+
+        for (size_t faceIndex : uniqueIndices)
+        {
+            SmFace*    face    = allFaces[static_cast<ULONG>(faceIndex)];
+            SmSurface* surface = face->GetSurface();
+            SmExtent2d domain  = face->GetUVDomain();
+            double     uMid    = 0.5 * (domain.GetUMin() + domain.GetUMax());
+            double     vMid    = 0.5 * (domain.GetVMin() + domain.GetVMax());
+
+            SmVector3d normal;
+            SmStatus   normStatus = surface->EvaluateNormal(SmPoint2d(uMid, vMid), TRUE, TRUE, normal);
+            if (normStatus != SM_SUCCESS)
+            {
+                smlibpy::delete_brep(currentResult);
+                SmPyRaise(normStatus, "SmSurface::EvaluateNormal", __FILE__, __LINE__);
+            }
+
+            glm::dvec3 dir(normal.x, normal.y, normal.z);
+            double     len = glm::length(dir);
+            if (len < 1e-12)
+            {
+                continue;
+            }
+            dir /= len;
+
+            SmFaceuse* fu1 = nullptr;
+            SmFaceuse* fu2 = nullptr;
+            face->GetFaceuses(fu1, fu2);
+            SmRegion*  infRegion = srcBrep->GetInfiniteRegion();
+            SmFaceuse* solidFu   = nullptr;
+            if (fu1 != nullptr && fu1->GetShell() != nullptr && fu1->GetShell()->GetRegion() != infRegion)
+            {
+                solidFu = fu1;
+            }
+            else if (fu2 != nullptr && fu2->GetShell() != nullptr && fu2->GetShell()->GetRegion() != infRegion)
+            {
+                solidFu = fu2;
+            }
+            if (solidFu != nullptr && solidFu->GetOrientation() == SM_OT_SAME)
+            {
+                dir = -dir;
+            }
+
+            double     sweepDist = std::abs(distance);
+            glm::dvec3 sweepDir  = (distance > 0.0) ? dir : -dir;
+
+            SmBrep* faceBrep = smlibpy::copy_faces(srcBrep, { face });
+            if (faceBrep == nullptr)
+            {
+                smlibpy::delete_brep(currentResult);
+                throw std::runtime_error("KernelSm::extrudeFaces: failed to copy face");
+            }
+
+            SmStatus sweepStatus = SmApiNonManifoldSweep(faceBrep, nullptr, SmVector3d(sweepDir.x, sweepDir.y, sweepDir.z), sweepDist, TRUE, FALSE, nullptr, nullptr, nullptr);
+            if (sweepStatus != SM_SUCCESS)
+            {
+                smlibpy::delete_brep(faceBrep);
+                smlibpy::delete_brep(currentResult);
+                SmPyRaise(sweepStatus, "SmApiNonManifoldSweep", __FILE__, __LINE__);
+            }
+
+            SmBrep*  mergedBrep = nullptr;
+            SmStatus boolStatus = (distance > 0.0) ? SmApiBooleanUnion(currentResult, faceBrep, mergedBrep) : SmApiBooleanDifference(currentResult, faceBrep, mergedBrep);
+            if (boolStatus != SM_SUCCESS || mergedBrep == nullptr)
+            {
+                smlibpy::delete_brep(currentResult);
+                smlibpy::delete_brep(faceBrep);
+                SmPyRaise(boolStatus, (distance > 0.0) ? "SmApiBooleanUnion" : "SmApiBooleanDifference", __FILE__, __LINE__);
+            }
+
+            currentResult = mergedBrep;
+        }
+
+        return std::make_unique<SolidSm>(currentResult);
+    }
+
     std::unique_ptr<Triangulation> KernelSm::tessellate(const Shape& shape, const TessellationOptions& options) const
     {
         std::vector<size_t> unusedFaceIndices;

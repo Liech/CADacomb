@@ -29,6 +29,7 @@ namespace CADacomb::CAD
         std::unique_ptr<Shape> booleanUnion(const Shape& shapeA, const Shape& shapeB) const override;
         std::unique_ptr<Shape> booleanDifference(const Shape& shapeA, const Shape& shapeB) const override;
         std::unique_ptr<Shape> booleanIntersection(const Shape& shapeA, const Shape& shapeB) const override;
+        std::unique_ptr<Shape> extrudeFaces(const Shape& shape, const std::vector<size_t>& faceIndices, double distance) const override;
 
         std::unique_ptr<Triangulation> tessellate(const Shape& shape, const TessellationOptions& options) const override;
         std::unique_ptr<Triangulation> tessellateWithFaceIndices(const Shape& shape, const TessellationOptions& options, std::vector<size_t>& outTriangleFaceIndices) const override;
