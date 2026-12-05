@@ -29,6 +29,11 @@ namespace CADacomb::Scene
         return ports;
     }
 
+    bool Asset::canConnect(const SceneGraph::PortConnection&, const Asset&) const
+    {
+        return true;
+    }
+
     void Asset::onConnect(const SceneGraph::PortConnection&) {}
 
     void Asset::onDisconnect(const SceneGraph::PortConnection&) {}

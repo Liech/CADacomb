@@ -143,11 +143,30 @@ namespace CADacomb::Scene
 
     bool AssetRegistry::canConnect(const SceneGraph::PortConnection& connection) const
     {
-        return sceneGraph->canConnect(connection);
+        if (!sceneGraph->canConnect(connection))
+        {
+            return false;
+        }
+
+        std::shared_ptr<const Asset> parentAsset = getAsset(connection.getParentNodeId()).lock();
+        std::shared_ptr<const Asset> childAsset  = getAsset(connection.getChildNodeId()).lock();
+        if (parentAsset != nullptr && childAsset != nullptr)
+        {
+            if (!parentAsset->canConnect(connection, *childAsset) || !childAsset->canConnect(connection, *parentAsset))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     bool AssetRegistry::connect(const SceneGraph::PortConnection& connection)
     {
+        if (!canConnect(connection))
+        {
+            return false;
+        }
+
         if (!sceneGraph->connect(connection))
         {
             return false;

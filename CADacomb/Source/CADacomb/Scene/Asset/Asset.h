@@ -25,6 +25,7 @@ namespace CADacomb::Scene
         virtual std::string getType() const = 0;
 
         virtual std::vector<std::unique_ptr<SceneGraph::Port>> createPorts() const;
+        virtual bool                                           canConnect(const SceneGraph::PortConnection& connection, const Asset& otherAsset) const;
         virtual void                                           onConnect(const SceneGraph::PortConnection& connection);
         virtual void                                           onDisconnect(const SceneGraph::PortConnection& connection);
 
