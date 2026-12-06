@@ -3,6 +3,7 @@
 #include "BrepTransformSm.h"
 #include "EdgeSm.h"
 #include "SmPyError.h"
+#include <SmApiQueries.h>
 #include <SmEdgeuse.h>
 #include <SmLoopuse.h>
 
@@ -15,6 +16,15 @@ namespace CADacomb::CAD
     {
     }
 
+    WireSm::WireSm(const std::shared_ptr<SmBrep>& brepInput, std::vector<SmEdge*> standaloneEdgesInput, bool closedInput)
+      : brep(brepInput)
+      , loopuse(nullptr)
+      , standaloneEdges(std::move(standaloneEdgesInput))
+      , outerWire(true)
+      , standaloneClosed(closedInput)
+    {
+    }
+
     WireSm::~WireSm() {}
 
     ShapeType WireSm::getShapeType() const
@@ -24,14 +34,26 @@ namespace CADacomb::CAD
 
     AABB3 WireSm::getAABB() const
     {
-        SmExtent3d box;
-        SmStatus   status = loopuse->CalculateBoundingBox(box);
+        if (loopuse != nullptr)
+        {
+            SmExtent3d box;
+            SmStatus   status = loopuse->CalculateBoundingBox(box);
+            if (status != SM_SUCCESS)
+            {
+                SmPyRaise(status, "SmLoopuse::CalculateBoundingBox", __FILE__, __LINE__);
+            }
+            SmPoint3d minCorner = box.GetMin();
+            SmPoint3d maxCorner = box.GetMax();
+            return AABB3(glm::dvec3(minCorner.x, minCorner.y, minCorner.z), glm::dvec3(maxCorner.x, maxCorner.y, maxCorner.z));
+        }
+
+        SmPoint3d minCorner;
+        SmPoint3d maxCorner;
+        SmStatus  status = SmApiBrepBoundingBox(brep.get(), TRUE, minCorner, maxCorner);
         if (status != SM_SUCCESS)
         {
-            SmPyRaise(status, "SmLoopuse::CalculateBoundingBox", __FILE__, __LINE__);
+            SmPyRaise(status, "SmApiBrepBoundingBox", __FILE__, __LINE__);
         }
-        SmPoint3d minCorner = box.GetMin();
-        SmPoint3d maxCorner = box.GetMax();
         return AABB3(glm::dvec3(minCorner.x, minCorner.y, minCorner.z), glm::dvec3(maxCorner.x, maxCorner.y, maxCorner.z));
     }
 
@@ -57,7 +79,11 @@ namespace CADacomb::CAD
 
     bool WireSm::isClosed() const
     {
-        return loopuse->IsClosedPtrs() != FALSE;
+        if (loopuse != nullptr)
+        {
+            return loopuse->IsClosedPtrs() != FALSE;
+        }
+        return standaloneClosed;
     }
 
     bool WireSm::isOuterWire() const
@@ -68,14 +94,24 @@ namespace CADacomb::CAD
     std::vector<std::unique_ptr<Edge>> WireSm::getEdges() const
     {
         std::vector<std::unique_ptr<Edge>> edges;
-        SmTArray<SmEdgeuse*>               edgeuses;
-        loopuse->GetEdgeuses(edgeuses);
-        edges.reserve(edgeuses.GetSize());
-        for (ULONG index = 0; index < edgeuses.GetSize(); index++)
+        if (loopuse != nullptr)
         {
-            SmEdgeuse*  edgeuse     = edgeuses[index];
-            Orientation orientation = (edgeuse->GetOrientation() == SM_OT_SAME) ? Orientation::Forward : Orientation::Reversed;
-            edges.push_back(std::make_unique<EdgeSm>(brep, edgeuse->GetEdge(), orientation));
+            SmTArray<SmEdgeuse*> edgeuses;
+            loopuse->GetEdgeuses(edgeuses);
+            edges.reserve(edgeuses.GetSize());
+            for (ULONG index = 0; index < edgeuses.GetSize(); index++)
+            {
+                SmEdgeuse*  edgeuse     = edgeuses[index];
+                Orientation orientation = (edgeuse->GetOrientation() == SM_OT_SAME) ? Orientation::Forward : Orientation::Reversed;
+                edges.push_back(std::make_unique<EdgeSm>(brep, edgeuse->GetEdge(), orientation));
+            }
+            return edges;
+        }
+
+        edges.reserve(standaloneEdges.size());
+        for (size_t index = 0; index < standaloneEdges.size(); index++)
+        {
+            edges.push_back(std::make_unique<EdgeSm>(brep, standaloneEdges[index], Orientation::Forward));
         }
         return edges;
     }

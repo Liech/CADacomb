@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "CurveBuilder.h"
 #include "ShapeBuilder.h"
 #include "ShapeOperations.h"
 #include "StepIO.h"
@@ -14,6 +15,7 @@ namespace CADacomb::CAD
         Kernel();
         virtual ~Kernel();
 
+        virtual const CurveBuilder&    getCurveBuilder() const = 0;
         virtual const ShapeBuilder&    getShapeBuilder() const = 0;
         virtual const ShapeOperations& getOperations() const   = 0;
         virtual const Tessellator&     getTessellator() const  = 0;

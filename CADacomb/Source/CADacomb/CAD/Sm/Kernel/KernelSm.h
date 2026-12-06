@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "CADacomb/CAD/Interface/Kernel/Kernel.h"
+#include "CurveBuilderSm.h"
 #include "ShapeBuilderSm.h"
 #include "ShapeOperationsSm.h"
 #include "StepIOSm.h"
@@ -15,12 +16,14 @@ namespace CADacomb::CAD
         KernelSm();
         virtual ~KernelSm();
 
+        const CurveBuilder&    getCurveBuilder() const override;
         const ShapeBuilder&    getShapeBuilder() const override;
         const ShapeOperations& getOperations() const override;
         const Tessellator&     getTessellator() const override;
         const StepIO&          getStepIO() const override;
 
       private:
+        CurveBuilderSm    curveBuilder;
         ShapeBuilderSm    shapeBuilder;
         ShapeOperationsSm operations;
         TessellatorSm     tessellator;

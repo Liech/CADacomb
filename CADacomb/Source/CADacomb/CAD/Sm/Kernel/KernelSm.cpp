@@ -11,6 +11,11 @@ namespace CADacomb::CAD
 
     KernelSm::~KernelSm() {}
 
+    const CurveBuilder& KernelSm::getCurveBuilder() const
+    {
+        return curveBuilder;
+    }
+
     const ShapeBuilder& KernelSm::getShapeBuilder() const
     {
         return shapeBuilder;

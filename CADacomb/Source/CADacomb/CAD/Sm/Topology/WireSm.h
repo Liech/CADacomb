@@ -4,6 +4,7 @@
 #include <memory>
 
 class SmBrep;
+class SmEdge;
 class SmLoopuse;
 
 namespace CADacomb::CAD
@@ -12,6 +13,7 @@ namespace CADacomb::CAD
     {
       public:
         WireSm(const std::shared_ptr<SmBrep>& brepInput, SmLoopuse* loopuseInput, bool outerWireInput);
+        WireSm(const std::shared_ptr<SmBrep>& brepInput, std::vector<SmEdge*> standaloneEdgesInput, bool closedInput);
         virtual ~WireSm();
 
         ShapeType getShapeType() const override;
@@ -32,7 +34,9 @@ namespace CADacomb::CAD
 
       private:
         std::shared_ptr<SmBrep> brep;
-        SmLoopuse*              loopuse;
-        bool                    outerWire;
+        SmLoopuse*              loopuse = nullptr;
+        std::vector<SmEdge*>    standaloneEdges;
+        bool                    outerWire        = true;
+        bool                    standaloneClosed = false;
     };
 }

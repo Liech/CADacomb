@@ -269,6 +269,8 @@ set(SDF_Files
 source_group("Source/SDF" FILES ${SDF_Files})
 
 set(CAD_Interface_Kernel_Files
+    "Source/CADacomb/CAD/Interface/Kernel/CurveBuilder.h"
+    "Source/CADacomb/CAD/Interface/Kernel/CurveBuilder.cpp"
     "Source/CADacomb/CAD/Interface/Kernel/Kernel.h"
     "Source/CADacomb/CAD/Interface/Kernel/Kernel.cpp"
     "Source/CADacomb/CAD/Interface/Kernel/ShapeBuilder.h"
@@ -315,6 +317,8 @@ set(CAD_Interface_Types_Files
 source_group("Source/CAD/Interface/Types" FILES ${CAD_Interface_Types_Files})
 
 set(CAD_Sm_Kernel_Files
+    "Source/CADacomb/CAD/Sm/Kernel/CurveBuilderSm.h"
+    "Source/CADacomb/CAD/Sm/Kernel/CurveBuilderSm.cpp"
     "Source/CADacomb/CAD/Sm/Kernel/KernelSm.h"
     "Source/CADacomb/CAD/Sm/Kernel/KernelSm.cpp"
     "Source/CADacomb/CAD/Sm/Kernel/ShapeBuilderSm.h"
