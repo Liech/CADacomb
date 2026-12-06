@@ -707,6 +707,14 @@ namespace CADacomb::CAD
                 SmPyRaise(boolStatus, (distance > 0.0) ? "SmApiBooleanUnion" : "SmApiBooleanDifference", __FILE__, __LINE__);
             }
 
+            SmTArray<SmFace*> resultFaces;
+            mergedBrep->GetFaces(resultFaces);
+            if (resultFaces.GetSize() == 0)
+            {
+                smlibpy::delete_brep(mergedBrep);
+                throw std::runtime_error("Extrusion would remove the entire solid");
+            }
+
             currentResult = mergedBrep;
         }
 
