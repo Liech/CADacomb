@@ -8,6 +8,7 @@ find_package(nlohmann_json REQUIRED)
 find_package(smlib CONFIG REQUIRED)
 find_package(Jolt CONFIG REQUIRED)
 find_package(ufbx CONFIG REQUIRED)
+find_package(miniz CONFIG REQUIRED)
 find_package(OpenMP)
 if(NOT TARGET Polyglot::Polyglot)
     find_package(Polyglot CONFIG REQUIRED)
@@ -225,6 +226,14 @@ set(Binary_Files
     "Source/CADacomb/Util/Binary/DefragmentationBuffer.cpp"
 )
 source_group("Source/Util/Binary" FILES ${Binary_Files})
+
+set(Util_Compression_Files
+    "Source/CADacomb/Util/Compression/Compression.h"
+    "Source/CADacomb/Util/Compression/Compression.cpp"
+    "Source/CADacomb/Util/Compression/MinizCompression.h"
+    "Source/CADacomb/Util/Compression/MinizCompression.cpp"
+)
+source_group("Source/Util/Compression" FILES ${Util_Compression_Files})
 
 set(Util_Files
     "Source/CADacomb/Util/AABB3.h"
@@ -708,6 +717,7 @@ set(ALL_FILES
     ${Physics_Jolt_Filter_Files}
     ${Physics_Jolt_SoftBody_Files}
     ${Binary_Files}
+    ${Util_Compression_Files}
     ${Util_Files}
     ${Scene_Asset_Files}
     ${Scene_Storage_Files}
@@ -757,6 +767,7 @@ target_link_libraries(CADacomb PUBLIC
     Jolt::Jolt
     ufbx::ufbx
     Polyglot::Polyglot
+    miniz::miniz
 )
 
 if(OpenMP_CXX_FOUND)
@@ -801,6 +812,7 @@ if(CADACOMB_BUILD_TESTS)
         Jolt::Jolt
         ufbx::ufbx
         Polyglot::Polyglot
+        miniz::miniz
     )
     if(OpenMP_CXX_FOUND)
         target_link_libraries(CADacombTest PUBLIC OpenMP::OpenMP_CXX)

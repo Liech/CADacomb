@@ -10,6 +10,7 @@
     "ufbx",
     "stl-reader-modified",
     "polyglot",
+    "miniz",
     "catch2"
   ],
   "features": {
