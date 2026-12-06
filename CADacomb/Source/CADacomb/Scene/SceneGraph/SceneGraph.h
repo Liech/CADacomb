@@ -46,9 +46,6 @@ namespace CADacomb::SceneGraph
         void           fromJson(const nlohmann::json& json, const PortFactory& portFactory);
 
       private:
-        bool   isAncestor(const GUID& potentialAncestorId, const GUID& nodeId) const;
-        size_t getConnectionCount(const GUID& nodeId, const GUID& portId, ConnectionMode mode) const;
-
         std::shared_ptr<SceneNode>                   rootNode;
         std::vector<std::shared_ptr<SceneNode>>      nodes;
         std::vector<std::shared_ptr<PortConnection>> connections;

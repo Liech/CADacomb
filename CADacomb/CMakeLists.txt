@@ -103,12 +103,18 @@ set(VectorGraphics_Data_Path_Files
 source_group("Source/VectorGraphics/Data/Path" FILES ${VectorGraphics_Data_Path_Files})
 
 set(VectorGraphics_Svg_Files
+    "Source/CADacomb/VectorGraphics/Svg/SvgPathParser.h"
+    "Source/CADacomb/VectorGraphics/Svg/SvgPathParser.cpp"
     "Source/CADacomb/VectorGraphics/Svg/SvgReader.h"
     "Source/CADacomb/VectorGraphics/Svg/SvgReader.cpp"
+    "Source/CADacomb/VectorGraphics/Svg/SvgStyleParser.h"
+    "Source/CADacomb/VectorGraphics/Svg/SvgStyleParser.cpp"
     "Source/CADacomb/VectorGraphics/Svg/SvgWriter.h"
     "Source/CADacomb/VectorGraphics/Svg/SvgWriter.cpp"
     "Source/CADacomb/VectorGraphics/Svg/SvgXmlNode.h"
     "Source/CADacomb/VectorGraphics/Svg/SvgXmlNode.cpp"
+    "Source/CADacomb/VectorGraphics/Svg/SvgXmlParser.h"
+    "Source/CADacomb/VectorGraphics/Svg/SvgXmlParser.cpp"
 )
 source_group("Source/VectorGraphics/Svg" FILES ${VectorGraphics_Svg_Files})
 
@@ -235,6 +241,10 @@ set(SceneGraph_Files
     "Source/CADacomb/Scene/SceneGraph/PortConnection.cpp"
     "Source/CADacomb/Scene/SceneGraph/SceneGraph.h"
     "Source/CADacomb/Scene/SceneGraph/SceneGraph.cpp"
+    "Source/CADacomb/Scene/SceneGraph/SceneGraphSerialization.h"
+    "Source/CADacomb/Scene/SceneGraph/SceneGraphSerialization.cpp"
+    "Source/CADacomb/Scene/SceneGraph/SceneGraphValidation.h"
+    "Source/CADacomb/Scene/SceneGraph/SceneGraphValidation.cpp"
     "Source/CADacomb/Scene/SceneGraph/SceneNode.h"
     "Source/CADacomb/Scene/SceneGraph/SceneNode.cpp"
 )
