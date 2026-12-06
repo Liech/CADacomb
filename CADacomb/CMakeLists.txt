@@ -268,6 +268,8 @@ set(Scene_Storage_Files
     "Source/CADacomb/Scene/Storage/MemoryResourceStore.cpp"
     "Source/CADacomb/Scene/Storage/ResourceStore.h"
     "Source/CADacomb/Scene/Storage/ResourceStore.cpp"
+    "Source/CADacomb/Scene/Storage/ZipResourceStore.h"
+    "Source/CADacomb/Scene/Storage/ZipResourceStore.cpp"
 )
 source_group("Source/Scene/Storage" FILES ${Scene_Storage_Files})
 

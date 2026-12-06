@@ -16,48 +16,93 @@ namespace CADacomb
 
     MinizCompression::~MinizCompression() {}
 
-    std::vector<uint8_t> MinizCompression::compress(const std::vector<uint8_t>& data) const
+    std::vector<uint8_t> MinizCompression::compress(const std::map<std::string, std::vector<uint8_t>>& entries) const
     {
-        if (data.empty())
+        mz_zip_archive zip;
+        std::memset(&zip, 0, sizeof(zip));
+        if (!mz_zip_writer_init_heap(&zip, 0, 0))
         {
-            return {};
+            throw std::runtime_error("Failed to initialize miniz ZIP writer");
         }
 
-        mz_ulong             sourceLength = static_cast<mz_ulong>(data.size());
-        mz_ulong             destLength   = mz_compressBound(sourceLength);
-        std::vector<uint8_t> compressed(static_cast<size_t>(destLength));
-
-        int status = mz_compress2(compressed.data(), &destLength, data.data(), sourceLength, compressionLevel);
-        if (status != MZ_OK)
+        uint8_t emptyByte = 0;
+        for (const auto& entry : entries)
         {
-            throw std::runtime_error("Failed to compress data with miniz");
+            const uint8_t* dataPtr = entry.second.empty() ? &emptyByte : entry.second.data();
+            if (!mz_zip_writer_add_mem(&zip, entry.first.c_str(), dataPtr, entry.second.size(), static_cast<mz_uint>(compressionLevel)))
+            {
+                mz_zip_writer_end(&zip);
+                throw std::runtime_error("Failed to add entry to miniz ZIP archive: " + entry.first);
+            }
         }
 
-        compressed.resize(static_cast<size_t>(destLength));
-        return compressed;
+        void*  archiveBuffer = nullptr;
+        size_t archiveSize   = 0;
+        if (!mz_zip_writer_finalize_heap_archive(&zip, &archiveBuffer, &archiveSize))
+        {
+            mz_zip_writer_end(&zip);
+            throw std::runtime_error("Failed to finalize miniz ZIP archive");
+        }
+
+        std::vector<uint8_t> result(archiveSize);
+        if (archiveSize > 0)
+        {
+            std::memcpy(result.data(), archiveBuffer, archiveSize);
+        }
+        mz_free(archiveBuffer);
+        mz_zip_writer_end(&zip);
+        return result;
     }
 
-    std::vector<uint8_t> MinizCompression::decompress(const std::vector<uint8_t>& compressedData) const
+    std::map<std::string, std::vector<uint8_t>> MinizCompression::decompress(const std::vector<uint8_t>& archiveData) const
     {
-        if (compressedData.empty())
+        if (archiveData.empty())
         {
-            return {};
+            throw std::runtime_error("Cannot decompress empty ZIP archive");
         }
 
-        size_t outLength    = 0;
-        void*  decompressed = tinfl_decompress_mem_to_heap(compressedData.data(), compressedData.size(), &outLength, TINFL_FLAG_PARSE_ZLIB_HEADER);
-        if (decompressed == nullptr)
+        mz_zip_archive zip;
+        std::memset(&zip, 0, sizeof(zip));
+        if (!mz_zip_reader_init_mem(&zip, archiveData.data(), archiveData.size(), 0))
         {
-            throw std::runtime_error("Failed to decompress data with miniz");
+            throw std::runtime_error("Failed to open miniz ZIP archive");
         }
 
-        std::vector<uint8_t> result(outLength);
-        if (outLength > 0)
+        std::map<std::string, std::vector<uint8_t>> entries;
+        mz_uint                                     fileCount = mz_zip_reader_get_num_files(&zip);
+        for (mz_uint i = 0; i < fileCount; i++)
         {
-            std::memcpy(result.data(), decompressed, outLength);
+            if (mz_zip_reader_is_file_a_directory(&zip, i))
+            {
+                continue;
+            }
+
+            mz_zip_archive_file_stat stat;
+            if (!mz_zip_reader_file_stat(&zip, i, &stat))
+            {
+                mz_zip_reader_end(&zip);
+                throw std::runtime_error("Failed to stat entry in miniz ZIP archive");
+            }
+
+            size_t extractedSize = 0;
+            void*  extracted     = mz_zip_reader_extract_to_heap(&zip, i, &extractedSize, 0);
+            if (extracted == nullptr)
+            {
+                mz_zip_reader_end(&zip);
+                throw std::runtime_error("Failed to extract entry from miniz ZIP archive: " + std::string(stat.m_filename));
+            }
+
+            std::vector<uint8_t> data(extractedSize);
+            if (extractedSize > 0)
+            {
+                std::memcpy(data.data(), extracted, extractedSize);
+            }
+            mz_free(extracted);
+            entries[std::string(stat.m_filename)] = std::move(data);
         }
-        mz_free(decompressed);
-        return result;
+
+        mz_zip_reader_end(&zip);
+        return entries;
     }
 
     int MinizCompression::getCompressionLevel() const
@@ -76,24 +121,33 @@ namespace CADacomb
 
 TEST_CASE("MinizCompression/RoundTripRepetitiveData")
 {
-    CADacomb::MinizCompression compression;
-    std::vector<uint8_t>       original(4096, 0x42);
+    CADacomb::MinizCompression                  compression;
+    std::map<std::string, std::vector<uint8_t>> input;
+    input["project.json"] = { '{', '}' };
+    input["data/a.bin"]   = std::vector<uint8_t>(4096, 0x42);
+    input["empty.bin"]    = {};
 
-    std::vector<uint8_t> compressed = compression.compress(original);
-    CHECK_FALSE(compressed.empty());
-    CHECK(compressed.size() < original.size());
+    std::vector<uint8_t> zipBytes = compression.compress(input);
+    REQUIRE(zipBytes.size() >= 4);
+    CHECK(zipBytes[0] == 'P');
+    CHECK(zipBytes[1] == 'K');
+    CHECK(zipBytes.size() < input["data/a.bin"].size());
 
-    std::vector<uint8_t> restored = compression.decompress(compressed);
-    CHECK(restored == original);
+    std::map<std::string, std::vector<uint8_t>> restored = compression.decompress(zipBytes);
+    CHECK(restored.size() == 3);
+    CHECK(restored["project.json"] == input["project.json"]);
+    CHECK(restored["data/a.bin"] == input["data/a.bin"]);
+    CHECK(restored["empty.bin"].empty());
 }
 
-TEST_CASE("MinizCompression/EmptyBufferRoundTrip")
+TEST_CASE("MinizCompression/EmptyArchiveRoundTrip")
 {
-    CADacomb::MinizCompression compression;
-    std::vector<uint8_t>       empty;
+    CADacomb::MinizCompression                  compression;
+    std::map<std::string, std::vector<uint8_t>> empty;
 
-    CHECK(compression.compress(empty).empty());
-    CHECK(compression.decompress(empty).empty());
+    std::vector<uint8_t>                        zipBytes = compression.compress(empty);
+    std::map<std::string, std::vector<uint8_t>> restored = compression.decompress(zipBytes);
+    CHECK(restored.empty());
 }
 
 TEST_CASE("MinizCompression/CompressionLevelsAndInterfacePolymorphism")
@@ -107,17 +161,19 @@ TEST_CASE("MinizCompression/CompressionLevelsAndInterfacePolymorphism")
     miniz.setCompressionLevel(9);
     CHECK(miniz.getCompressionLevel() == 9);
 
-    const CADacomb::Compression& iface = miniz;
-    std::vector<uint8_t>         original;
-    original.reserve(1024);
+    const CADacomb::Compression&                iface = miniz;
+    std::map<std::string, std::vector<uint8_t>> input;
+    std::vector<uint8_t>                        payload;
+    payload.reserve(1024);
     for (size_t i = 0; i < 1024; i++)
     {
-        original.push_back(static_cast<uint8_t>(i % 17));
+        payload.push_back(static_cast<uint8_t>(i % 17));
     }
+    input["pattern.bin"] = payload;
 
-    std::vector<uint8_t> compressed = iface.compress(original);
-    std::vector<uint8_t> restored   = iface.decompress(compressed);
-    CHECK(restored == original);
+    std::vector<uint8_t>                        compressed = iface.compress(input);
+    std::map<std::string, std::vector<uint8_t>> restored   = iface.decompress(compressed);
+    CHECK(restored["pattern.bin"] == payload);
 }
 
 TEST_CASE("MinizCompression/InvalidCompressedDataThrows")

@@ -4,7 +4,7 @@
 
 namespace CADacomb
 {
-    // Lossless binary compression implementation backed by miniz zlib streams.
+    // Lossless ZIP archive compression implementation backed by miniz.
     class MinizCompression : public Compression
     {
       public:
@@ -12,8 +12,8 @@ namespace CADacomb
         explicit MinizCompression(int compressionLevel);
         virtual ~MinizCompression();
 
-        std::vector<uint8_t> compress(const std::vector<uint8_t>& data) const override;
-        std::vector<uint8_t> decompress(const std::vector<uint8_t>& compressedData) const override;
+        std::vector<uint8_t>                        compress(const std::map<std::string, std::vector<uint8_t>>& entries) const override;
+        std::map<std::string, std::vector<uint8_t>> decompress(const std::vector<uint8_t>& archiveData) const override;
 
         int  getCompressionLevel() const;
         void setCompressionLevel(int level);
