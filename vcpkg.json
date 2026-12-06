@@ -9,6 +9,7 @@
     "joltphysics",
     "ufbx",
     "stl-reader-modified",
+    "polyglot",
     "catch2"
   ],
   "features": {
