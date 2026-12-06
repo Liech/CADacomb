@@ -49,8 +49,10 @@ namespace CADacomb::CAD
                 }
 
                 glm::dvec3                           normal = crossVec / len;
-                std::vector<std::vector<glm::dvec3>> loops  = { { p0, p1, p2 } };
-                faceShapes.push_back(kernel.createPlanarFace(p0, normal, loops));
+                std::vector<std::vector<glm::dvec3>> loops  = {
+                    { p0, p1, p2 }
+                };
+                faceShapes.push_back(kernel.getShapeBuilder().createPlanarFace(p0, normal, loops));
             }
         }
         mainBar.addProgress(1);
@@ -67,11 +69,11 @@ namespace CADacomb::CAD
             facePtrs.push_back(faceShapes[i].get());
         }
 
-        std::unique_ptr<Shape> merged = kernel.mergeShapes(facePtrs);
+        std::unique_ptr<Shape> merged = kernel.getOperations().mergeShapes(facePtrs);
         mainBar.addProgress(1);
-        std::unique_ptr<Shape> stitched = kernel.stitch(*merged, stitchTolerance, tryMakeSolid);
+        std::unique_ptr<Shape> stitched = kernel.getOperations().stitch(*merged, stitchTolerance, tryMakeSolid);
         mainBar.addProgress(1);
-        kernel.unifyNormals(*stitched);
+        kernel.getOperations().unifyNormals(*stitched);
         mainBar.addProgress(1);
         return stitched;
     }
@@ -86,16 +88,16 @@ namespace CADacomb::CAD
 
 TEST_CASE("NaiveMeshToCadConverter/CubeToCad")
 {
-    CADacomb::Triangulation                 boxTri = CADacomb::BaseShapeGenerator::cube();
-    CADacomb::CAD::KernelSm                 kernel;
-    CADacomb::CAD::NaiveMeshToCadConverter  converter;
-    std::unique_ptr<CADacomb::CAD::Shape>   shape = converter.convert(kernel, boxTri, 1e-4, true);
+    CADacomb::Triangulation                boxTri = CADacomb::BaseShapeGenerator::cube();
+    CADacomb::CAD::KernelSm                kernel;
+    CADacomb::CAD::NaiveMeshToCadConverter converter;
+    std::unique_ptr<CADacomb::CAD::Shape>  shape = converter.convert(kernel, boxTri, 1e-4, true);
 
     REQUIRE(shape != nullptr);
 
     std::pair<glm::dvec3, glm::dvec3> triPair = boxTri.getAABB();
     CADacomb::AABB3                   triBounds(triPair.first, triPair.first + triPair.second);
-    CADacomb::AABB3 bounds    = shape->getAABB();
+    CADacomb::AABB3                   bounds = shape->getAABB();
     REQUIRE(bounds.getMin().x == Catch::Approx(triBounds.getMin().x).margin(1e-3));
     REQUIRE(bounds.getMin().y == Catch::Approx(triBounds.getMin().y).margin(1e-3));
     REQUIRE(bounds.getMin().z == Catch::Approx(triBounds.getMin().z).margin(1e-3));

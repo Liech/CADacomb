@@ -1,10 +1,10 @@
 ﻿#include "ClusterToCadConverter.h"
 
+#include "BoundaryChainRefiner.h"
 #include "CADacomb/CAD/Interface/Kernel.h"
 #include "CADacomb/CAD/Interface/Shape.h"
 #include "CADacomb/Triangle/Triangulation.h"
 #include "CADacomb/Util/ProgressBar.h"
-#include "BoundaryChainRefiner.h"
 #include "ClusterBoundaryGraph.h"
 #include "ConeSurfaceFit.h"
 #include "CylinderSurfaceFit.h"
@@ -23,9 +23,7 @@ namespace CADacomb::CAD
 
     ClusterToCadConverter::~ClusterToCadConverter() {}
 
-    std::vector<std::vector<size_t>> ClusterToCadConverter::splitWideAngleClusters(const Triangulation&                    mesh,
-                                                                                   const std::vector<std::vector<size_t>>& clusters,
-                                                                                   double                                  planarityTolerance)
+    std::vector<std::vector<size_t>> ClusterToCadConverter::splitWideAngleClusters(const Triangulation& mesh, const std::vector<std::vector<size_t>>& clusters, double planarityTolerance)
     {
         const double                     minSeedDot = 0.65;
         std::vector<std::vector<size_t>> refined;
@@ -103,11 +101,7 @@ namespace CADacomb::CAD
                     size_t currTri = cluster[currLocal];
                     subCluster.push_back(currTri);
 
-                    size_t verts[3] = {
-                        mesh.indices[currTri * 3 + 0],
-                        mesh.indices[currTri * 3 + 1],
-                        mesh.indices[currTri * 3 + 2]
-                    };
+                    size_t verts[3] = { mesh.indices[currTri * 3 + 0], mesh.indices[currTri * 3 + 1], mesh.indices[currTri * 3 + 2] };
 
                     for (int e = 0; e < 3; e++)
                     {
@@ -128,7 +122,7 @@ namespace CADacomb::CAD
                     }
                 }
 
-                refined.push_back( std::move(subCluster) );
+                refined.push_back(std::move(subCluster));
             }
         }
 
@@ -175,71 +169,71 @@ namespace CADacomb::CAD
                     continue;
                 }
 
-            PlanarSurfaceFit planarFit = PlanarSurfaceFit::fit(mesh, cluster);
-            if (planarFit.isValid() && planarFit.getMaxDeviation() <= planarityTolerance)
-            {
-                refinedClusters.push_back(cluster);
-                clusterIsPlanar.push_back(true);
-                clusterKind.push_back(0);
-                planarFits.push_back(planarFit);
-                cylinderFits.emplace_back();
-                coneFits.emplace_back();
-                sphereFits.emplace_back();
-                continue;
-            }
+                PlanarSurfaceFit planarFit = PlanarSurfaceFit::fit(mesh, cluster);
+                if (planarFit.isValid() && planarFit.getMaxDeviation() <= planarityTolerance)
+                {
+                    refinedClusters.push_back(cluster);
+                    clusterIsPlanar.push_back(true);
+                    clusterKind.push_back(0);
+                    planarFits.push_back(planarFit);
+                    cylinderFits.emplace_back();
+                    coneFits.emplace_back();
+                    sphereFits.emplace_back();
+                    continue;
+                }
 
-            CylinderSurfaceFit cylinderFit = CylinderSurfaceFit::fit(mesh, cluster);
-            if (cylinderFit.isValid() && cylinderFit.getMaxDeviation() <= analyticalTolerance)
-            {
-                refinedClusters.push_back(cluster);
-                clusterIsPlanar.push_back(false);
-                clusterKind.push_back(1);
-                planarFits.emplace_back();
-                cylinderFits.push_back(cylinderFit);
-                coneFits.emplace_back();
-                sphereFits.emplace_back();
-                continue;
-            }
+                CylinderSurfaceFit cylinderFit = CylinderSurfaceFit::fit(mesh, cluster);
+                if (cylinderFit.isValid() && cylinderFit.getMaxDeviation() <= analyticalTolerance)
+                {
+                    refinedClusters.push_back(cluster);
+                    clusterIsPlanar.push_back(false);
+                    clusterKind.push_back(1);
+                    planarFits.emplace_back();
+                    cylinderFits.push_back(cylinderFit);
+                    coneFits.emplace_back();
+                    sphereFits.emplace_back();
+                    continue;
+                }
 
-            ConeSurfaceFit coneFit = ConeSurfaceFit::fit(mesh, cluster);
-            if (coneFit.isValid() && coneFit.getMaxDeviation() <= analyticalTolerance)
-            {
-                refinedClusters.push_back(cluster);
-                clusterIsPlanar.push_back(false);
-                clusterKind.push_back(2);
-                planarFits.emplace_back();
-                cylinderFits.emplace_back();
-                coneFits.push_back(coneFit);
-                sphereFits.emplace_back();
-                continue;
-            }
+                ConeSurfaceFit coneFit = ConeSurfaceFit::fit(mesh, cluster);
+                if (coneFit.isValid() && coneFit.getMaxDeviation() <= analyticalTolerance)
+                {
+                    refinedClusters.push_back(cluster);
+                    clusterIsPlanar.push_back(false);
+                    clusterKind.push_back(2);
+                    planarFits.emplace_back();
+                    cylinderFits.emplace_back();
+                    coneFits.push_back(coneFit);
+                    sphereFits.emplace_back();
+                    continue;
+                }
 
-            SphereSurfaceFit sphereFit = SphereSurfaceFit::fit(mesh, cluster);
-            if (sphereFit.isValid() && sphereFit.getMaxDeviation() <= analyticalTolerance)
-            {
-                refinedClusters.push_back(cluster);
-                clusterIsPlanar.push_back(false);
-                clusterKind.push_back(3);
-                planarFits.emplace_back();
-                cylinderFits.emplace_back();
-                coneFits.emplace_back();
-                sphereFits.push_back(sphereFit);
-                continue;
-            }
+                SphereSurfaceFit sphereFit = SphereSurfaceFit::fit(mesh, cluster);
+                if (sphereFit.isValid() && sphereFit.getMaxDeviation() <= analyticalTolerance)
+                {
+                    refinedClusters.push_back(cluster);
+                    clusterIsPlanar.push_back(false);
+                    clusterKind.push_back(3);
+                    planarFits.emplace_back();
+                    cylinderFits.emplace_back();
+                    coneFits.emplace_back();
+                    sphereFits.push_back(sphereFit);
+                    continue;
+                }
 
-            std::vector<std::vector<size_t>> subClusters = splitWideAngleClusters(mesh, { cluster }, planarityTolerance);
-            for (size_t s = 0; s < subClusters.size(); s++)
-            {
-                PlanarSurfaceFit subPlanar = PlanarSurfaceFit::fit(mesh, subClusters[s]);
-                bool             isSubPlanar = subPlanar.isValid() && subPlanar.getMaxDeviation() <= planarityTolerance;
-                refinedClusters.push_back(std::move(subClusters[s]));
-                clusterIsPlanar.push_back(isSubPlanar);
-                clusterKind.push_back(isSubPlanar ? 0 : 4);
-                planarFits.push_back(isSubPlanar ? subPlanar : PlanarSurfaceFit());
-                cylinderFits.emplace_back();
-                coneFits.emplace_back();
-                sphereFits.emplace_back();
-            }
+                std::vector<std::vector<size_t>> subClusters = splitWideAngleClusters(mesh, { cluster }, planarityTolerance);
+                for (size_t s = 0; s < subClusters.size(); s++)
+                {
+                    PlanarSurfaceFit subPlanar   = PlanarSurfaceFit::fit(mesh, subClusters[s]);
+                    bool             isSubPlanar = subPlanar.isValid() && subPlanar.getMaxDeviation() <= planarityTolerance;
+                    refinedClusters.push_back(std::move(subClusters[s]));
+                    clusterIsPlanar.push_back(isSubPlanar);
+                    clusterKind.push_back(isSubPlanar ? 0 : 4);
+                    planarFits.push_back(isSubPlanar ? subPlanar : PlanarSurfaceFit());
+                    cylinderFits.emplace_back();
+                    coneFits.emplace_back();
+                    sphereFits.emplace_back();
+                }
             }
         }
         mainBar.addProgress(1);
@@ -263,86 +257,90 @@ namespace CADacomb::CAD
                 }
                 faceBar.addProgress(1);
                 std::vector<std::vector<glm::dvec3>> loops = graph.buildClusterPointLoops(clusterIndex);
-            if (loops.empty())
-            {
-                continue;
-            }
+                if (loops.empty())
+                {
+                    continue;
+                }
 
-            int kind = clusterKind[clusterIndex];
-            if (kind == 0)
-            {
-                try
+                int kind = clusterKind[clusterIndex];
+                if (kind == 0)
                 {
-                    faceShapes.push_back(kernel.createPlanarFace(planarFits[clusterIndex].getOrigin(), planarFits[clusterIndex].getNormal(), loops));
-                    continue;
+                    try
+                    {
+                        faceShapes.push_back(kernel.getShapeBuilder().createPlanarFace(planarFits[clusterIndex].getOrigin(), planarFits[clusterIndex].getNormal(), loops));
+                        continue;
+                    }
+                    catch (const std::exception&)
+                    {
+                    }
                 }
-                catch (const std::exception&)
+                else if (kind == 1)
                 {
+                    try
+                    {
+                        const CylinderSurfaceFit& cf = cylinderFits[clusterIndex];
+                        faceShapes.push_back(kernel.getShapeBuilder().createCylindricalFace(cf.getOrigin(), cf.getAxis(), cf.getRadius(), cf.getHeight(), loops));
+                        continue;
+                    }
+                    catch (const std::exception&)
+                    {
+                    }
                 }
-            }
-            else if (kind == 1)
-            {
-                try
+                else if (kind == 2)
                 {
-                    const CylinderSurfaceFit& cf = cylinderFits[clusterIndex];
-                    faceShapes.push_back(kernel.createCylindricalFace(cf.getOrigin(), cf.getAxis(), cf.getRadius(), cf.getHeight(), loops));
-                    continue;
+                    try
+                    {
+                        const ConeSurfaceFit& cf = coneFits[clusterIndex];
+                        faceShapes.push_back(kernel.getShapeBuilder().createConicalFace(cf.getOrigin(), cf.getAxis(), cf.getBotRadius(), cf.getTopRadius(), cf.getHeight(), loops));
+                        continue;
+                    }
+                    catch (const std::exception&)
+                    {
+                    }
                 }
-                catch (const std::exception&)
+                else if (kind == 3)
                 {
+                    try
+                    {
+                        const SphereSurfaceFit& sf = sphereFits[clusterIndex];
+                        faceShapes.push_back(kernel.getShapeBuilder().createSphericalFace(sf.getCenter(), sf.getRadius(), loops));
+                        continue;
+                    }
+                    catch (const std::exception&)
+                    {
+                    }
                 }
-            }
-            else if (kind == 2)
-            {
-                try
-                {
-                    const ConeSurfaceFit& cf = coneFits[clusterIndex];
-                    faceShapes.push_back(kernel.createConicalFace(cf.getOrigin(), cf.getAxis(), cf.getBotRadius(), cf.getTopRadius(), cf.getHeight(), loops));
-                    continue;
-                }
-                catch (const std::exception&)
-                {
-                }
-            }
-            else if (kind == 3)
-            {
-                try
-                {
-                    const SphereSurfaceFit& sf = sphereFits[clusterIndex];
-                    faceShapes.push_back(kernel.createSphericalFace(sf.getCenter(), sf.getRadius(), loops));
-                    continue;
-                }
-                catch (const std::exception&)
-                {
-                }
-            }
 
-            NurbsSurfaceFit nurbsFit = NurbsSurfaceFit::fit(mesh, refinedClusters[clusterIndex]);
-            if (nurbsFit.isValid() && nurbsFit.getMaxDeviation() <= analyticalTolerance)
-            {
-                try
+                NurbsSurfaceFit nurbsFit = NurbsSurfaceFit::fit(mesh, refinedClusters[clusterIndex]);
+                if (nurbsFit.isValid() && nurbsFit.getMaxDeviation() <= analyticalTolerance)
                 {
-                    faceShapes.push_back(kernel.createBSplineFace(nurbsFit.getNumRows(), nurbsFit.getNumCols(), nurbsFit.getControlPoints(), loops));
-                    continue;
+                    try
+                    {
+                        faceShapes.push_back(kernel.getShapeBuilder().createBSplineFace(nurbsFit.getNumRows(), nurbsFit.getNumCols(), nurbsFit.getControlPoints(), loops));
+                        continue;
+                    }
+                    catch (const std::exception&)
+                    {
+                    }
                 }
-                catch (const std::exception&)
-                {
-                }
-            }
 
-            for (size_t triIdx : refinedClusters[clusterIndex])
-            {
-                const glm::dvec3& p0       = mesh.vertices[mesh.indices[triIdx * 3 + 0]];
-                const glm::dvec3& p1       = mesh.vertices[mesh.indices[triIdx * 3 + 1]];
-                const glm::dvec3& p2       = mesh.vertices[mesh.indices[triIdx * 3 + 2]];
-                glm::dvec3        crossVec = glm::cross(p1 - p0, p2 - p0);
-                double            len      = glm::length(crossVec);
-                if (len < 1e-12)
+                for (size_t triIdx : refinedClusters[clusterIndex])
                 {
-                    continue;
+                    const glm::dvec3& p0       = mesh.vertices[mesh.indices[triIdx * 3 + 0]];
+                    const glm::dvec3& p1       = mesh.vertices[mesh.indices[triIdx * 3 + 1]];
+                    const glm::dvec3& p2       = mesh.vertices[mesh.indices[triIdx * 3 + 2]];
+                    glm::dvec3        crossVec = glm::cross(p1 - p0, p2 - p0);
+                    double            len      = glm::length(crossVec);
+                    if (len < 1e-12)
+                    {
+                        continue;
+                    }
+                    faceShapes.push_back(kernel.getShapeBuilder().createPlanarFace(p0,
+                                                                                   crossVec / len,
+                                                                                   {
+                                                                                     { p0, p1, p2 }
+                    }));
                 }
-                faceShapes.push_back(kernel.createPlanarFace(p0, crossVec / len, { { p0, p1, p2 } }));
-            }
             }
         }
         mainBar.addProgress(1);
@@ -359,10 +357,10 @@ namespace CADacomb::CAD
             facePtrs.push_back(faceShapes[i].get());
         }
 
-        std::unique_ptr<Shape> merged = kernel.mergeShapes(facePtrs);
+        std::unique_ptr<Shape> merged = kernel.getOperations().mergeShapes(facePtrs);
         mainBar.addProgress(1);
-        std::unique_ptr<Shape> stitched = kernel.stitch(*merged, stitchTolerance, tryMakeSolid);
-        kernel.unifyNormals(*stitched);
+        std::unique_ptr<Shape> stitched = kernel.getOperations().stitch(*merged, stitchTolerance, tryMakeSolid);
+        kernel.getOperations().unifyNormals(*stitched);
         mainBar.addProgress(1);
         return stitched;
     }
@@ -412,7 +410,7 @@ namespace CADacomb::CAD
                     continue;
                 }
 
-                faceShapes.push_back(kernel.createPlanarFace(fit.getOrigin(), fit.getNormal(), loops));
+                faceShapes.push_back(kernel.getShapeBuilder().createPlanarFace(fit.getOrigin(), fit.getNormal(), loops));
             }
         }
         mainBar.addProgress(1);
@@ -429,10 +427,10 @@ namespace CADacomb::CAD
             facePtrs.push_back(faceShapes[i].get());
         }
 
-        std::unique_ptr<Shape> merged = kernel.mergeShapes(facePtrs);
+        std::unique_ptr<Shape> merged = kernel.getOperations().mergeShapes(facePtrs);
         mainBar.addProgress(1);
-        std::unique_ptr<Shape> stitched = kernel.stitch(*merged, stitchTolerance, tryMakeSolid);
-        kernel.unifyNormals(*stitched);
+        std::unique_ptr<Shape> stitched = kernel.getOperations().stitch(*merged, stitchTolerance, tryMakeSolid);
+        kernel.getOperations().unifyNormals(*stitched);
         mainBar.addProgress(1);
         return stitched;
     }
@@ -449,19 +447,19 @@ namespace CADacomb::CAD
 
 TEST_CASE("ClusterToCadConverter/BoxClusteringToPlanarCad")
 {
-    CADacomb::Triangulation boxTri = CADacomb::BaseShapeGenerator::cube();
+    CADacomb::Triangulation          boxTri   = CADacomb::BaseShapeGenerator::cube();
     std::vector<std::vector<size_t>> clusters = CADacomb::Clustering::clusterByNormal(boxTri, 0.99);
     REQUIRE(clusters.size() == 6);
 
-    CADacomb::CAD::KernelSm              kernel;
-    CADacomb::CAD::ClusterToCadConverter converter;
+    CADacomb::CAD::KernelSm               kernel;
+    CADacomb::CAD::ClusterToCadConverter  converter;
     std::unique_ptr<CADacomb::CAD::Shape> shape = converter.convertPlanar(kernel, boxTri, clusters, 1e-4, 1e-4, 1e-4, true);
 
     REQUIRE(shape != nullptr);
 
     std::pair<glm::dvec3, glm::dvec3> triPair = boxTri.getAABB();
     CADacomb::AABB3                   triBounds(triPair.first, triPair.first + triPair.second);
-    CADacomb::AABB3 bounds    = shape->getAABB();
+    CADacomb::AABB3                   bounds = shape->getAABB();
     REQUIRE(bounds.getMin().x == Catch::Approx(triBounds.getMin().x).margin(1e-3));
     REQUIRE(bounds.getMin().y == Catch::Approx(triBounds.getMin().y).margin(1e-3));
     REQUIRE(bounds.getMin().z == Catch::Approx(triBounds.getMin().z).margin(1e-3));
@@ -469,8 +467,8 @@ TEST_CASE("ClusterToCadConverter/BoxClusteringToPlanarCad")
     REQUIRE(bounds.getMax().y == Catch::Approx(triBounds.getMax().y).margin(1e-3));
     REQUIRE(bounds.getMax().z == Catch::Approx(triBounds.getMax().z).margin(1e-3));
 
-    CADacomb::CAD::TessellationOptions     tessOptions;
-    std::unique_ptr<CADacomb::Triangulation> tess = kernel.tessellate(*shape, tessOptions);
+    CADacomb::CAD::TessellationOptions       tessOptions;
+    std::unique_ptr<CADacomb::Triangulation> tess = kernel.getTessellator().tessellate(*shape, tessOptions);
     REQUIRE(tess != nullptr);
     REQUIRE(tess->indices.size() >= 36);
 }
@@ -510,14 +508,14 @@ TEST_CASE("ClusterToCadConverter/CurvedPatchToNurbsCad")
         }
     }
 
-    CADacomb::CAD::KernelSm              kernel;
-    CADacomb::CAD::ClusterToCadConverter converter;
+    CADacomb::CAD::KernelSm               kernel;
+    CADacomb::CAD::ClusterToCadConverter  converter;
     std::unique_ptr<CADacomb::CAD::Shape> shape = converter.convert(kernel, mesh, { cluster }, 1e-4, 1e-4, 1e-3, false);
 
     REQUIRE(shape != nullptr);
 
-    CADacomb::CAD::TessellationOptions     tessOptions;
-    std::unique_ptr<CADacomb::Triangulation> tess = kernel.tessellate(*shape, tessOptions);
+    CADacomb::CAD::TessellationOptions       tessOptions;
+    std::unique_ptr<CADacomb::Triangulation> tess = kernel.getTessellator().tessellate(*shape, tessOptions);
     REQUIRE(tess != nullptr);
     REQUIRE(!tess->indices.empty());
 }
