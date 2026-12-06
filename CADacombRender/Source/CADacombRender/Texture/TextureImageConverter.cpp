@@ -1,8 +1,8 @@
 ﻿#include "CADacombRender/Texture/TextureImageConverter.h"
 
 #include "Vulcant/Interface/VulcantDevice.h"
-#include "Vulcant/Interface/VulcantImage.h"
-#include "Vulcant/Interface/VulcantImageFormat.h"
+#include "Vulcant/Interface/Resource/VulcantImage.h"
+#include "Vulcant/Interface/Resource/VulcantImageFormat.h"
 
 namespace CADacombRender
 {

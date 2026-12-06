@@ -1,8 +1,8 @@
 ﻿#pragma once
 
 #include "CADacomb/Util/Binary/DefragmentationBuffer.h"
-#include "Vulcant/Interface/VulcantBuffer.h"
-#include "Vulcant/Interface/VulcantBufferType.h"
+#include "Vulcant/Interface/Resource/VulcantBuffer.h"
+#include "Vulcant/Interface/Resource/VulcantBufferType.h"
 #include "Vulcant/Interface/VulcantDevice.h"
 #include <algorithm>
 #include <cstddef>

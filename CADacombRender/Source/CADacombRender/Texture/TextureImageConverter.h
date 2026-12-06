@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #include "CADacomb/Texture/Texture.h"
-#include "Vulcant/Interface/VulcantImageUsage.h"
+#include "Vulcant/Interface/Resource/VulcantImageUsage.h"
 
 #include <memory>
 

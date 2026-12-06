@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "Vulcant/Toolkit/MeshRenderer.h"
+#include "Vulcant/Toolkit/Renderer/MeshRenderer.h"
 
 #include <cstddef>
 #include <cstdint>

@@ -10,7 +10,7 @@
 #include "CADacombRender/SVOLODChunk.h"
 #include "CADacombRender/SceneDataConverter.h"
 #include "CADacombRender/VulcantFragmentationBuffer.h"
-#include "Vulcant/Toolkit/MeshRenderer.h"
+#include "Vulcant/Toolkit/Renderer/MeshRenderer.h"
 #include "Vulcant/Toolkit/SceneData.h"
 
 #include <algorithm>
