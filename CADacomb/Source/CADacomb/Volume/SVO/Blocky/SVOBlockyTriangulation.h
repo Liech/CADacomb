@@ -2,7 +2,7 @@
 
 #include "CADacomb/Triangle/Triangulation.h"
 #include "CADacomb/Volume/SVO/SVO.h"
-#include "CADacomb/Volume/SVO/SVODualTraversal.h"
+#include "CADacomb/Volume/SVO/Query/SVODualTraversal.h"
 #include "SVOBlockyOptions.h"
 #include <algorithm>
 #include <cmath>

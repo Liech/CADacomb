@@ -3,7 +3,7 @@
 #include "CADacomb/Util/AABB3.h"
 #include "CADacomb/Volume/LODStrategy/LODStrategy.h"
 #include "CADacomb/Volume/SVO/SVO.h"
-#include "CADacomb/Volume/SVO/SVODualTraversal.h"
+#include "CADacomb/Volume/SVO/Query/SVODualTraversal.h"
 #include "CADacomb/Volume/SVOMesher/SVOCPUMesher.h"
 #include "CADacombRender/SVOLOD/SVOCompletedMesh.h"
 #include "CADacombRender/SVOLOD/SVOMeshJob.h"

@@ -1,9 +1,9 @@
 ﻿#pragma once
 
 #include "CADacomb/Physics/Interface/Physics.h"
-#include "CADacomb/Physics/Jolt/BroadPhaseLayerInterfaceJ.h"
-#include "CADacomb/Physics/Jolt/ObjectLayerPairFilterJ.h"
-#include "CADacomb/Physics/Jolt/ObjectVsBroadPhaseLayerFilterJ.h"
+#include "CADacomb/Physics/Jolt/Filter/BroadPhaseLayerInterfaceJ.h"
+#include "CADacomb/Physics/Jolt/Filter/ObjectLayerPairFilterJ.h"
+#include "CADacomb/Physics/Jolt/Filter/ObjectVsBroadPhaseLayerFilterJ.h"
 
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>

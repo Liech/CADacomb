@@ -2,7 +2,7 @@
 
 #include "CADacomb/VectorGraphics/Svg/SvgXmlNode.h"
 #include "CADacomb/VectorGraphics/Data/VectorGraphics.h"
-#include "CADacomb/VectorGraphics/Data/VectorPath.h"
+#include "CADacomb/VectorGraphics/Data/Path/VectorPath.h"
 #include "CADacomb/VectorGraphics/Data/VectorStyle.h"
 
 #include <glm/glm.hpp>

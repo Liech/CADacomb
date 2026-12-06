@@ -84,19 +84,23 @@ set(VectorGraphics_Data_Files
     "Source/CADacomb/VectorGraphics/Data/VectorGraphics.cpp"
     "Source/CADacomb/VectorGraphics/Data/VectorGroup.h"
     "Source/CADacomb/VectorGraphics/Data/VectorGroup.cpp"
-    "Source/CADacomb/VectorGraphics/Data/VectorPath.h"
-    "Source/CADacomb/VectorGraphics/Data/VectorPath.cpp"
-    "Source/CADacomb/VectorGraphics/Data/VectorSegment.h"
-    "Source/CADacomb/VectorGraphics/Data/VectorSegment.cpp"
-    "Source/CADacomb/VectorGraphics/Data/VectorSegmentType.h"
     "Source/CADacomb/VectorGraphics/Data/VectorStyle.h"
     "Source/CADacomb/VectorGraphics/Data/VectorStyle.cpp"
-    "Source/CADacomb/VectorGraphics/Data/VectorSubpath.h"
-    "Source/CADacomb/VectorGraphics/Data/VectorSubpath.cpp"
     "Source/CADacomb/VectorGraphics/Data/VectorText.h"
     "Source/CADacomb/VectorGraphics/Data/VectorText.cpp"
 )
 source_group("Source/VectorGraphics/Data" FILES ${VectorGraphics_Data_Files})
+
+set(VectorGraphics_Data_Path_Files
+    "Source/CADacomb/VectorGraphics/Data/Path/VectorPath.h"
+    "Source/CADacomb/VectorGraphics/Data/Path/VectorPath.cpp"
+    "Source/CADacomb/VectorGraphics/Data/Path/VectorSegment.h"
+    "Source/CADacomb/VectorGraphics/Data/Path/VectorSegment.cpp"
+    "Source/CADacomb/VectorGraphics/Data/Path/VectorSegmentType.h"
+    "Source/CADacomb/VectorGraphics/Data/Path/VectorSubpath.h"
+    "Source/CADacomb/VectorGraphics/Data/Path/VectorSubpath.cpp"
+)
+source_group("Source/VectorGraphics/Data/Path" FILES ${VectorGraphics_Data_Path_Files})
 
 set(VectorGraphics_Svg_Files
     "Source/CADacomb/VectorGraphics/Svg/SvgReader.h"
@@ -139,30 +143,38 @@ set(Physics_Interface_Files
 source_group("Source/Physics/Interface" FILES ${Physics_Interface_Files})
 
 set(Physics_Jolt_Files
-    "Source/CADacomb/Physics/Jolt/BalloonSoftBodyBuilderJ.h"
-    "Source/CADacomb/Physics/Jolt/BalloonSoftBodyBuilderJ.cpp"
-    "Source/CADacomb/Physics/Jolt/BroadPhaseLayerInterfaceJ.h"
-    "Source/CADacomb/Physics/Jolt/BroadPhaseLayerInterfaceJ.cpp"
-    "Source/CADacomb/Physics/Jolt/InternalStrutsSoftBodyBuilderJ.h"
-    "Source/CADacomb/Physics/Jolt/InternalStrutsSoftBodyBuilderJ.cpp"
-    "Source/CADacomb/Physics/Jolt/ObjectLayerPairFilterJ.h"
-    "Source/CADacomb/Physics/Jolt/ObjectLayerPairFilterJ.cpp"
-    "Source/CADacomb/Physics/Jolt/ObjectVsBroadPhaseLayerFilterJ.h"
-    "Source/CADacomb/Physics/Jolt/ObjectVsBroadPhaseLayerFilterJ.cpp"
     "Source/CADacomb/Physics/Jolt/PhysicsJ.h"
     "Source/CADacomb/Physics/Jolt/PhysicsJ.cpp"
     "Source/CADacomb/Physics/Jolt/RigidBodyJ.h"
     "Source/CADacomb/Physics/Jolt/RigidBodyJ.cpp"
-    "Source/CADacomb/Physics/Jolt/SoftBodyBuilderJ.h"
-    "Source/CADacomb/Physics/Jolt/SoftBodyBuilderJ.cpp"
     "Source/CADacomb/Physics/Jolt/SoftBodyJ.h"
     "Source/CADacomb/Physics/Jolt/SoftBodyJ.cpp"
     "Source/CADacomb/Physics/Jolt/SVOShapeJ.h"
     "Source/CADacomb/Physics/Jolt/SVOShapeJ.cpp"
-    "Source/CADacomb/Physics/Jolt/VolumetricSoftBodyBuilderJ.h"
-    "Source/CADacomb/Physics/Jolt/VolumetricSoftBodyBuilderJ.cpp"
 )
 source_group("Source/Physics/Jolt" FILES ${Physics_Jolt_Files})
+
+set(Physics_Jolt_Filter_Files
+    "Source/CADacomb/Physics/Jolt/Filter/BroadPhaseLayerInterfaceJ.h"
+    "Source/CADacomb/Physics/Jolt/Filter/BroadPhaseLayerInterfaceJ.cpp"
+    "Source/CADacomb/Physics/Jolt/Filter/ObjectLayerPairFilterJ.h"
+    "Source/CADacomb/Physics/Jolt/Filter/ObjectLayerPairFilterJ.cpp"
+    "Source/CADacomb/Physics/Jolt/Filter/ObjectVsBroadPhaseLayerFilterJ.h"
+    "Source/CADacomb/Physics/Jolt/Filter/ObjectVsBroadPhaseLayerFilterJ.cpp"
+)
+source_group("Source/Physics/Jolt/Filter" FILES ${Physics_Jolt_Filter_Files})
+
+set(Physics_Jolt_SoftBody_Files
+    "Source/CADacomb/Physics/Jolt/SoftBody/BalloonSoftBodyBuilderJ.h"
+    "Source/CADacomb/Physics/Jolt/SoftBody/BalloonSoftBodyBuilderJ.cpp"
+    "Source/CADacomb/Physics/Jolt/SoftBody/InternalStrutsSoftBodyBuilderJ.h"
+    "Source/CADacomb/Physics/Jolt/SoftBody/InternalStrutsSoftBodyBuilderJ.cpp"
+    "Source/CADacomb/Physics/Jolt/SoftBody/SoftBodyBuilderJ.h"
+    "Source/CADacomb/Physics/Jolt/SoftBody/SoftBodyBuilderJ.cpp"
+    "Source/CADacomb/Physics/Jolt/SoftBody/VolumetricSoftBodyBuilderJ.h"
+    "Source/CADacomb/Physics/Jolt/SoftBody/VolumetricSoftBodyBuilderJ.cpp"
+)
+source_group("Source/Physics/Jolt/SoftBody" FILES ${Physics_Jolt_SoftBody_Files})
 
 set(Binary_Files
     "Source/CADacomb/Util/Binary/base64.h"
@@ -476,43 +488,55 @@ source_group("Source/Volume/Flat" FILES ${Volume_Flat_Files})
 
 set(Volume_MagicaVox_Chunk_Files
     "Source/CADacomb/Volume/MagicaVox/Chunk/Chunk.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Chunk.cpp"
     "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkFactory.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkLAYR.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkLAYR.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkFactory.cpp"
     "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkMAIN.h"
     "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkMAIN.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkMATL.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkMATL.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunknGRP.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunknGRP.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunknSHP.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunknSHP.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunknTRN.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunknTRN.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkPACK.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkPACK.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkRGBA.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkRGBA.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkrOBJ.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkrOBJ.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkSIZE.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkSIZE.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkXYZI.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkXYZI.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkRCAM.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkRCAM.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkNOTE.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkNOTE.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Chunk.cpp"
     "Source/CADacomb/Volume/MagicaVox/Chunk/UnkownChunk.h"
     "Source/CADacomb/Volume/MagicaVox/Chunk/UnkownChunk.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkFactory.cpp"
     "Source/CADacomb/Volume/MagicaVox/Chunk/Color.h"
     "Source/CADacomb/Volume/MagicaVox/Chunk/Color.cpp"
     "Source/CADacomb/Volume/MagicaVox/Chunk/Voxel.h"
     "Source/CADacomb/Volume/MagicaVox/Chunk/Voxel.cpp"
 )
-source_group("Source/Volume/MagicaVox/Chunk/" FILES ${Volume_MagicaVox_Chunk_Files})
+source_group("Source/Volume/MagicaVox/Chunk" FILES ${Volume_MagicaVox_Chunk_Files})
+
+set(Volume_MagicaVox_Chunk_Model_Files
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkMATL.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkMATL.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkPACK.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkPACK.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkRGBA.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkRGBA.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkSIZE.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkSIZE.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkXYZI.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkXYZI.cpp"
+)
+source_group("Source/Volume/MagicaVox/Chunk/Model" FILES ${Volume_MagicaVox_Chunk_Model_Files})
+
+set(Volume_MagicaVox_Chunk_Scene_Files
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunkLAYR.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunkLAYR.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknGRP.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknGRP.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknSHP.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknSHP.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknTRN.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknTRN.cpp"
+)
+source_group("Source/Volume/MagicaVox/Chunk/Scene" FILES ${Volume_MagicaVox_Chunk_Scene_Files})
+
+set(Volume_MagicaVox_Chunk_Render_Files
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkNOTE.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkNOTE.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkRCAM.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkRCAM.cpp"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkrOBJ.h"
+    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkrOBJ.cpp"
+)
+source_group("Source/Volume/MagicaVox/Chunk/Render" FILES ${Volume_MagicaVox_Chunk_Render_Files})
 
 set(Volume_MagicaVox_IO
     "Source/CADacomb/Volume/MagicaVox/IO/Reader.h"
@@ -555,23 +579,23 @@ set(Volume_SVO_Files
     "Source/CADacomb/Volume/SVO/SVOResult.h"
     "Source/CADacomb/Volume/SVO/SVOResult.cpp"
     "Source/CADacomb/Volume/SVO/SVOAxis.h"
-    "Source/CADacomb/Volume/SVO/SVOColliderQuery.h"
-    "Source/CADacomb/Volume/SVO/SVOColliderQuery.cpp"
-    "Source/CADacomb/Volume/SVO/SVODualNode.h"
-    "Source/CADacomb/Volume/SVO/SVODualTraversal.h"
-    "Source/CADacomb/Volume/SVO/SVODualTraversal.cpp"
-    "Source/CADacomb/Volume/SVO/SVOMassProperties.h"
-    "Source/CADacomb/Volume/SVO/SVOMassProperties.cpp"
-    "Source/CADacomb/Volume/SVO/BinaryVolumeToSVO.h"
-    "Source/CADacomb/Volume/SVO/BinaryVolumeToSVO.cpp"
     "Source/CADacomb/Volume/SVO/SVO.h"
     "Source/CADacomb/Volume/SVO/SVO.cpp"
     "Source/CADacomb/Volume/SVO/SVOFile.h"
     "Source/CADacomb/Volume/SVO/SVOFile.cpp"
-    "Source/CADacomb/Volume/SVO/SVOVoxelizer.h"
-    "Source/CADacomb/Volume/SVO/SVOVoxelizer.cpp"
 )
 source_group("Source/Volume/SVO" FILES ${Volume_SVO_Files})
+
+set(Volume_SVO_Query_Files
+    "Source/CADacomb/Volume/SVO/Query/SVOColliderQuery.h"
+    "Source/CADacomb/Volume/SVO/Query/SVOColliderQuery.cpp"
+    "Source/CADacomb/Volume/SVO/Query/SVODualNode.h"
+    "Source/CADacomb/Volume/SVO/Query/SVODualTraversal.h"
+    "Source/CADacomb/Volume/SVO/Query/SVODualTraversal.cpp"
+    "Source/CADacomb/Volume/SVO/Query/SVOMassProperties.h"
+    "Source/CADacomb/Volume/SVO/Query/SVOMassProperties.cpp"
+)
+source_group("Source/Volume/SVO/Query" FILES ${Volume_SVO_Query_Files})
 
 set(Volume_SVO_Blocky_Files
     "Source/CADacomb/Volume/SVO/Blocky/SVOBlockyOptions.h"
@@ -582,10 +606,14 @@ set(Volume_SVO_Blocky_Files
 source_group("Source/Volume/SVO/Blocky" FILES ${Volume_SVO_Blocky_Files})
 
 set(Volume_SVO_Generator_Files
+    "Source/CADacomb/Volume/SVO/Generator/BinaryVolumeToSVO.h"
+    "Source/CADacomb/Volume/SVO/Generator/BinaryVolumeToSVO.cpp"
     "Source/CADacomb/Volume/SVO/Generator/LandscapeConfig.h"
     "Source/CADacomb/Volume/SVO/Generator/LandscapeConfig.cpp"
     "Source/CADacomb/Volume/SVO/Generator/SVOLandscapeGenerator.h"
     "Source/CADacomb/Volume/SVO/Generator/SVOLandscapeGenerator.cpp"
+    "Source/CADacomb/Volume/SVO/Generator/SVOVoxelizer.h"
+    "Source/CADacomb/Volume/SVO/Generator/SVOVoxelizer.cpp"
 )
 source_group("Source/Volume/SVO/Generator" FILES ${Volume_SVO_Generator_Files})
 
@@ -631,12 +659,15 @@ set(ALL_FILES
     ${Texture_Files}
     ${Texture_Mapping_Files}
     ${VectorGraphics_Data_Files}
+    ${VectorGraphics_Data_Path_Files}
     ${VectorGraphics_Svg_Files}
     ${VectorGraphics_Rasterizer_Files}
     ${IO_Files}
     ${Physics_Files}
     ${Physics_Interface_Files}
     ${Physics_Jolt_Files}
+    ${Physics_Jolt_Filter_Files}
+    ${Physics_Jolt_SoftBody_Files}
     ${Binary_Files}
     ${Util_Files}
     ${Scene_Asset_Files}
@@ -662,9 +693,13 @@ set(ALL_FILES
     ${Volume_Flat_Files}
     ${Volume_MergeStrategy_Files}
     ${Volume_MagicaVox_Chunk_Files}
+    ${Volume_MagicaVox_Chunk_Model_Files}
+    ${Volume_MagicaVox_Chunk_Scene_Files}
+    ${Volume_MagicaVox_Chunk_Render_Files}
     ${Volume_MagicaVox_IO}
     ${Volume_MagicaVox_Files}
     ${Volume_SVO_Files}
+    ${Volume_SVO_Query_Files}
     ${Volume_SVO_Blocky_Files}
     ${Volume_SVO_Generator_Files}
     ${Volume_SVOMesher_Files}

@@ -1,7 +1,7 @@
 ﻿#include "CADacomb/VectorGraphics/Svg/SvgWriter.h"
 
 #include "CADacomb/VectorGraphics/Data/VectorGroup.h"
-#include "CADacomb/VectorGraphics/Data/VectorPath.h"
+#include "CADacomb/VectorGraphics/Data/Path/VectorPath.h"
 #include "CADacomb/VectorGraphics/Data/VectorText.h"
 
 #include <cmath>

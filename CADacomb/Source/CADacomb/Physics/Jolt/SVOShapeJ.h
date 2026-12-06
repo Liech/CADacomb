@@ -2,7 +2,7 @@
 
 #include "CADacomb/Util/AABB3.h"
 #include "CADacomb/Volume/SVO/SVO.h"
-#include "CADacomb/Volume/SVO/SVOMassProperties.h"
+#include "CADacomb/Volume/SVO/Query/SVOMassProperties.h"
 
 #include <Jolt/Jolt.h>
 #include <glm/glm.hpp>

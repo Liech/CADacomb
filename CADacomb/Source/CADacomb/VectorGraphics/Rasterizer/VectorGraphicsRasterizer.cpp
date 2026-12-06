@@ -1,7 +1,7 @@
 ﻿#include "CADacomb/VectorGraphics/Rasterizer/VectorGraphicsRasterizer.h"
 
 #include "CADacomb/VectorGraphics/Data/VectorGroup.h"
-#include "CADacomb/VectorGraphics/Data/VectorPath.h"
+#include "CADacomb/VectorGraphics/Data/Path/VectorPath.h"
 
 #include <algorithm>
 #include <cmath>

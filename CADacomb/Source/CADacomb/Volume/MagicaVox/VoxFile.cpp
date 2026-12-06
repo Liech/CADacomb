@@ -5,11 +5,11 @@
 #include <memory>
 
 #include "Chunk/ChunkMAIN.h"
-#include "Chunk/ChunkMATL.h"
-#include "Chunk/ChunkPACK.h"
-#include "Chunk/ChunkRGBA.h"
-#include "Chunk/ChunkSIZE.h"
-#include "Chunk/ChunkXYZI.h"
+#include "Chunk/Model/ChunkMATL.h"
+#include "Chunk/Model/ChunkPACK.h"
+#include "Chunk/Model/ChunkRGBA.h"
+#include "Chunk/Model/ChunkSIZE.h"
+#include "Chunk/Model/ChunkXYZI.h"
 
 #include "VoxFileRaw.h"
 

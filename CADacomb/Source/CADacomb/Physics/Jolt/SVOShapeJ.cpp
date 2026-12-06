@@ -1,6 +1,6 @@
 ﻿#include "CADacomb/Physics/Jolt/SVOShapeJ.h"
 
-#include "CADacomb/Volume/SVO/SVOColliderQuery.h"
+#include "CADacomb/Volume/SVO/Query/SVOColliderQuery.h"
 
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollidePointResult.h>

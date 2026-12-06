@@ -1,12 +1,12 @@
 ﻿#include "CADacomb/Physics/Jolt/PhysicsJ.h"
 
-#include "CADacomb/Physics/Jolt/BalloonSoftBodyBuilderJ.h"
-#include "CADacomb/Physics/Jolt/InternalStrutsSoftBodyBuilderJ.h"
+#include "CADacomb/Physics/Jolt/SoftBody/BalloonSoftBodyBuilderJ.h"
+#include "CADacomb/Physics/Jolt/SoftBody/InternalStrutsSoftBodyBuilderJ.h"
 #include "CADacomb/Physics/Jolt/RigidBodyJ.h"
 #include "CADacomb/Physics/Jolt/SVOShapeJ.h"
-#include "CADacomb/Physics/Jolt/SoftBodyBuilderJ.h"
+#include "CADacomb/Physics/Jolt/SoftBody/SoftBodyBuilderJ.h"
 #include "CADacomb/Physics/Jolt/SoftBodyJ.h"
-#include "CADacomb/Physics/Jolt/VolumetricSoftBodyBuilderJ.h"
+#include "CADacomb/Physics/Jolt/SoftBody/VolumetricSoftBodyBuilderJ.h"
 
 #include <Jolt/Core/Factory.h>
 #include <Jolt/Core/Memory.h>

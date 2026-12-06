@@ -3,7 +3,7 @@
 #include "CADacomb/Util/ProgressBar.h"
 #include "CADacomb/Volume/Flat/BinaryVolume.h"
 #include "CADacomb/Volume/MergeStrategy/MostPrevalentExceptMergeStrategy.h"
-#include "CADacomb/Volume/SVO/BinaryVolumeToSVO.h"
+#include "CADacomb/Volume/SVO/Generator/BinaryVolumeToSVO.h"
 #include "CADacomb/Volume/SVO/SVO.h"
 #include "LandscapeConfig.h"
 #include <algorithm>
