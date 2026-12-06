@@ -19,10 +19,11 @@ namespace CADacomb::Physics
         RigidBodyJ(std::shared_ptr<JPH::PhysicsSystem> physicsSystem, JPH::BodyID bodyId, const glm::dmat4& localScaleTransform, bool isStatic, JPH::Ref<SVOShapeJ> svoShape = nullptr);
         virtual ~RigidBodyJ();
 
-        bool       isStatic() const override;
-        glm::dmat4 getTransformation() const override;
-        void       setTransformation(const glm::dmat4& transformation) override;
-        void       notifyGeometryChanged() override;
+        bool        isStatic() const override;
+        glm::dmat4  getTransformation() const override;
+        void        setTransformation(const glm::dmat4& transformation) override;
+        void        notifyGeometryChanged() override;
+        JPH::BodyID getBodyId() const;
 
         static void decomposeTransformation(const glm::dmat4& matrix, glm::dvec3& position, glm::dquat& rotation, glm::dmat4& localScale);
 

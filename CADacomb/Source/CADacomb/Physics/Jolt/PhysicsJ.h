@@ -4,6 +4,7 @@
 #include "CADacomb/Physics/Jolt/Filter/BroadPhaseLayerInterfaceJ.h"
 #include "CADacomb/Physics/Jolt/Filter/ObjectLayerPairFilterJ.h"
 #include "CADacomb/Physics/Jolt/Filter/ObjectVsBroadPhaseLayerFilterJ.h"
+#include "CADacomb/Physics/Jolt/JointJ.h"
 
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
@@ -12,6 +13,7 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <memory>
 #include <mutex>
+#include <vector>
 
 namespace CADacomb::Physics
 {
@@ -38,6 +40,11 @@ namespace CADacomb::Physics
                                                   double               restitution,
                                                   int                  solverIterations) override;
 
+        std::shared_ptr<Joint> createJoint(const std::shared_ptr<RigidBody>& bodyA,
+                                           const std::shared_ptr<RigidBody>& bodyB,
+                                           const glm::dmat4&                 jointWorldTransform,
+                                           JointPreset                       preset = JointPreset::Fixed) override;
+
         void       setGravity(const glm::dvec3& gravity) override;
         glm::dvec3 getGravity() const override;
 
@@ -46,11 +53,14 @@ namespace CADacomb::Physics
       private:
         static void               ensureInitialized();
         JPH::RefConst<JPH::Shape> buildShape(const Triangulation& triangulation, const glm::dmat4& localScale, bool isStatic) const;
+        void                      preStepJoints();
+        void                      postStepJoints(double deltaTime);
 
         static std::once_flag                         initOnceFlag;
         BroadPhaseLayerInterfaceJ                     broadPhaseLayerInterface;
         ObjectVsBroadPhaseLayerFilterJ                objectVsBroadPhaseLayerFilter;
         ObjectLayerPairFilterJ                        objectLayerPairFilter;
+        std::vector<std::weak_ptr<JointJ>>            activeJoints;
         std::unique_ptr<JPH::TempAllocatorImpl>       tempAllocator;
         std::unique_ptr<JPH::JobSystemSingleThreaded> jobSystem;
         std::shared_ptr<JPH::PhysicsSystem>           physicsSystem;

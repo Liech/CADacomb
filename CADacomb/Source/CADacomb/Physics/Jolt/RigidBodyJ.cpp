@@ -40,6 +40,11 @@ namespace CADacomb::Physics
         return staticBody;
     }
 
+    JPH::BodyID RigidBodyJ::getBodyId() const
+    {
+        return bodyId;
+    }
+
     glm::dmat4 RigidBodyJ::getTransformation() const
     {
         auto system = physicsSystem.lock();

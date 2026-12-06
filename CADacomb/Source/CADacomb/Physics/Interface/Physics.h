@@ -1,7 +1,9 @@
 ﻿#pragma once
 
+#include "CADacomb/Physics/Interface/Joint.h"
 #include "CADacomb/Physics/Interface/RigidBody.h"
 #include "CADacomb/Physics/Interface/SoftBody.h"
+#include "CADacomb/Physics/Joint/JointPreset.h"
 #include "CADacomb/Physics/SoftBodyMode.h"
 #include "CADacomb/Triangle/Triangulation.h"
 #include "CADacomb/Util/AABB3.h"
@@ -34,6 +36,11 @@ namespace CADacomb::Physics
                                                           double               friction,
                                                           double               restitution,
                                                           int                  solverIterations)                                                            = 0;
+
+        virtual std::shared_ptr<Joint> createJoint(const std::shared_ptr<RigidBody>& bodyA,
+                                                   const std::shared_ptr<RigidBody>& bodyB,
+                                                   const glm::dmat4&                 jointWorldTransform,
+                                                   JointPreset                       preset = JointPreset::Fixed) = 0;
 
         virtual void       setGravity(const glm::dvec3& gravity) = 0;
         virtual glm::dvec3 getGravity() const                    = 0;

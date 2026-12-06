@@ -1,12 +1,12 @@
 ﻿#include "CADacomb/Physics/Jolt/PhysicsJ.h"
 
-#include "CADacomb/Physics/Jolt/SoftBody/BalloonSoftBodyBuilderJ.h"
-#include "CADacomb/Physics/Jolt/SoftBody/InternalStrutsSoftBodyBuilderJ.h"
 #include "CADacomb/Physics/Jolt/RigidBodyJ.h"
 #include "CADacomb/Physics/Jolt/SVOShapeJ.h"
+#include "CADacomb/Physics/Jolt/SoftBody/BalloonSoftBodyBuilderJ.h"
+#include "CADacomb/Physics/Jolt/SoftBody/InternalStrutsSoftBodyBuilderJ.h"
 #include "CADacomb/Physics/Jolt/SoftBody/SoftBodyBuilderJ.h"
-#include "CADacomb/Physics/Jolt/SoftBodyJ.h"
 #include "CADacomb/Physics/Jolt/SoftBody/VolumetricSoftBodyBuilderJ.h"
+#include "CADacomb/Physics/Jolt/SoftBodyJ.h"
 
 #include <Jolt/Core/Factory.h>
 #include <Jolt/Core/Memory.h>
@@ -167,6 +167,28 @@ namespace CADacomb::Physics
         return std::make_shared<SoftBodyJ>(physicsSystem, bodyId, localScale, originalToWelded);
     }
 
+    std::shared_ptr<Joint> PhysicsJ::createJoint(const std::shared_ptr<RigidBody>& bodyA, const std::shared_ptr<RigidBody>& bodyB, const glm::dmat4& jointWorldTransform, JointPreset preset)
+    {
+        auto bodyAJ = std::dynamic_pointer_cast<RigidBodyJ>(bodyA);
+        auto bodyBJ = std::dynamic_pointer_cast<RigidBodyJ>(bodyB);
+        if (!bodyAJ && !bodyBJ)
+        {
+            return nullptr;
+        }
+
+        const JPH::BodyLockInterfaceNoLock& lockInterface = physicsSystem->GetBodyLockInterfaceNoLock();
+        JPH::Body*                          joltBodyA     = bodyAJ ? lockInterface.TryGetBody(bodyAJ->getBodyId()) : &JPH::Body::sFixedToWorld;
+        JPH::Body*                          joltBodyB     = bodyBJ ? lockInterface.TryGetBody(bodyBJ->getBodyId()) : &JPH::Body::sFixedToWorld;
+        if (!joltBodyA || !joltBodyB)
+        {
+            return nullptr;
+        }
+
+        auto joint = std::make_shared<JointJ>(physicsSystem, *joltBodyA, *joltBodyB, jointWorldTransform, preset);
+        activeJoints.push_back(joint);
+        return joint;
+    }
+
     void PhysicsJ::setGravity(const glm::dvec3& gravity)
     {
         physicsSystem->SetGravity(JPH::Vec3(static_cast<float>(gravity.x), static_cast<float>(gravity.y), static_cast<float>(gravity.z)));
@@ -191,13 +213,51 @@ namespace CADacomb::Physics
         {
             for (int i = 0; i < numSteps; i++)
             {
+                preStepJoints();
                 physicsSystem->Update(fixedStep, 1, tempAllocator.get(), jobSystem.get());
+                postStepJoints(static_cast<double>(fixedStep));
             }
             return;
         }
 
+        preStepJoints();
         int collisionSteps = std::max(1, static_cast<int>(std::ceil(ratio)));
         physicsSystem->Update(static_cast<float>(deltaTime), collisionSteps, tempAllocator.get(), jobSystem.get());
+        postStepJoints(deltaTime);
+    }
+
+    void PhysicsJ::preStepJoints()
+    {
+        auto it = activeJoints.begin();
+        while (it != activeJoints.end())
+        {
+            if (auto joint = it->lock())
+            {
+                joint->preStepSoftLimits();
+                it++;
+            }
+            else
+            {
+                it = activeJoints.erase(it);
+            }
+        }
+    }
+
+    void PhysicsJ::postStepJoints(double deltaTime)
+    {
+        auto it = activeJoints.begin();
+        while (it != activeJoints.end())
+        {
+            if (auto joint = it->lock())
+            {
+                joint->postStepFeedbackAndBreaking(deltaTime);
+                it++;
+            }
+            else
+            {
+                it = activeJoints.erase(it);
+            }
+        }
     }
 
     JPH::RefConst<JPH::Shape> PhysicsJ::buildShape(const Triangulation& triangulation, const glm::dmat4& localScale, bool isStatic) const

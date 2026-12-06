@@ -139,6 +139,8 @@ set(Physics_Files
 source_group("Source/Physics" FILES ${Physics_Files})
 
 set(Physics_Interface_Files
+    "Source/CADacomb/Physics/Interface/Joint.h"
+    "Source/CADacomb/Physics/Interface/Joint.cpp"
     "Source/CADacomb/Physics/Interface/Physics.h"
     "Source/CADacomb/Physics/Interface/Physics.cpp"
     "Source/CADacomb/Physics/Interface/RigidBody.h"
@@ -148,7 +150,33 @@ set(Physics_Interface_Files
 )
 source_group("Source/Physics/Interface" FILES ${Physics_Interface_Files})
 
+set(Physics_Joint_Files
+    "Source/CADacomb/Physics/Joint/HardLimit.h"
+    "Source/CADacomb/Physics/Joint/HardLimit.cpp"
+    "Source/CADacomb/Physics/Joint/JointAxis.h"
+    "Source/CADacomb/Physics/Joint/JointAxis.cpp"
+    "Source/CADacomb/Physics/Joint/JointAxisFeedback.h"
+    "Source/CADacomb/Physics/Joint/JointAxisFeedback.cpp"
+    "Source/CADacomb/Physics/Joint/JointBreakConfig.h"
+    "Source/CADacomb/Physics/Joint/JointBreakConfig.cpp"
+    "Source/CADacomb/Physics/Joint/JointDofMode.h"
+    "Source/CADacomb/Physics/Joint/JointDofMode.cpp"
+    "Source/CADacomb/Physics/Joint/JointMotor.h"
+    "Source/CADacomb/Physics/Joint/JointMotor.cpp"
+    "Source/CADacomb/Physics/Joint/JointMotorMode.h"
+    "Source/CADacomb/Physics/Joint/JointMotorMode.cpp"
+    "Source/CADacomb/Physics/Joint/JointPreset.h"
+    "Source/CADacomb/Physics/Joint/JointPreset.cpp"
+    "Source/CADacomb/Physics/Joint/JointSwingType.h"
+    "Source/CADacomb/Physics/Joint/JointSwingType.cpp"
+    "Source/CADacomb/Physics/Joint/SoftLimit.h"
+    "Source/CADacomb/Physics/Joint/SoftLimit.cpp"
+)
+source_group("Source/Physics/Joint" FILES ${Physics_Joint_Files})
+
 set(Physics_Jolt_Files
+    "Source/CADacomb/Physics/Jolt/JointJ.h"
+    "Source/CADacomb/Physics/Jolt/JointJ.cpp"
     "Source/CADacomb/Physics/Jolt/PhysicsJ.h"
     "Source/CADacomb/Physics/Jolt/PhysicsJ.cpp"
     "Source/CADacomb/Physics/Jolt/RigidBodyJ.h"
@@ -675,6 +703,7 @@ set(ALL_FILES
     ${IO_Files}
     ${Physics_Files}
     ${Physics_Interface_Files}
+    ${Physics_Joint_Files}
     ${Physics_Jolt_Files}
     ${Physics_Jolt_Filter_Files}
     ${Physics_Jolt_SoftBody_Files}
