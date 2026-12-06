@@ -1,0 +1,29 @@
+﻿#pragma once
+
+#include "CADacomb/CAD/Interface/Kernel/Kernel.h"
+#include "ShapeBuilderSm.h"
+#include "ShapeOperationsSm.h"
+#include "StepIOSm.h"
+#include "TessellatorSm.h"
+
+namespace CADacomb::CAD
+{
+    // SMLib-backed CAD kernel facade owning all SMLib subsystem implementations.
+    class KernelSm : public Kernel
+    {
+      public:
+        KernelSm();
+        virtual ~KernelSm();
+
+        const ShapeBuilder&    getShapeBuilder() const override;
+        const ShapeOperations& getOperations() const override;
+        const Tessellator&     getTessellator() const override;
+        const StepIO&          getStepIO() const override;
+
+      private:
+        ShapeBuilderSm    shapeBuilder;
+        ShapeOperationsSm operations;
+        TessellatorSm     tessellator;
+        StepIOSm          stepIO;
+    };
+}

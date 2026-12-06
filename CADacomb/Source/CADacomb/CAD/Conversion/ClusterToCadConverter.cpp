@@ -1,16 +1,16 @@
 ﻿#include "ClusterToCadConverter.h"
 
-#include "BoundaryChainRefiner.h"
-#include "CADacomb/CAD/Interface/Kernel.h"
-#include "CADacomb/CAD/Interface/Shape.h"
+#include "CADacomb/CAD/Conversion/Boundary/BoundaryChainRefiner.h"
+#include "CADacomb/CAD/Conversion/Boundary/ClusterBoundaryGraph.h"
+#include "CADacomb/CAD/Conversion/SurfaceFit/ConeSurfaceFit.h"
+#include "CADacomb/CAD/Conversion/SurfaceFit/CylinderSurfaceFit.h"
+#include "CADacomb/CAD/Conversion/SurfaceFit/NurbsSurfaceFit.h"
+#include "CADacomb/CAD/Conversion/SurfaceFit/PlanarSurfaceFit.h"
+#include "CADacomb/CAD/Conversion/SurfaceFit/SphereSurfaceFit.h"
+#include "CADacomb/CAD/Interface/Kernel/Kernel.h"
+#include "CADacomb/CAD/Interface/Topology/Shape.h"
 #include "CADacomb/Triangle/Triangulation.h"
 #include "CADacomb/Util/ProgressBar.h"
-#include "ClusterBoundaryGraph.h"
-#include "ConeSurfaceFit.h"
-#include "CylinderSurfaceFit.h"
-#include "NurbsSurfaceFit.h"
-#include "PlanarSurfaceFit.h"
-#include "SphereSurfaceFit.h"
 
 #include <queue>
 #include <stdexcept>
@@ -437,8 +437,8 @@ namespace CADacomb::CAD
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/CAD/Interface/TessellationOptions.h"
-#include "CADacomb/CAD/Sm/KernelSm.h"
+#include "CADacomb/CAD/Interface/Kernel/TessellationOptions.h"
+#include "CADacomb/CAD/Sm/Kernel/KernelSm.h"
 #include "CADacomb/Triangle/BaseShapeGenerator.h"
 #include "CADacomb/Triangle/Clustering.h"
 

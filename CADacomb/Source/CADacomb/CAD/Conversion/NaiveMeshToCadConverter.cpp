@@ -1,7 +1,7 @@
 ﻿#include "NaiveMeshToCadConverter.h"
 
-#include "CADacomb/CAD/Interface/Kernel.h"
-#include "CADacomb/CAD/Interface/Shape.h"
+#include "CADacomb/CAD/Interface/Kernel/Kernel.h"
+#include "CADacomb/CAD/Interface/Topology/Shape.h"
 #include "CADacomb/Triangle/Triangulation.h"
 #include "CADacomb/Util/ProgressBar.h"
 
@@ -80,7 +80,7 @@ namespace CADacomb::CAD
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/CAD/Sm/KernelSm.h"
+#include "CADacomb/CAD/Sm/Kernel/KernelSm.h"
 #include "CADacomb/Triangle/BaseShapeGenerator.h"
 
 #include <catch2/catch_approx.hpp>

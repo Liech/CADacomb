@@ -649,8 +649,8 @@ namespace CADacomb
 #ifdef ISTESTPROJECT
 #include "CADacomb/CAD/Conversion/ClusterToCadConverter.h"
 #include "CADacomb/CAD/Conversion/NaiveMeshToCadConverter.h"
-#include "CADacomb/CAD/Interface/Shape.h"
-#include "CADacomb/CAD/Sm/KernelSm.h"
+#include "CADacomb/CAD/Interface/Topology/Shape.h"
+#include "CADacomb/CAD/Sm/Kernel/KernelSm.h"
 #include "CADacomb/Triangle/Clustering.h"
 #include "CADacomb/Triangle/HalfEdge/HalfEdgeHealth.h"
 #include <catch2/catch_approx.hpp>

@@ -268,105 +268,129 @@ set(SDF_Files
 )
 source_group("Source/SDF" FILES ${SDF_Files})
 
-set(CAD_Interface_Files
-    "Source/CADacomb/CAD/Interface/Compound.h"
-    "Source/CADacomb/CAD/Interface/Compound.cpp"
-    "Source/CADacomb/CAD/Interface/CompSolid.h"
-    "Source/CADacomb/CAD/Interface/CompSolid.cpp"
-    "Source/CADacomb/CAD/Interface/CurveType.h"
-    "Source/CADacomb/CAD/Interface/Edge.h"
-    "Source/CADacomb/CAD/Interface/Edge.cpp"
-    "Source/CADacomb/CAD/Interface/Face.h"
-    "Source/CADacomb/CAD/Interface/Face.cpp"
-    "Source/CADacomb/CAD/Interface/Kernel.h"
-    "Source/CADacomb/CAD/Interface/Kernel.cpp"
-    "Source/CADacomb/CAD/Interface/Orientation.h"
-    "Source/CADacomb/CAD/Interface/Shape.h"
-    "Source/CADacomb/CAD/Interface/Shape.cpp"
-    "Source/CADacomb/CAD/Interface/ShapeBuilder.h"
-    "Source/CADacomb/CAD/Interface/ShapeBuilder.cpp"
-    "Source/CADacomb/CAD/Interface/ShapeOperations.h"
-    "Source/CADacomb/CAD/Interface/ShapeOperations.cpp"
-    "Source/CADacomb/CAD/Interface/ShapeType.h"
-    "Source/CADacomb/CAD/Interface/Shell.h"
-    "Source/CADacomb/CAD/Interface/Shell.cpp"
-    "Source/CADacomb/CAD/Interface/Solid.h"
-    "Source/CADacomb/CAD/Interface/Solid.cpp"
-    "Source/CADacomb/CAD/Interface/StepIO.h"
-    "Source/CADacomb/CAD/Interface/StepIO.cpp"
-    "Source/CADacomb/CAD/Interface/SurfaceType.h"
-    "Source/CADacomb/CAD/Interface/TessellationOptions.h"
-    "Source/CADacomb/CAD/Interface/TessellationOptions.cpp"
-    "Source/CADacomb/CAD/Interface/Tessellator.h"
-    "Source/CADacomb/CAD/Interface/Tessellator.cpp"
-    "Source/CADacomb/CAD/Interface/Vertex.h"
-    "Source/CADacomb/CAD/Interface/Vertex.cpp"
-    "Source/CADacomb/CAD/Interface/Wire.h"
-    "Source/CADacomb/CAD/Interface/Wire.cpp"
+set(CAD_Interface_Kernel_Files
+    "Source/CADacomb/CAD/Interface/Kernel/Kernel.h"
+    "Source/CADacomb/CAD/Interface/Kernel/Kernel.cpp"
+    "Source/CADacomb/CAD/Interface/Kernel/ShapeBuilder.h"
+    "Source/CADacomb/CAD/Interface/Kernel/ShapeBuilder.cpp"
+    "Source/CADacomb/CAD/Interface/Kernel/ShapeOperations.h"
+    "Source/CADacomb/CAD/Interface/Kernel/ShapeOperations.cpp"
+    "Source/CADacomb/CAD/Interface/Kernel/StepIO.h"
+    "Source/CADacomb/CAD/Interface/Kernel/StepIO.cpp"
+    "Source/CADacomb/CAD/Interface/Kernel/TessellationOptions.h"
+    "Source/CADacomb/CAD/Interface/Kernel/TessellationOptions.cpp"
+    "Source/CADacomb/CAD/Interface/Kernel/Tessellator.h"
+    "Source/CADacomb/CAD/Interface/Kernel/Tessellator.cpp"
 )
-source_group("Source/CAD/Interface" FILES ${CAD_Interface_Files})
+source_group("Source/CAD/Interface/Kernel" FILES ${CAD_Interface_Kernel_Files})
 
-set(CAD_Sm_Files
-    "Source/CADacomb/CAD/Sm/BrepTransformSm.h"
-    "Source/CADacomb/CAD/Sm/BrepTransformSm.cpp"
-    "Source/CADacomb/CAD/Sm/CompoundSm.h"
-    "Source/CADacomb/CAD/Sm/CompoundSm.cpp"
-    "Source/CADacomb/CAD/Sm/CompSolidSm.h"
-    "Source/CADacomb/CAD/Sm/CompSolidSm.cpp"
-    "Source/CADacomb/CAD/Sm/EdgeSm.h"
-    "Source/CADacomb/CAD/Sm/EdgeSm.cpp"
-    "Source/CADacomb/CAD/Sm/FaceSm.h"
-    "Source/CADacomb/CAD/Sm/FaceSm.cpp"
-    "Source/CADacomb/CAD/Sm/KernelSm.h"
-    "Source/CADacomb/CAD/Sm/KernelSm.cpp"
-    "Source/CADacomb/CAD/Sm/ShapeBuilderSm.h"
-    "Source/CADacomb/CAD/Sm/ShapeBuilderSm.cpp"
-    "Source/CADacomb/CAD/Sm/ShapeOperationsSm.h"
-    "Source/CADacomb/CAD/Sm/ShapeOperationsSm.cpp"
-    "Source/CADacomb/CAD/Sm/ShellSm.h"
-    "Source/CADacomb/CAD/Sm/ShellSm.cpp"
-    "Source/CADacomb/CAD/Sm/SolidSm.h"
-    "Source/CADacomb/CAD/Sm/SolidSm.cpp"
-    "Source/CADacomb/CAD/Sm/StepIOSm.h"
-    "Source/CADacomb/CAD/Sm/StepIOSm.cpp"
-    "Source/CADacomb/CAD/Sm/StepLoopEntrySm.h"
-    "Source/CADacomb/CAD/Sm/StepLoopEntrySm.cpp"
-    "Source/CADacomb/CAD/Sm/StepReaderSm.h"
-    "Source/CADacomb/CAD/Sm/StepReaderSm.cpp"
-    "Source/CADacomb/CAD/Sm/StepWriterSm.h"
-    "Source/CADacomb/CAD/Sm/StepWriterSm.cpp"
-    "Source/CADacomb/CAD/Sm/TessellatorSm.h"
-    "Source/CADacomb/CAD/Sm/TessellatorSm.cpp"
-    "Source/CADacomb/CAD/Sm/VertexSm.h"
-    "Source/CADacomb/CAD/Sm/VertexSm.cpp"
-    "Source/CADacomb/CAD/Sm/WireSm.h"
-    "Source/CADacomb/CAD/Sm/WireSm.cpp"
+set(CAD_Interface_Topology_Files
+    "Source/CADacomb/CAD/Interface/Topology/Compound.h"
+    "Source/CADacomb/CAD/Interface/Topology/Compound.cpp"
+    "Source/CADacomb/CAD/Interface/Topology/CompSolid.h"
+    "Source/CADacomb/CAD/Interface/Topology/CompSolid.cpp"
+    "Source/CADacomb/CAD/Interface/Topology/Edge.h"
+    "Source/CADacomb/CAD/Interface/Topology/Edge.cpp"
+    "Source/CADacomb/CAD/Interface/Topology/Face.h"
+    "Source/CADacomb/CAD/Interface/Topology/Face.cpp"
+    "Source/CADacomb/CAD/Interface/Topology/Shape.h"
+    "Source/CADacomb/CAD/Interface/Topology/Shape.cpp"
+    "Source/CADacomb/CAD/Interface/Topology/Shell.h"
+    "Source/CADacomb/CAD/Interface/Topology/Shell.cpp"
+    "Source/CADacomb/CAD/Interface/Topology/Solid.h"
+    "Source/CADacomb/CAD/Interface/Topology/Solid.cpp"
+    "Source/CADacomb/CAD/Interface/Topology/Vertex.h"
+    "Source/CADacomb/CAD/Interface/Topology/Vertex.cpp"
+    "Source/CADacomb/CAD/Interface/Topology/Wire.h"
+    "Source/CADacomb/CAD/Interface/Topology/Wire.cpp"
 )
-source_group("Source/CAD/Sm" FILES ${CAD_Sm_Files})
+source_group("Source/CAD/Interface/Topology" FILES ${CAD_Interface_Topology_Files})
+
+set(CAD_Interface_Types_Files
+    "Source/CADacomb/CAD/Interface/Types/CurveType.h"
+    "Source/CADacomb/CAD/Interface/Types/Orientation.h"
+    "Source/CADacomb/CAD/Interface/Types/ShapeType.h"
+    "Source/CADacomb/CAD/Interface/Types/SurfaceType.h"
+)
+source_group("Source/CAD/Interface/Types" FILES ${CAD_Interface_Types_Files})
+
+set(CAD_Sm_Kernel_Files
+    "Source/CADacomb/CAD/Sm/Kernel/KernelSm.h"
+    "Source/CADacomb/CAD/Sm/Kernel/KernelSm.cpp"
+    "Source/CADacomb/CAD/Sm/Kernel/ShapeBuilderSm.h"
+    "Source/CADacomb/CAD/Sm/Kernel/ShapeBuilderSm.cpp"
+    "Source/CADacomb/CAD/Sm/Kernel/ShapeOperationsSm.h"
+    "Source/CADacomb/CAD/Sm/Kernel/ShapeOperationsSm.cpp"
+    "Source/CADacomb/CAD/Sm/Kernel/StepIOSm.h"
+    "Source/CADacomb/CAD/Sm/Kernel/StepIOSm.cpp"
+    "Source/CADacomb/CAD/Sm/Kernel/TessellatorSm.h"
+    "Source/CADacomb/CAD/Sm/Kernel/TessellatorSm.cpp"
+)
+source_group("Source/CAD/Sm/Kernel" FILES ${CAD_Sm_Kernel_Files})
+
+set(CAD_Sm_Topology_Files
+    "Source/CADacomb/CAD/Sm/Topology/BrepTransformSm.h"
+    "Source/CADacomb/CAD/Sm/Topology/BrepTransformSm.cpp"
+    "Source/CADacomb/CAD/Sm/Topology/CompoundSm.h"
+    "Source/CADacomb/CAD/Sm/Topology/CompoundSm.cpp"
+    "Source/CADacomb/CAD/Sm/Topology/CompSolidSm.h"
+    "Source/CADacomb/CAD/Sm/Topology/CompSolidSm.cpp"
+    "Source/CADacomb/CAD/Sm/Topology/EdgeSm.h"
+    "Source/CADacomb/CAD/Sm/Topology/EdgeSm.cpp"
+    "Source/CADacomb/CAD/Sm/Topology/FaceSm.h"
+    "Source/CADacomb/CAD/Sm/Topology/FaceSm.cpp"
+    "Source/CADacomb/CAD/Sm/Topology/ShellSm.h"
+    "Source/CADacomb/CAD/Sm/Topology/ShellSm.cpp"
+    "Source/CADacomb/CAD/Sm/Topology/SolidSm.h"
+    "Source/CADacomb/CAD/Sm/Topology/SolidSm.cpp"
+    "Source/CADacomb/CAD/Sm/Topology/VertexSm.h"
+    "Source/CADacomb/CAD/Sm/Topology/VertexSm.cpp"
+    "Source/CADacomb/CAD/Sm/Topology/WireSm.h"
+    "Source/CADacomb/CAD/Sm/Topology/WireSm.cpp"
+)
+source_group("Source/CAD/Sm/Topology" FILES ${CAD_Sm_Topology_Files})
+
+set(CAD_Sm_Step_Files
+    "Source/CADacomb/CAD/Sm/Step/StepLoopEntrySm.h"
+    "Source/CADacomb/CAD/Sm/Step/StepLoopEntrySm.cpp"
+    "Source/CADacomb/CAD/Sm/Step/StepReaderSm.h"
+    "Source/CADacomb/CAD/Sm/Step/StepReaderSm.cpp"
+    "Source/CADacomb/CAD/Sm/Step/StepWriterSm.h"
+    "Source/CADacomb/CAD/Sm/Step/StepWriterSm.cpp"
+)
+source_group("Source/CAD/Sm/Step" FILES ${CAD_Sm_Step_Files})
+
+set(CAD_Conversion_Boundary_Files
+    "Source/CADacomb/CAD/Conversion/Boundary/BoundaryChainRefiner.h"
+    "Source/CADacomb/CAD/Conversion/Boundary/BoundaryChainRefiner.cpp"
+    "Source/CADacomb/CAD/Conversion/Boundary/ClusterBoundaryChain.h"
+    "Source/CADacomb/CAD/Conversion/Boundary/ClusterBoundaryChain.cpp"
+    "Source/CADacomb/CAD/Conversion/Boundary/ClusterBoundaryGraph.h"
+    "Source/CADacomb/CAD/Conversion/Boundary/ClusterBoundaryGraph.cpp"
+    "Source/CADacomb/CAD/Conversion/Boundary/ClusterLoopReference.h"
+    "Source/CADacomb/CAD/Conversion/Boundary/ClusterLoopReference.cpp"
+)
+source_group("Source/CAD/Conversion/Boundary" FILES ${CAD_Conversion_Boundary_Files})
+
+set(CAD_Conversion_SurfaceFit_Files
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/ConeSurfaceFit.h"
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/ConeSurfaceFit.cpp"
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/CylinderSurfaceFit.h"
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/CylinderSurfaceFit.cpp"
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/NurbsSurfaceFit.h"
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/NurbsSurfaceFit.cpp"
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/PlanarSurfaceFit.h"
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/PlanarSurfaceFit.cpp"
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/SphereSurfaceFit.h"
+    "Source/CADacomb/CAD/Conversion/SurfaceFit/SphereSurfaceFit.cpp"
+)
+source_group("Source/CAD/Conversion/SurfaceFit" FILES ${CAD_Conversion_SurfaceFit_Files})
 
 set(CAD_Conversion_Files
-    "Source/CADacomb/CAD/Conversion/BoundaryChainRefiner.h"
-    "Source/CADacomb/CAD/Conversion/BoundaryChainRefiner.cpp"
-    "Source/CADacomb/CAD/Conversion/ClusterBoundaryChain.h"
-    "Source/CADacomb/CAD/Conversion/ClusterBoundaryChain.cpp"
-    "Source/CADacomb/CAD/Conversion/ClusterBoundaryGraph.h"
-    "Source/CADacomb/CAD/Conversion/ClusterBoundaryGraph.cpp"
-    "Source/CADacomb/CAD/Conversion/ClusterLoopReference.h"
-    "Source/CADacomb/CAD/Conversion/ClusterLoopReference.cpp"
     "Source/CADacomb/CAD/Conversion/ClusterToCadConverter.h"
     "Source/CADacomb/CAD/Conversion/ClusterToCadConverter.cpp"
-    "Source/CADacomb/CAD/Conversion/ConeSurfaceFit.h"
-    "Source/CADacomb/CAD/Conversion/ConeSurfaceFit.cpp"
-    "Source/CADacomb/CAD/Conversion/CylinderSurfaceFit.h"
-    "Source/CADacomb/CAD/Conversion/CylinderSurfaceFit.cpp"
     "Source/CADacomb/CAD/Conversion/NaiveMeshToCadConverter.h"
     "Source/CADacomb/CAD/Conversion/NaiveMeshToCadConverter.cpp"
-    "Source/CADacomb/CAD/Conversion/NurbsSurfaceFit.h"
-    "Source/CADacomb/CAD/Conversion/NurbsSurfaceFit.cpp"
-    "Source/CADacomb/CAD/Conversion/PlanarSurfaceFit.h"
-    "Source/CADacomb/CAD/Conversion/PlanarSurfaceFit.cpp"
-    "Source/CADacomb/CAD/Conversion/SphereSurfaceFit.h"
-    "Source/CADacomb/CAD/Conversion/SphereSurfaceFit.cpp"
 )
 source_group("Source/CAD/Conversion" FILES ${CAD_Conversion_Files})
 
@@ -617,8 +641,14 @@ set(ALL_FILES
     ${SceneGraph_Port_Files}
     ${Formula_Files}
     ${SDF_Files}
-    ${CAD_Interface_Files}
-    ${CAD_Sm_Files}
+    ${CAD_Interface_Kernel_Files}
+    ${CAD_Interface_Topology_Files}
+    ${CAD_Interface_Types_Files}
+    ${CAD_Sm_Kernel_Files}
+    ${CAD_Sm_Topology_Files}
+    ${CAD_Sm_Step_Files}
+    ${CAD_Conversion_Boundary_Files}
+    ${CAD_Conversion_SurfaceFit_Files}
     ${CAD_Conversion_Files}
     ${CAD_Step_Files}
     ${Triangle_Files}

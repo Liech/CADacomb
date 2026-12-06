@@ -37,8 +37,6 @@ namespace CADacomb::CAD
                                              bool                                    tryMakeSolid) const;
 
       private:
-        static std::vector<std::vector<size_t>> splitWideAngleClusters(const Triangulation&                    mesh,
-                                                                       const std::vector<std::vector<size_t>>& clusters,
-                                                                       double                                  planarityTolerance);
+        static std::vector<std::vector<size_t>> splitWideAngleClusters(const Triangulation& mesh, const std::vector<std::vector<size_t>>& clusters, double planarityTolerance);
     };
 }
