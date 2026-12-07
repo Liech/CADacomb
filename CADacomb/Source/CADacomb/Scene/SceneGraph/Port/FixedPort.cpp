@@ -1,6 +1,6 @@
 ﻿#include "FixedPort.h"
 
-#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 
 #include <limits>
 #include <stdexcept>
@@ -56,15 +56,33 @@ namespace CADacomb::SceneGraph
 
     nlohmann::json FixedPort::toJson() const
     {
+        nlohmann::json transformJson = nlohmann::json::array();
+        for (int col = 0; col < 4; col++)
+        {
+            for (int row = 0; row < 4; row++)
+            {
+                transformJson.push_back(transformation[col][row]);
+            }
+        }
+
         nlohmann::json json    = Port::toJson();
-        json["Transformation"] = MatrixPort::toParameters(transformation);
+        json["Transformation"] = transformJson;
         return json;
     }
 
     void FixedPort::fromJson(const nlohmann::json& json)
     {
         Port::fromJson(json);
-        transformation = MatrixPort::fromParameters(json.at("Transformation").get<std::vector<double>>());
+        const nlohmann::json& transformJson = json.at("Transformation");
+        glm::dmat4            matrix(1.0);
+        for (int col = 0; col < 4; col++)
+        {
+            for (int row = 0; row < 4; row++)
+            {
+                matrix[col][row] = transformJson.at(static_cast<size_t>(col * 4 + row)).get<double>();
+            }
+        }
+        transformation = matrix;
     }
 
     const glm::dmat4& FixedPort::getTransformation() const
@@ -79,7 +97,7 @@ namespace CADacomb::SceneGraph
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -110,15 +128,15 @@ TEST_CASE("FixedPort/RejectsNonEmptyParameters")
     CHECK_THROWS_AS(port.evaluate({ 0.5 }), std::invalid_argument);
 }
 
-TEST_CASE("FixedPort/CompatibilityWithOriginPortAndMatrixPort")
+TEST_CASE("FixedPort/CompatibilityWithOriginPortAndBasePort")
 {
     CADacomb::SceneGraph::FixedPort  fixedPort;
     CADacomb::SceneGraph::OriginPort originPort;
-    CADacomb::SceneGraph::MatrixPort matrixPort;
+    CADacomb::SceneGraph::BasePort   basePort;
 
     CHECK(fixedPort.isCompatibleWith(originPort));
     CHECK(originPort.isCompatibleWith(fixedPort));
-    CHECK_FALSE(fixedPort.isCompatibleWith(matrixPort));
+    CHECK_FALSE(fixedPort.isCompatibleWith(basePort));
     CHECK_FALSE(fixedPort.isCompatibleWith(fixedPort));
 }
 

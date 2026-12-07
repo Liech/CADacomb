@@ -1,7 +1,7 @@
 ﻿#include "PortFactory.h"
 
+#include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
-#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
 
 #include <stdexcept>
@@ -11,7 +11,7 @@ namespace CADacomb::SceneGraph
     PortFactory::PortFactory()
     {
         registerPort("OriginPort", []() { return std::make_unique<OriginPort>(); });
-        registerPort("MatrixPort", []() { return std::make_unique<MatrixPort>(); });
+        registerPort("BasePort", []() { return std::make_unique<BasePort>(); });
         registerPort("FixedPort", []() { return std::make_unique<FixedPort>(); });
     }
 
@@ -109,7 +109,7 @@ TEST_CASE("PortFactory/BuiltInPortsAndJsonRoundTrip")
 {
     CADacomb::SceneGraph::PortFactory factory;
     CHECK(factory.isRegistered("OriginPort"));
-    CHECK(factory.isRegistered("MatrixPort"));
+    CHECK(factory.isRegistered("BasePort"));
     CHECK(factory.isRegistered("FixedPort"));
     CHECK_FALSE(factory.isRegistered("MissingPort"));
 

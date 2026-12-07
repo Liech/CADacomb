@@ -126,7 +126,7 @@ namespace CADacomb::SceneGraph
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -552,7 +552,7 @@ TEST_CASE("SceneGraph/CameraTargetLinkWhileAttachedAndCyclicLinks")
     CADacomb::SceneGraph::PortConnection attachAsset;
     attachAsset.setParentNodeId(root->getId());
     attachAsset.setParentPortId(rootMatrixPortId);
-    attachAsset.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(assetTransform));
+    attachAsset.setLocalOffset(assetTransform);
     attachAsset.setChildNodeId(assetId);
     attachAsset.setChildPortId(assetOriginId);
     REQUIRE(graph.connect(attachAsset));

@@ -423,8 +423,8 @@ namespace CADacomb::Scene
 }
 
 #ifdef ISTESTPROJECT
+#include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
-#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
 #include "CADacomb/Scene/Storage/MemoryResourceStore.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -567,7 +567,7 @@ TEST_CASE("AssetRegistry/ExplicitConnectAndUpdateConnectionParameters")
     CADacomb::SceneGraph::PortConnection conn;
     conn.setParentNodeId(root->getId());
     conn.setParentPortId(rootMatrixPortId);
-    conn.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(initialTransform));
+    conn.setLocalOffset(initialTransform);
     conn.setChildNodeId(assetId);
     conn.setChildPortId(originPortId);
 
@@ -578,8 +578,8 @@ TEST_CASE("AssetRegistry/ExplicitConnectAndUpdateConnectionParameters")
 
     glm::dmat4 updatedTransform = glm::translate(glm::dmat4(1.0), glm::dvec3(8.0, 9.0, 10.0));
     CHECK_FALSE(registry.updateConnectionParameters(conn.getId(), { 1.0 }, {}));
-    CHECK_FALSE(registry.updateConnectionParameters(conn.getId(), CADacomb::SceneGraph::MatrixPort::toParameters(updatedTransform), { 1.0 }));
-    CHECK(registry.updateConnectionParameters(conn.getId(), CADacomb::SceneGraph::MatrixPort::toParameters(updatedTransform), {}));
+    CHECK_FALSE(registry.updateConnectionParameters(conn.getId(), {}, { 1.0 }));
+    CHECK(registry.updateConnectionLocalOffset(conn.getId(), updatedTransform));
     CHECK(storedAsset->getWorldTransform() == updatedTransform);
 }
 
@@ -616,7 +616,7 @@ TEST_CASE("AssetRegistry/DynamicPortsAndLifecycleNotifications")
     CADacomb::SceneGraph::PortConnection rootToParent;
     rootToParent.setParentNodeId(root->getId());
     rootToParent.setParentPortId(rootMatrixPortId);
-    rootToParent.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(parentTransform));
+    rootToParent.setLocalOffset(parentTransform);
     rootToParent.setChildNodeId(parentId);
     rootToParent.setChildPortId(parentOriginId);
     REQUIRE(registry.connect(rootToParent));
@@ -677,7 +677,7 @@ TEST_CASE("AssetRegistry/JsonRoundTrip")
     CADacomb::SceneGraph::PortConnection rootToParent;
     rootToParent.setParentNodeId(rootId);
     rootToParent.setParentPortId(rootMatrixPortId);
-    rootToParent.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(parentTransform));
+    rootToParent.setLocalOffset(parentTransform);
     rootToParent.setChildNodeId(parentId);
     rootToParent.setChildPortId(parentOriginId);
     REQUIRE(registry.connect(rootToParent));
@@ -741,7 +741,7 @@ TEST_CASE("AssetRegistry/UndoSnapshotGraphOnly")
     CADacomb::SceneGraph::PortConnection conn;
     conn.setParentNodeId(rootId);
     conn.setParentPortId(rootMatrixPortId);
-    conn.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(startTf));
+    conn.setLocalOffset(startTf);
     conn.setChildNodeId(assetId);
     conn.setChildPortId(originPortId);
     REQUIRE(registry.connect(conn));
@@ -751,7 +751,7 @@ TEST_CASE("AssetRegistry/UndoSnapshotGraphOnly")
     CHECK(snapshot.getAssetCount() == 0);
 
     glm::dmat4 movedTf = glm::translate(glm::dmat4(1.0), glm::dvec3(10.0, 20.0, 30.0));
-    REQUIRE(registry.updateConnectionParameters(conn.getId(), CADacomb::SceneGraph::MatrixPort::toParameters(movedTf), {}));
+    REQUIRE(registry.updateConnectionLocalOffset(conn.getId(), movedTf));
     CHECK(asset->getWorldTransform() == movedTf);
 
     CADacomb::Scene::AssetFactory     assetFactory;
@@ -794,7 +794,7 @@ TEST_CASE("AssetRegistry/UndoSnapshotSingleAssetAndTopology")
     CADacomb::SceneGraph::PortConnection rootToParent;
     rootToParent.setParentNodeId(rootId);
     rootToParent.setParentPortId(rootMatrixPortId);
-    rootToParent.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(parentTransform));
+    rootToParent.setLocalOffset(parentTransform);
     rootToParent.setChildNodeId(parentId);
     rootToParent.setChildPortId(parentOriginId);
     REQUIRE(registry.connect(rootToParent));

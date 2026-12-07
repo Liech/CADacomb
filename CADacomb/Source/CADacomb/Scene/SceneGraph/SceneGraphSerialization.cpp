@@ -83,8 +83,8 @@ namespace CADacomb::SceneGraph
 }
 
 #ifdef ISTESTPROJECT
+#include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
-#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -120,7 +120,7 @@ TEST_CASE("SceneGraph/JsonRoundTrip")
     CADacomb::SceneGraph::PortConnection rootToParent;
     rootToParent.setParentNodeId(rootId);
     rootToParent.setParentPortId(rootMatrixPortId);
-    rootToParent.setParentParameters(CADacomb::SceneGraph::MatrixPort::toParameters(parentTransform));
+    rootToParent.setLocalOffset(parentTransform);
     rootToParent.setChildNodeId(parentId);
     rootToParent.setChildPortId(parentOriginId);
     REQUIRE(graph.connect(rootToParent));

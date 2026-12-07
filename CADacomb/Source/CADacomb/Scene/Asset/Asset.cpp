@@ -1,6 +1,6 @@
 ﻿#include "Asset.h"
 
-#include "CADacomb/Scene/SceneGraph/Port/MatrixPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
 
 #include <stdexcept>
@@ -22,7 +22,7 @@ namespace CADacomb::Scene
         originPort->setName("Origin");
         ports.push_back(std::move(originPort));
 
-        std::unique_ptr<SceneGraph::MatrixPort> childrenPort = std::make_unique<SceneGraph::MatrixPort>();
+        std::unique_ptr<SceneGraph::BasePort> childrenPort = std::make_unique<SceneGraph::BasePort>();
         childrenPort->setName("Children");
         ports.push_back(std::move(childrenPort));
 
