@@ -22,6 +22,7 @@ namespace CADacomb::CAD
 
         double     getLength() const;
         glm::dmat4 getTransform(double progress, double twistRadians = 0.0) const;
+        double     findClosestProgress(const glm::dvec3& point) const;
 
         nlohmann::json toJson() const;
         void           fromJson(const nlohmann::json& json);

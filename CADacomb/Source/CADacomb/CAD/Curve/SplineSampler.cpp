@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 
@@ -78,6 +79,41 @@ namespace CADacomb::CAD
         }
 
         return buildMatrix(position, tangent, normal, twistRadians);
+    }
+
+    double SplineSampler::findClosestProgress(const glm::dvec3& point) const
+    {
+        if (positions.size() < 2 || totalLength <= 1e-12)
+        {
+            return 0.0;
+        }
+
+        double bestDistanceSq = std::numeric_limits<double>::max();
+        double bestArcLength  = 0.0;
+
+        for (size_t i = 0; i + 1 < positions.size(); i++)
+        {
+            const glm::dvec3& pA        = positions[i];
+            const glm::dvec3& pB        = positions[i + 1];
+            glm::dvec3        segment   = pB - pA;
+            double            segmentL2 = glm::dot(segment, segment);
+            double            alpha     = 0.0;
+            if (segmentL2 > 1e-24)
+            {
+                alpha = std::clamp(glm::dot(point - pA, segment) / segmentL2, 0.0, 1.0);
+            }
+
+            glm::dvec3 projected  = pA + alpha * segment;
+            glm::dvec3 diff       = point - projected;
+            double     distanceSq = glm::dot(diff, diff);
+            if (distanceSq < bestDistanceSq)
+            {
+                bestDistanceSq = distanceSq;
+                bestArcLength  = glm::mix(arcLengths[i], arcLengths[i + 1], alpha);
+            }
+        }
+
+        return std::clamp(bestArcLength / totalLength, 0.0, 1.0);
     }
 
     nlohmann::json SplineSampler::toJson() const
@@ -382,5 +418,6 @@ TEST_CASE("SplineSampler/WirePolylineLengthAndCorner")
     glm::dmat4 corner = sampler.getTransform(0.5);
     CHECK(corner[3].x == Catch::Approx(4.0).margin(1e-6));
     CHECK(corner[3].y == Catch::Approx(0.0).margin(1e-6));
+    CHECK(sampler.findClosestProgress(glm::dvec3(4.0, 2.0, 3.0)) == Catch::Approx(0.75).margin(1e-3));
 }
 #endif
