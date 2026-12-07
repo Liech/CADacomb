@@ -58,13 +58,23 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     storage.dimension = raycastParams.svoDimension;
     storage.nodes     = svoNodes;
 
-    float cotFovHalf     = max(abs(scene.projectionMatrix[1][1]), 1e-4);
-    float projFactor     = 0.5 * cotFovHalf * max(scene.resolution.y, 1.0);
-    float beamRadiusPx   = float(raycastParams.beamTileSize) * 1.5;
+    float cotFovHalf   = max(abs(scene.projectionMatrix[1][1]), 1e-4);
+    float projFactor   = 0.5 * cotFovHalf * max(scene.resolution.y, 1.0);
+    float beamRadiusPx = float(raycastParams.beamTileSize) * 1.5;
+    bool  isOrtho      = (abs(scene.projectionMatrix[3][3] - 1.0) < 1e-4) && (abs(scene.projectionMatrix[2][3]) < 1e-4);
 
     PixelFootprintLODPolicy lodPolicy;
-    lodPolicy.pixelConeSlope = max(beamRadiusPx, raycastParams.pixelLodScale) / max(projFactor, 1.0);
-    lodPolicy.maxDepth       = raycastParams.maxDepth;
+    if (isOrtho)
+    {
+        lodPolicy.pixelConeSlope = 0.0;
+        lodPolicy.minVoxelSize   = (max(beamRadiusPx, raycastParams.pixelLodScale) / max(projFactor, 1e-6)) * raySetup.worldToVoxelScale;
+    }
+    else
+    {
+        lodPolicy.pixelConeSlope = max(beamRadiusPx, raycastParams.pixelLodScale) / max(projFactor, 1.0);
+        lodPolicy.minVoxelSize   = 0.0;
+    }
+    lodPolicy.maxDepth = raycastParams.maxDepth;
 
     RayHit hit = traverseSVO(raySetup.voxelRay, storage, lodPolicy, raycastParams.maxSteps);
     if (!hit.hit)

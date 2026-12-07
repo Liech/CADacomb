@@ -24,5 +24,6 @@ namespace CADacomb
         double     projectionFactor = 0.0;
         double     minPixelSize     = 2.0;
         double     maxPixelSize     = 4.0;
+        bool       orthographic     = false;
     };
 }

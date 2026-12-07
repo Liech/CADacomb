@@ -10,9 +10,7 @@ namespace CADacomb
     {
     }
 
-    ScreenSpaceLODStrategy::~ScreenSpaceLODStrategy()
-    {
-    }
+    ScreenSpaceLODStrategy::~ScreenSpaceLODStrategy() {}
 
     void ScreenSpaceLODStrategy::startFrame(const SceneData& sceneData, const AABB3& volumeBounds, size_t vertexCapacity, size_t resolution)
     {
@@ -24,6 +22,7 @@ namespace CADacomb
         double screenHeight = static_cast<double>(sceneData.resolution.y);
         double cotFovHalf   = std::abs(static_cast<double>(sceneData.projectionMatrix[1][1]));
         projectionFactor    = 0.5 * cotFovHalf * screenHeight;
+        orthographic = (std::abs(sceneData.projectionMatrix[3][3] - 1.0) < 1e-4) && (std::abs(sceneData.projectionMatrix[2][3]) < 1e-4) && (std::abs(sceneData.projectionMatrix[2][2] - 1.0) > 1e-4);
     }
 
     LODDecision ScreenSpaceLODStrategy::evaluate(const AABB3& bound, double currentVoxelLength, int currentLOD, size_t currentVertexCount)
@@ -31,8 +30,7 @@ namespace CADacomb
         (void)currentLOD;
         (void)currentVertexCount;
 
-        double distance        = std::max(1e-4, bound.distanceTo(cameraPos));
-        double projectedPixels = (currentVoxelLength * projectionFactor) / distance;
+        double projectedPixels = orthographic ? (currentVoxelLength * projectionFactor) : ((currentVoxelLength * projectionFactor) / std::max(1e-4, bound.distanceTo(cameraPos)));
 
         if (projectedPixels > maxPixelSize)
         {
@@ -47,9 +45,7 @@ namespace CADacomb
         return LODDecision::Keep;
     }
 
-    void ScreenSpaceLODStrategy::endFrame()
-    {
-    }
+    void ScreenSpaceLODStrategy::endFrame() {}
 
     double ScreenSpaceLODStrategy::getMinPixelSize() const
     {

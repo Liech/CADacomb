@@ -11,9 +11,10 @@ public struct PixelFootprintLODPolicy : ILODPolicy
         {
             return true;
         }
-        return nodeSizeVoxels <= (tVoxel * pixelConeSlope);
+        return nodeSizeVoxels <= max(tVoxel * pixelConeSlope, minVoxelSize);
     }
 
     public float pixelConeSlope;
+    public float minVoxelSize;
     public uint  maxDepth;
 };

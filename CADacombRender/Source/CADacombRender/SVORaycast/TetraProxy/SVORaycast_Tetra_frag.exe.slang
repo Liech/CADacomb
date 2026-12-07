@@ -23,10 +23,12 @@ RaycastFragmentOutput main(TetraProxyVertexOutput input)
 {
     float2 ndc = (input.position.xy / max(scene.resolution, float2(1.0))) * 2.0 - 1.0;
 
+    float4 nearView = mul(scene.invProjectionMatrix, float4(ndc, 0.0, 1.0));
+    nearView /= nearView.w;
     float4 farView = mul(scene.invProjectionMatrix, float4(ndc, 1.0, 1.0));
     farView /= farView.w;
 
-    float3 worldOrigin = mul(scene.invViewMatrix, float4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float3 worldOrigin = mul(scene.invViewMatrix, float4(nearView.xyz, 1.0)).xyz;
     float3 worldFar    = mul(scene.invViewMatrix, float4(farView.xyz, 1.0)).xyz;
     float3 worldDir    = normalize(worldFar - worldOrigin);
 
@@ -36,10 +38,22 @@ RaycastFragmentOutput main(TetraProxyVertexOutput input)
 
     float cotFovHalf = max(abs(scene.projectionMatrix[1][1]), 1e-4);
     float projFactor = 0.5 * cotFovHalf * max(scene.resolution.y, 1.0);
+    bool  isOrtho    = (abs(scene.projectionMatrix[3][3] - 1.0) < 1e-4) && (abs(scene.projectionMatrix[2][3]) < 1e-4);
 
     PixelFootprintLODPolicy lodPolicy;
-    lodPolicy.pixelConeSlope = raycastParams.pixelLodScale / max(projFactor, 1.0);
-    lodPolicy.maxDepth       = raycastParams.maxDepth;
+    if (isOrtho)
+    {
+        float3 invSize           = float3(raycastParams.svoDimension) / max(raycastParams.aabbSize.xyz, float3(1e-6));
+        float  worldToVoxel      = length(mul((float3x3)raycastParams.invModelMatrix, worldDir) * invSize);
+        lodPolicy.pixelConeSlope = 0.0;
+        lodPolicy.minVoxelSize   = (raycastParams.pixelLodScale / max(projFactor, 1e-6)) * worldToVoxel;
+    }
+    else
+    {
+        lodPolicy.pixelConeSlope = raycastParams.pixelLodScale / max(projFactor, 1.0);
+        lodPolicy.minVoxelSize   = 0.0;
+    }
+    lodPolicy.maxDepth = raycastParams.maxDepth;
 
     TetrahedronProxy proxy;
     proxy.modelMatrix    = raycastParams.modelMatrix;

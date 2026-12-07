@@ -50,5 +50,6 @@ namespace CADacomb
         int        maxDepth              = -1;
         int        totalTreeDepth        = 0;
         bool       frustumCullingEnabled = true;
+        bool       orthographic          = false;
     };
 }

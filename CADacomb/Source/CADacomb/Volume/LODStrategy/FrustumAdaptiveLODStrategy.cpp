@@ -12,9 +12,7 @@ namespace CADacomb
     {
     }
 
-    FrustumAdaptiveLODStrategy::~FrustumAdaptiveLODStrategy()
-    {
-    }
+    FrustumAdaptiveLODStrategy::~FrustumAdaptiveLODStrategy() {}
 
     void FrustumAdaptiveLODStrategy::startFrame(const SceneData& sceneData, const AABB3& volumeBounds, size_t newVertexCapacity, size_t resolution)
     {
@@ -33,6 +31,7 @@ namespace CADacomb
         double screenHeight = static_cast<double>(sceneData.resolution.y);
         double cotFovHalf   = std::abs(static_cast<double>(sceneData.projectionMatrix[1][1]));
         projectionFactor    = 0.5 * cotFovHalf * screenHeight;
+        orthographic = (std::abs(sceneData.projectionMatrix[3][3] - 1.0) < 1e-4) && (std::abs(sceneData.projectionMatrix[2][3]) < 1e-4) && (std::abs(sceneData.projectionMatrix[2][2] - 1.0) > 1e-4);
 
         glm::dmat4 viewProj = glm::dmat4(sceneData.projectionMatrix) * glm::dmat4(sceneData.viewMatrix);
         extractFrustumPlanes(viewProj);
@@ -53,8 +52,7 @@ namespace CADacomb
             return LODDecision::Coarsen;
         }
 
-        double distance        = std::max(1e-4, bound.distanceTo(cameraPos));
-        double projectedPixels = (currentVoxelLength * projectionFactor) / distance;
+        double projectedPixels = orthographic ? (currentVoxelLength * projectionFactor) : ((currentVoxelLength * projectionFactor) / std::max(1e-4, bound.distanceTo(cameraPos)));
 
         double effectiveMax = maxPixelSize * budgetScale;
         double effectiveMin = minPixelSize * budgetScale;

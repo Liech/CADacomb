@@ -24,10 +24,23 @@ RaycastFragmentOutput main(ProxyVertexOutput input)
 
     float cotFovHalf = max(abs(scene.projectionMatrix[1][1]), 1e-4);
     float projFactor = 0.5 * cotFovHalf * max(scene.resolution.y, 1.0);
+    bool  isOrtho    = (abs(scene.projectionMatrix[3][3] - 1.0) < 1e-4) && (abs(scene.projectionMatrix[2][3]) < 1e-4);
 
     PixelFootprintLODPolicy lodPolicy;
-    lodPolicy.pixelConeSlope = raycastParams.pixelLodScale / max(projFactor, 1.0);
-    lodPolicy.maxDepth       = raycastParams.maxDepth;
+    if (isOrtho)
+    {
+        float3 invSize          = float3(raycastParams.svoDimension) / max(raycastParams.aabbSize.xyz, float3(1e-6));
+        float3 viewForward      = -normalize(scene.invViewMatrix[2].xyz);
+        float  worldToVoxel     = length(mul((float3x3)raycastParams.invModelMatrix, viewForward) * invSize);
+        lodPolicy.pixelConeSlope = 0.0;
+        lodPolicy.minVoxelSize   = (raycastParams.pixelLodScale / max(projFactor, 1e-6)) * worldToVoxel;
+    }
+    else
+    {
+        lodPolicy.pixelConeSlope = raycastParams.pixelLodScale / max(projFactor, 1.0);
+        lodPolicy.minVoxelSize   = 0.0;
+    }
+    lodPolicy.maxDepth = raycastParams.maxDepth;
 
     CoarseBeamAccelerator beamAccelerator;
     beamAccelerator.beamWidth    = raycastParams.beamWidth;
