@@ -226,6 +226,23 @@ namespace CADacomb::Scene
         return true;
     }
 
+    bool AssetRegistry::updateConnectionLocalOffset(const GUID& connectionId, const glm::dmat4& localOffset)
+    {
+        std::shared_ptr<SceneGraph::PortConnection> connection = sceneGraph->getConnection(connectionId).lock();
+        if (connection == nullptr)
+        {
+            return false;
+        }
+
+        connection->setLocalOffset(localOffset);
+        return true;
+    }
+
+    std::weak_ptr<SceneGraph::SceneNode> AssetRegistry::getSceneNode(const GUID& assetId)
+    {
+        return sceneGraph->getNode(assetId);
+    }
+
     nlohmann::json AssetRegistry::toJson(ResourceStore& resourceStore) const
     {
         nlohmann::json json;

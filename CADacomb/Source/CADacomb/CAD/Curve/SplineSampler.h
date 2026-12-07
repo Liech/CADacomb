@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <glm/glm.hpp>
+#include <nlohmann/json.hpp>
 #include <vector>
 
 namespace CADacomb::CAD
@@ -21,6 +22,9 @@ namespace CADacomb::CAD
 
         double     getLength() const;
         glm::dmat4 getTransform(double progress, double twistRadians = 0.0) const;
+
+        nlohmann::json toJson() const;
+        void           fromJson(const nlohmann::json& json);
 
       private:
         void       clear();

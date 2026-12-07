@@ -31,13 +31,15 @@ namespace CADacomb::Scene
         std::weak_ptr<const Asset>                 getAsset(const GUID& assetId) const;
         const std::vector<std::shared_ptr<Asset>>& getAssets() const;
 
-        bool addPort(const GUID& assetId, std::unique_ptr<SceneGraph::Port> port);
-        bool removePort(const GUID& assetId, const GUID& portId);
+        bool                                 addPort(const GUID& assetId, std::unique_ptr<SceneGraph::Port> port);
+        bool                                 removePort(const GUID& assetId, const GUID& portId);
+        std::weak_ptr<SceneGraph::SceneNode> getSceneNode(const GUID& assetId);
 
         bool canConnect(const SceneGraph::PortConnection& connection) const;
         bool connect(const SceneGraph::PortConnection& connection);
         bool disconnect(const GUID& connectionId);
         bool updateConnectionParameters(const GUID& connectionId, const std::vector<double>& parentParameters, const std::vector<double>& childParameters);
+        bool updateConnectionLocalOffset(const GUID& connectionId, const glm::dmat4& localOffset);
 
         nlohmann::json toJson(ResourceStore& resourceStore) const;
         void           fromJson(const nlohmann::json& json, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory, const ResourceStore& resourceStore);

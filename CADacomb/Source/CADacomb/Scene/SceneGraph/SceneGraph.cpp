@@ -198,7 +198,7 @@ namespace CADacomb::SceneGraph
         glm::dmat4                       parentPortMatrix = parentPort->evaluate(parentAttachment->getParentParameters());
         glm::dmat4                       childPortMatrix  = childPort->evaluate(parentAttachment->getChildParameters());
 
-        return parentWorld * parentPortMatrix * glm::inverse(childPortMatrix);
+        return parentWorld * parentPortMatrix * glm::inverse(childPortMatrix) * parentAttachment->getLocalOffset();
     }
 
     glm::dmat4 SceneGraph::getPortWorldTransform(const GUID& nodeId, const GUID& portId, const std::vector<double>& parameters) const

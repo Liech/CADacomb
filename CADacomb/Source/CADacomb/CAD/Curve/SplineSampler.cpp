@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <stdexcept>
 
 namespace CADacomb::CAD
 {
@@ -77,6 +78,54 @@ namespace CADacomb::CAD
         }
 
         return buildMatrix(position, tangent, normal, twistRadians);
+    }
+
+    nlohmann::json SplineSampler::toJson() const
+    {
+        nlohmann::json posJson  = nlohmann::json::array();
+        nlohmann::json tanJson  = nlohmann::json::array();
+        nlohmann::json normJson = nlohmann::json::array();
+        for (size_t i = 0; i < positions.size(); i++)
+        {
+            posJson.push_back({ positions[i].x, positions[i].y, positions[i].z });
+            tanJson.push_back({ tangents[i].x, tangents[i].y, tangents[i].z });
+            normJson.push_back({ normals[i].x, normals[i].y, normals[i].z });
+        }
+
+        nlohmann::json json;
+        json["Version"]     = 1;
+        json["TotalLength"] = totalLength;
+        json["Positions"]   = posJson;
+        json["Tangents"]    = tanJson;
+        json["Normals"]     = normJson;
+        json["ArcLengths"]  = arcLengths;
+        return json;
+    }
+
+    void SplineSampler::fromJson(const nlohmann::json& json)
+    {
+        int version = json.at("Version").get<int>();
+        if (version != 1)
+        {
+            throw std::runtime_error("Unsupported SplineSampler version");
+        }
+
+        clear();
+        totalLength = json.at("TotalLength").get<double>();
+
+        for (const nlohmann::json& p : json.at("Positions"))
+        {
+            positions.emplace_back(p.at(0).get<double>(), p.at(1).get<double>(), p.at(2).get<double>());
+        }
+        for (const nlohmann::json& t : json.at("Tangents"))
+        {
+            tangents.emplace_back(t.at(0).get<double>(), t.at(1).get<double>(), t.at(2).get<double>());
+        }
+        for (const nlohmann::json& n : json.at("Normals"))
+        {
+            normals.emplace_back(n.at(0).get<double>(), n.at(1).get<double>(), n.at(2).get<double>());
+        }
+        arcLengths = json.at("ArcLengths").get<std::vector<double>>();
     }
 
     void SplineSampler::clear()

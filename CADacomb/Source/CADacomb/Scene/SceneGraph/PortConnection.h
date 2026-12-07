@@ -3,6 +3,7 @@
 #include "CADacomb/Scene/SceneGraph/ConnectionMode.h"
 #include "CADacomb/Util/GUID.h"
 
+#include <glm/glm.hpp>
 #include <nlohmann/json.hpp>
 #include <vector>
 
@@ -35,6 +36,8 @@ namespace CADacomb::SceneGraph
         const GUID&                getChildPortId() const;
         void                       setChildParameters(const std::vector<double>& childParameters);
         const std::vector<double>& getChildParameters() const;
+        void                       setLocalOffset(const glm::dmat4& localOffset);
+        const glm::dmat4&          getLocalOffset() const;
 
       private:
         GUID                id;
@@ -45,5 +48,6 @@ namespace CADacomb::SceneGraph
         GUID                childNodeId;
         GUID                childPortId;
         std::vector<double> childParameters;
+        glm::dmat4          localOffset = glm::dmat4(1.0);
     };
 }

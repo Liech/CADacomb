@@ -14,6 +14,15 @@ namespace CADacomb::SceneGraph
 
     nlohmann::json PortConnection::toJson() const
     {
+        nlohmann::json offsetJson = nlohmann::json::array();
+        for (int col = 0; col < 4; col++)
+        {
+            for (int row = 0; row < 4; row++)
+            {
+                offsetJson.push_back(localOffset[col][row]);
+            }
+        }
+
         nlohmann::json json;
         json["Version"]          = 1;
         json["Id"]               = id.toString();
@@ -24,6 +33,7 @@ namespace CADacomb::SceneGraph
         json["ChildNodeId"]      = childNodeId.toString();
         json["ChildPortId"]      = childPortId.toString();
         json["ChildParameters"]  = childParameters;
+        json["LocalOffset"]      = offsetJson;
         return json;
     }
 
@@ -46,6 +56,16 @@ namespace CADacomb::SceneGraph
         connection.setChildNodeId(GUID(json.at("ChildNodeId").get<std::string>()));
         connection.setChildPortId(GUID(json.at("ChildPortId").get<std::string>()));
         connection.setChildParameters(json.at("ChildParameters").get<std::vector<double>>());
+        const nlohmann::json& offsetJson = json.at("LocalOffset");
+        glm::dmat4            offset(1.0);
+        for (int col = 0; col < 4; col++)
+        {
+            for (int row = 0; row < 4; row++)
+            {
+                offset[col][row] = offsetJson.at(static_cast<size_t>(col * 4 + row)).get<double>();
+            }
+        }
+        connection.setLocalOffset(offset);
         return connection;
     }
 
@@ -127,6 +147,16 @@ namespace CADacomb::SceneGraph
     const std::vector<double>& PortConnection::getChildParameters() const
     {
         return childParameters;
+    }
+
+    void PortConnection::setLocalOffset(const glm::dmat4& localOffset)
+    {
+        this->localOffset = localOffset;
+    }
+
+    const glm::dmat4& PortConnection::getLocalOffset() const
+    {
+        return localOffset;
     }
 }
 
