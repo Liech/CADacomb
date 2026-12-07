@@ -1,0 +1,337 @@
+﻿#include "SplineSampler.h"
+
+#include <algorithm>
+#include <cmath>
+#include <memory>
+
+namespace CADacomb::CAD
+{
+    SplineSampler::SplineSampler()
+      : totalLength(0.0)
+    {
+    }
+
+    SplineSampler::~SplineSampler() {}
+
+    void SplineSampler::build(const Edge& edge, size_t sampleCount)
+    {
+        clear();
+        sampleEdge(edge, sampleCount);
+    }
+
+    void SplineSampler::build(const Wire& wire, size_t samplesPerEdge)
+    {
+        clear();
+        std::vector<std::unique_ptr<Edge>> edges = wire.getEdges();
+        for (const std::unique_ptr<Edge>& edge : edges)
+        {
+            sampleEdge(*edge, samplesPerEdge);
+        }
+    }
+
+    double SplineSampler::getLength() const
+    {
+        return totalLength;
+    }
+
+    glm::dmat4 SplineSampler::getTransform(double progress, double twistRadians) const
+    {
+        if (positions.empty())
+        {
+            return glm::dmat4(1.0);
+        }
+        if (positions.size() == 1 || totalLength <= 1e-12)
+        {
+            return buildMatrix(positions.front(), tangents.front(), normals.front(), twistRadians);
+        }
+
+        double clampedProgress  = std::clamp(progress, 0.0, 1.0);
+        double clampedArcLength = clampedProgress * totalLength;
+        if (clampedArcLength <= 0.0)
+        {
+            return buildMatrix(positions.front(), tangents.front(), normals.front(), twistRadians);
+        }
+        if (clampedArcLength >= totalLength)
+        {
+            return buildMatrix(positions.back(), tangents.back(), normals.back(), twistRadians);
+        }
+
+        size_t segmentIndex  = findSegmentIndex(clampedArcLength);
+        size_t nextIndex     = segmentIndex + 1;
+        double segmentLength = arcLengths[nextIndex] - arcLengths[segmentIndex];
+        double alpha         = (segmentLength > 1e-12) ? (clampedArcLength - arcLengths[segmentIndex]) / segmentLength : 0.0;
+
+        glm::dvec3 position = glm::mix(positions[segmentIndex], positions[nextIndex], alpha);
+        glm::dvec3 tangent  = normalizeOrFallback(glm::mix(tangents[segmentIndex], tangents[nextIndex], alpha), tangents[segmentIndex]);
+
+        glm::dvec3 normal;
+        if (glm::dot(normals[segmentIndex], normals[nextIndex]) > -0.5)
+        {
+            glm::dvec3 blendedNormal = glm::mix(normals[segmentIndex], normals[nextIndex], alpha);
+            blendedNormal            = blendedNormal - glm::dot(blendedNormal, tangent) * tangent;
+            normal                   = normalizeOrFallback(blendedNormal, transportNormalDoubleReflection(segmentIndex, position, tangent));
+        }
+        else
+        {
+            normal = transportNormalDoubleReflection(segmentIndex, position, tangent);
+        }
+
+        return buildMatrix(position, tangent, normal, twistRadians);
+    }
+
+    void SplineSampler::clear()
+    {
+        positions.clear();
+        tangents.clear();
+        normals.clear();
+        arcLengths.clear();
+        totalLength = 0.0;
+    }
+
+    void SplineSampler::sampleEdge(const Edge& edge, size_t sampleCount)
+    {
+        size_t                    steps = std::max<size_t>(sampleCount, 2);
+        std::pair<double, double> range = edge.getParameterRange();
+        double                    t0    = (edge.getOrientation() == Orientation::Reversed) ? range.second : range.first;
+        double                    t1    = (edge.getOrientation() == Orientation::Reversed) ? range.first : range.second;
+        double                    tSpan = t1 - t0;
+
+        for (size_t i = 0; i <= steps; i++)
+        {
+            double     u        = static_cast<double>(i) / static_cast<double>(steps);
+            double     param    = t0 + tSpan * u;
+            glm::dvec3 position = edge.evaluatePoint(param);
+            glm::dvec3 tangent  = edge.evaluateTangent(param);
+            appendSample(position, tangent);
+        }
+    }
+
+    void SplineSampler::appendSample(const glm::dvec3& position, const glm::dvec3& tangent)
+    {
+        if (positions.empty())
+        {
+            glm::dvec3 unitTangent = normalizeOrFallback(tangent, glm::dvec3(0.0, 0.0, 1.0));
+            glm::dvec3 normal      = computeInitialNormal(unitTangent);
+            positions.push_back(position);
+            tangents.push_back(unitTangent);
+            normals.push_back(normal);
+            arcLengths.push_back(0.0);
+            totalLength = 0.0;
+            return;
+        }
+
+        size_t previousIndex = positions.size() - 1;
+        double stepLength    = glm::length(position - positions[previousIndex]);
+        if (stepLength <= 1e-12)
+        {
+            return;
+        }
+
+        glm::dvec3 unitTangent = normalizeOrFallback(tangent, normalizeOrFallback(position - positions[previousIndex], tangents[previousIndex]));
+        glm::dvec3 normal      = transportNormalDoubleReflection(previousIndex, position, unitTangent);
+
+        totalLength += stepLength;
+        positions.push_back(position);
+        tangents.push_back(unitTangent);
+        normals.push_back(normal);
+        arcLengths.push_back(totalLength);
+    }
+
+    glm::dvec3 SplineSampler::computeInitialNormal(const glm::dvec3& tangent) const
+    {
+        glm::dvec3 fallbackAxis = (std::abs(tangent.y) < 0.9) ? glm::dvec3(0.0, 1.0, 0.0) : glm::dvec3(1.0, 0.0, 0.0);
+        glm::dvec3 projected    = fallbackAxis - glm::dot(fallbackAxis, tangent) * tangent;
+        return glm::normalize(projected);
+    }
+
+    glm::dvec3 SplineSampler::transportNormalDoubleReflection(size_t previousIndex, const glm::dvec3& nextPosition, const glm::dvec3& nextTangent) const
+    {
+        glm::dvec3 v1 = nextPosition - positions[previousIndex];
+        double     c1 = glm::dot(v1, v1);
+
+        glm::dvec3 reflectedNormal  = normals[previousIndex];
+        glm::dvec3 reflectedTangent = tangents[previousIndex];
+        if (c1 > 1e-24)
+        {
+            reflectedNormal  = reflectedNormal - (2.0 / c1) * glm::dot(v1, reflectedNormal) * v1;
+            reflectedTangent = reflectedTangent - (2.0 / c1) * glm::dot(v1, reflectedTangent) * v1;
+        }
+
+        glm::dvec3 v2 = nextTangent - reflectedTangent;
+        double     c2 = glm::dot(v2, v2);
+
+        glm::dvec3 nextNormal = reflectedNormal;
+        if (c2 > 1e-24)
+        {
+            nextNormal = nextNormal - (2.0 / c2) * glm::dot(v2, nextNormal) * v2;
+        }
+
+        nextNormal = nextNormal - glm::dot(nextNormal, nextTangent) * nextTangent;
+        return normalizeOrFallback(nextNormal, computeInitialNormal(nextTangent));
+    }
+
+    glm::dvec3 SplineSampler::normalizeOrFallback(const glm::dvec3& vector, const glm::dvec3& fallback) const
+    {
+        double len = glm::length(vector);
+        if (len > 1e-12)
+        {
+            return vector / len;
+        }
+        return fallback;
+    }
+
+    size_t SplineSampler::findSegmentIndex(double clampedArcLength) const
+    {
+        size_t low  = 0;
+        size_t high = arcLengths.size() - 2;
+        while (low < high)
+        {
+            size_t mid = low + (high - low + 1) / 2;
+            if (arcLengths[mid] <= clampedArcLength)
+            {
+                low = mid;
+            }
+            else
+            {
+                high = mid - 1;
+            }
+        }
+        return low;
+    }
+
+    glm::dmat4 SplineSampler::buildMatrix(const glm::dvec3& position, const glm::dvec3& tangent, const glm::dvec3& normal, double twistRadians) const
+    {
+        glm::dvec3 binormal      = normalizeOrFallback(glm::cross(tangent, normal), glm::dvec3(0.0, 1.0, 0.0));
+        glm::dvec3 finalNormal   = normal;
+        glm::dvec3 finalBinormal = binormal;
+
+        if (std::abs(twistRadians) > 1e-12)
+        {
+            double cosAngle = std::cos(twistRadians);
+            double sinAngle = std::sin(twistRadians);
+            finalNormal     = cosAngle * normal + sinAngle * binormal;
+            finalBinormal   = -sinAngle * normal + cosAngle * binormal;
+        }
+
+        glm::dmat4 matrix(1.0);
+        matrix[0] = glm::dvec4(finalNormal, 0.0);
+        matrix[1] = glm::dvec4(finalBinormal, 0.0);
+        matrix[2] = glm::dvec4(tangent, 0.0);
+        matrix[3] = glm::dvec4(position, 1.0);
+        return matrix;
+    }
+}
+
+#ifdef ISTESTPROJECT
+#include "CADacomb/CAD/Sm/Kernel/KernelSm.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+TEST_CASE("SplineSampler/StraightLineLengthAndMidpoint")
+{
+    CADacomb::CAD::KernelSm              kernel;
+    std::unique_ptr<CADacomb::CAD::Edge> line = kernel.getCurveBuilder().createLine(glm::dvec3(0.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 10.0));
+
+    CADacomb::CAD::SplineSampler sampler;
+    sampler.build(*line, 16);
+
+    CHECK(sampler.getLength() == Catch::Approx(10.0).margin(1e-6));
+
+    glm::dmat4 mid = sampler.getTransform(0.5);
+    CHECK(mid[3].x == Catch::Approx(0.0).margin(1e-6));
+    CHECK(mid[3].y == Catch::Approx(0.0).margin(1e-6));
+    CHECK(mid[3].z == Catch::Approx(5.0).margin(1e-6));
+    CHECK(mid[2].z == Catch::Approx(1.0).margin(1e-6));
+    CHECK(glm::determinant(glm::dmat3(mid)) == Catch::Approx(1.0).margin(1e-9));
+}
+
+TEST_CASE("SplineSampler/TwistRotatesAroundTangent")
+{
+    CADacomb::CAD::KernelSm              kernel;
+    std::unique_ptr<CADacomb::CAD::Edge> line = kernel.getCurveBuilder().createLine(glm::dvec3(0.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 10.0));
+
+    CADacomb::CAD::SplineSampler sampler;
+    sampler.build(*line, 8);
+
+    double     halfPi  = 1.5707963267948966;
+    glm::dmat4 base    = sampler.getTransform(0.5, 0.0);
+    glm::dmat4 twisted = sampler.getTransform(0.5, halfPi);
+
+    CHECK(glm::dot(glm::dvec3(base[0]), glm::dvec3(twisted[0])) == Catch::Approx(0.0).margin(1e-9));
+    CHECK(glm::dot(glm::dvec3(base[1]), glm::dvec3(twisted[0])) == Catch::Approx(1.0).margin(1e-9));
+    CHECK(glm::determinant(glm::dmat3(twisted)) == Catch::Approx(1.0).margin(1e-9));
+}
+
+TEST_CASE("SplineSampler/SCurveSplineHasNoFlipAcrossInflection")
+{
+    CADacomb::CAD::KernelSm              kernel;
+    std::vector<glm::dvec3>              points = { glm::dvec3(0.0, 0.0, 0.0), glm::dvec3(2.0, 0.0, 3.0), glm::dvec3(-2.0, 0.0, 7.0), glm::dvec3(0.0, 0.0, 10.0) };
+    std::unique_ptr<CADacomb::CAD::Edge> spline = kernel.getCurveBuilder().createSpline(points, true, false);
+
+    CADacomb::CAD::SplineSampler sampler;
+    sampler.build(*spline, 128);
+
+    glm::dmat4 previous = sampler.getTransform(0.0);
+    for (int i = 1; i <= 50; i++)
+    {
+        double     progress = static_cast<double>(i) / 50.0;
+        glm::dmat4 current  = sampler.getTransform(progress);
+        CHECK(glm::dot(glm::dvec3(previous[0]), glm::dvec3(current[0])) > 0.95);
+        CHECK(glm::dot(glm::dvec3(current[2]), glm::dvec3(current[0])) == Catch::Approx(0.0).margin(1e-9));
+        CHECK(glm::determinant(glm::dmat3(current)) == Catch::Approx(1.0).margin(1e-9));
+        previous = current;
+    }
+}
+
+TEST_CASE("SplineSampler/VerticalSplineAvoidsGimbalLock")
+{
+    CADacomb::CAD::KernelSm              kernel;
+    std::vector<glm::dvec3>              points = { glm::dvec3(0.0, 0.0, 0.0), glm::dvec3(0.0, 3.0, 0.5), glm::dvec3(0.0, 6.0, 0.0), glm::dvec3(0.0, 10.0, -0.5) };
+    std::unique_ptr<CADacomb::CAD::Edge> spline = kernel.getCurveBuilder().createSpline(points, true, false);
+
+    CADacomb::CAD::SplineSampler sampler;
+    sampler.build(*spline, 128);
+
+    glm::dmat4 previous = sampler.getTransform(0.0);
+    for (int i = 1; i <= 40; i++)
+    {
+        double     progress = static_cast<double>(i) / 40.0;
+        glm::dmat4 current  = sampler.getTransform(progress);
+        CHECK(glm::dot(glm::dvec3(previous[0]), glm::dvec3(current[0])) > 0.9);
+        CHECK(glm::determinant(glm::dmat3(current)) == Catch::Approx(1.0).margin(1e-9));
+        previous = current;
+    }
+}
+
+TEST_CASE("SplineSampler/NonUniformSplineArcLengthIsUniform")
+{
+    CADacomb::CAD::KernelSm              kernel;
+    std::vector<glm::dvec3>              points = { glm::dvec3(0.0, 0.0, 0.0), glm::dvec3(0.2, 0.0, 0.0), glm::dvec3(0.4, 0.0, 0.0), glm::dvec3(10.0, 0.0, 0.0) };
+    std::unique_ptr<CADacomb::CAD::Edge> spline = kernel.getCurveBuilder().createSpline(points, true, false);
+
+    CADacomb::CAD::SplineSampler sampler;
+    sampler.build(*spline, 256);
+
+    CHECK(sampler.getLength() == Catch::Approx(10.0).margin(0.05));
+    CHECK(sampler.getTransform(0.25)[3].x == Catch::Approx(2.5).margin(0.1));
+    CHECK(sampler.getTransform(0.5)[3].x == Catch::Approx(5.0).margin(0.1));
+    CHECK(sampler.getTransform(0.75)[3].x == Catch::Approx(7.5).margin(0.1));
+}
+
+TEST_CASE("SplineSampler/WirePolylineLengthAndCorner")
+{
+    CADacomb::CAD::KernelSm              kernel;
+    std::vector<glm::dvec3>              points   = { glm::dvec3(0.0, 0.0, 0.0), glm::dvec3(4.0, 0.0, 0.0), glm::dvec3(4.0, 4.0, 0.0) };
+    std::unique_ptr<CADacomb::CAD::Wire> polyline = kernel.getCurveBuilder().createPolyline(points, false);
+
+    CADacomb::CAD::SplineSampler sampler;
+    sampler.build(*polyline, 16);
+
+    CHECK(sampler.getLength() == Catch::Approx(8.0).margin(1e-6));
+
+    glm::dmat4 corner = sampler.getTransform(0.5);
+    CHECK(corner[3].x == Catch::Approx(4.0).margin(1e-6));
+    CHECK(corner[3].y == Catch::Approx(0.0).margin(1e-6));
+}
+#endif

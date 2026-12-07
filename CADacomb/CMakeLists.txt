@@ -329,6 +329,12 @@ set(SDF_Files
 )
 source_group("Source/SDF" FILES ${SDF_Files})
 
+set(CAD_Curve_Files
+    "Source/CADacomb/CAD/Curve/SplineSampler.h"
+    "Source/CADacomb/CAD/Curve/SplineSampler.cpp"
+)
+source_group("Source/CAD/Curve" FILES ${CAD_Curve_Files})
+
 set(CAD_Interface_Kernel_Files
     "Source/CADacomb/CAD/Interface/Kernel/CurveBuilder.h"
     "Source/CADacomb/CAD/Interface/Kernel/CurveBuilder.cpp"
@@ -727,6 +733,7 @@ set(ALL_FILES
     ${SceneGraph_Port_Files}
     ${Formula_Files}
     ${SDF_Files}
+    ${CAD_Curve_Files}
     ${CAD_Interface_Kernel_Files}
     ${CAD_Interface_Topology_Files}
     ${CAD_Interface_Types_Files}
