@@ -8,9 +8,9 @@
 #include <stdexcept>
 #include <string>
 
+#include "CADacomb/Binary/BinaryReader.h"
+#include "CADacomb/Binary/BinaryWriter.h"
 #include "CADacomb/Util/AABB3.h"
-#include "CADacomb/Util/Binary/BinaryReader.h"
-#include "CADacomb/Util/Binary/BinaryWriter.h"
 #include "CADacomb/Util/ProgressBar.h"
 #include "CADacomb/Volume/MergeStrategy/MergeStrategyType.h"
 #include "CADacomb/Volume/SVO/AnySVO.h"

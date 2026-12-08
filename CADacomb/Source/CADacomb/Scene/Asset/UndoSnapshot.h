@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/Scene/Storage/MemoryResourceStore.h"
+#include "CADacomb/Binary/Storage/MemoryResourceStore.h"
 
 #include <cstddef>
 #include <memory>

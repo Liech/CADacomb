@@ -69,11 +69,11 @@ TEST_CASE("UndoSnapshot/ConstructedImmutableState")
         { "Version",                                      1 },
         {    "Root", "00000000-0000-0000-0000-000000000001" }
     };
-    nlohmann::json                                        assetsJson = nlohmann::json::array({
+    nlohmann::json                                 assetsJson = nlohmann::json::array({
       { { "Version", 1 }, { "Type", "TrackedAsset" } }
     });
-    std::shared_ptr<CADacomb::Scene::MemoryResourceStore> store      = std::make_shared<CADacomb::Scene::MemoryResourceStore>();
-    std::vector<uint8_t>                                  blob       = { 0x10, 0x20, 0x30, 0x40 };
+    std::shared_ptr<CADacomb::MemoryResourceStore> store      = std::make_shared<CADacomb::MemoryResourceStore>();
+    std::vector<uint8_t>                           blob       = { 0x10, 0x20, 0x30, 0x40 };
     store->write("blob.bin", blob);
 
     CADacomb::Scene::UndoSnapshot snapshot(graphJson, assetsJson, store);

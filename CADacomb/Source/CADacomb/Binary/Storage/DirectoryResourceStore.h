@@ -1,8 +1,8 @@
 ﻿#pragma once
 
-#include "CADacomb/Scene/Storage/ResourceStore.h"
+#include "CADacomb/Binary/Storage/ResourceStore.h"
 
-namespace CADacomb::Scene
+namespace CADacomb
 {
     // Filesystem-backed ResourceStore writing raw payload files under a root directory.
     class DirectoryResourceStore : public ResourceStore

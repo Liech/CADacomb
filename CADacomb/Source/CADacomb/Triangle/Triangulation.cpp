@@ -1,9 +1,9 @@
 ﻿#include "CADacomb/Triangle/Triangulation.h"
 
+#include "CADacomb/Binary/BinaryReader.h"
+#include "CADacomb/Binary/BinaryWriter.h"
+#include "CADacomb/Binary/base64.h"
 #include "CADacomb/Triangle/Util/STLWriter.h"
-#include "CADacomb/Util/Binary/BinaryReader.h"
-#include "CADacomb/Util/Binary/BinaryWriter.h"
-#include "CADacomb/Util/Binary/base64.h"
 #include "CADacomb/Util/ProgressBar.h"
 #include <stl_reader.h>
 

@@ -114,7 +114,7 @@ namespace CADacomb::Scene
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/Scene/Storage/MemoryResourceStore.h"
+#include "CADacomb/Binary/Storage/MemoryResourceStore.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -172,9 +172,9 @@ TEST_CASE("Asset/SettersHooksAndJsonRoundTrip")
     asset.onConnect(dummyConnection);
     asset.onDisconnect(dummyConnection);
 
-    CADacomb::Scene::MemoryResourceStore store;
-    nlohmann::json                       json = asset.toJson(store);
-    MockSceneAsset                       loaded;
+    CADacomb::MemoryResourceStore store;
+    nlohmann::json                json = asset.toJson(store);
+    MockSceneAsset                loaded;
     loaded.fromJson(json, store);
 
     CHECK(json.at("Version").get<int>() == 1);

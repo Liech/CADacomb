@@ -1,7 +1,7 @@
 ﻿#pragma once
 
+#include "CADacomb/Binary/Storage/ResourceStore.h"
 #include "CADacomb/Scene/Asset/Asset.h"
-#include "CADacomb/Scene/Storage/ResourceStore.h"
 
 #include <functional>
 #include <memory>

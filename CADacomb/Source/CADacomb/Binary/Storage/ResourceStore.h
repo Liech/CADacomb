@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace CADacomb::Scene
+namespace CADacomb
 {
     // Abstract binary storage interface mapping string resource keys to raw byte payloads.
     class ResourceStore

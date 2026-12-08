@@ -1,6 +1,6 @@
 ﻿#include "ResourceStore.h"
 
-namespace CADacomb::Scene
+namespace CADacomb
 {
     ResourceStore::ResourceStore() {}
 

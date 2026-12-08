@@ -4,7 +4,7 @@
 #include <fstream>
 #include <stdexcept>
 
-namespace CADacomb::Scene
+namespace CADacomb
 {
     DirectoryResourceStore::DirectoryResourceStore() {}
 
@@ -106,8 +106,8 @@ namespace CADacomb::Scene
 
 TEST_CASE("DirectoryResourceStore/BinaryRoundTripNestedKeyOverwriteAndRemove")
 {
-    std::filesystem::path                   tempDir = std::filesystem::temp_directory_path() / ("cadacomb_store_" + CADacomb::GUID::random().toString());
-    CADacomb::Scene::DirectoryResourceStore store;
+    std::filesystem::path            tempDir = std::filesystem::temp_directory_path() / ("cadacomb_store_" + CADacomb::GUID::random().toString());
+    CADacomb::DirectoryResourceStore store;
     store.setRootDirectory(tempDir.string());
     CHECK(store.getRootDirectory() == tempDir.string());
 

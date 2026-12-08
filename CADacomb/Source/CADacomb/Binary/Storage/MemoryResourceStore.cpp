@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-namespace CADacomb::Scene
+namespace CADacomb
 {
     MemoryResourceStore::MemoryResourceStore() {}
 
@@ -51,12 +51,12 @@ namespace CADacomb::Scene
 
 TEST_CASE("MemoryResourceStore/WriteReadOverwriteExistsRemove")
 {
-    CADacomb::Scene::MemoryResourceStore store;
-    std::string                          key      = "mesh.step";
-    std::string                          otherKey = "tex.png";
-    std::vector<uint8_t>                 payload1 = { 0x01, 0x02, 0x03, 0xFF };
-    std::vector<uint8_t>                 payload2 = { 0x0A, 0x0B };
-    std::vector<uint8_t>                 payload3 = { 0x10, 0x20, 0x30 };
+    CADacomb::MemoryResourceStore store;
+    std::string                   key      = "mesh.step";
+    std::string                   otherKey = "tex.png";
+    std::vector<uint8_t>          payload1 = { 0x01, 0x02, 0x03, 0xFF };
+    std::vector<uint8_t>          payload2 = { 0x0A, 0x0B };
+    std::vector<uint8_t>          payload3 = { 0x10, 0x20, 0x30 };
 
     CHECK(store.getSizeInBytes() == 0);
     CHECK_FALSE(store.exists(key));

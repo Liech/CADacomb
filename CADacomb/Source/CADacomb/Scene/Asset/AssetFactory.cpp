@@ -39,7 +39,7 @@ namespace CADacomb::Scene
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/Scene/Storage/MemoryResourceStore.h"
+#include "CADacomb/Binary/Storage/MemoryResourceStore.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -76,7 +76,7 @@ TEST_CASE("AssetFactory/RegisterCreateAndJsonRoundTrip")
     original.setId(customId);
     original.setName("PartA");
 
-    CADacomb::Scene::MemoryResourceStore    store;
+    CADacomb::MemoryResourceStore           store;
     std::unique_ptr<CADacomb::Scene::Asset> loaded = factory.fromJson(original.toJson(store), store);
     REQUIRE(loaded != nullptr);
     CHECK(loaded->getType() == "SampleAsset");

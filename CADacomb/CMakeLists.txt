@@ -212,20 +212,32 @@ set(Physics_Jolt_SoftBody_Files
 source_group("Source/Physics/Jolt/SoftBody" FILES ${Physics_Jolt_SoftBody_Files})
 
 set(Binary_Files
-    "Source/CADacomb/Util/Binary/base64.h"
-    "Source/CADacomb/Util/Binary/base64.cpp"
-    "Source/CADacomb/Util/Binary/BinaryReader.h"
-    "Source/CADacomb/Util/Binary/BinaryReader.cpp"
-    "Source/CADacomb/Util/Binary/BinaryWriter.h"
-    "Source/CADacomb/Util/Binary/BinaryWriter.cpp"
-    "Source/CADacomb/Util/Binary/BufferRange.h"
-    "Source/CADacomb/Util/Binary/BufferRange.cpp"
-    "Source/CADacomb/Util/Binary/BufferSpan.h"
-    "Source/CADacomb/Util/Binary/BufferSpan.cpp"
-    "Source/CADacomb/Util/Binary/DefragmentationBuffer.h"
-    "Source/CADacomb/Util/Binary/DefragmentationBuffer.cpp"
+    "Source/CADacomb/Binary/base64.h"
+    "Source/CADacomb/Binary/base64.cpp"
+    "Source/CADacomb/Binary/BinaryReader.h"
+    "Source/CADacomb/Binary/BinaryReader.cpp"
+    "Source/CADacomb/Binary/BinaryWriter.h"
+    "Source/CADacomb/Binary/BinaryWriter.cpp"
+    "Source/CADacomb/Binary/BufferRange.h"
+    "Source/CADacomb/Binary/BufferRange.cpp"
+    "Source/CADacomb/Binary/BufferSpan.h"
+    "Source/CADacomb/Binary/BufferSpan.cpp"
+    "Source/CADacomb/Binary/DefragmentationBuffer.h"
+    "Source/CADacomb/Binary/DefragmentationBuffer.cpp"
 )
-source_group("Source/Util/Binary" FILES ${Binary_Files})
+source_group("Source/Binary" FILES ${Binary_Files})
+
+set(Binary_Storage_Files
+    "Source/CADacomb/Binary/Storage/DirectoryResourceStore.h"
+    "Source/CADacomb/Binary/Storage/DirectoryResourceStore.cpp"
+    "Source/CADacomb/Binary/Storage/MemoryResourceStore.h"
+    "Source/CADacomb/Binary/Storage/MemoryResourceStore.cpp"
+    "Source/CADacomb/Binary/Storage/ResourceStore.h"
+    "Source/CADacomb/Binary/Storage/ResourceStore.cpp"
+    "Source/CADacomb/Binary/Storage/ZipResourceStore.h"
+    "Source/CADacomb/Binary/Storage/ZipResourceStore.cpp"
+)
+source_group("Source/Binary/Storage" FILES ${Binary_Storage_Files})
 
 set(Util_Compression_Files
     "Source/CADacomb/Util/Compression/Compression.h"
@@ -260,18 +272,6 @@ set(Scene_Asset_Files
     "Source/CADacomb/Scene/Asset/UndoSnapshot.cpp"
 )
 source_group("Source/Scene/Asset" FILES ${Scene_Asset_Files})
-
-set(Scene_Storage_Files
-    "Source/CADacomb/Scene/Storage/DirectoryResourceStore.h"
-    "Source/CADacomb/Scene/Storage/DirectoryResourceStore.cpp"
-    "Source/CADacomb/Scene/Storage/MemoryResourceStore.h"
-    "Source/CADacomb/Scene/Storage/MemoryResourceStore.cpp"
-    "Source/CADacomb/Scene/Storage/ResourceStore.h"
-    "Source/CADacomb/Scene/Storage/ResourceStore.cpp"
-    "Source/CADacomb/Scene/Storage/ZipResourceStore.h"
-    "Source/CADacomb/Scene/Storage/ZipResourceStore.cpp"
-)
-source_group("Source/Scene/Storage" FILES ${Scene_Storage_Files})
 
 set(SceneGraph_Files
     "Source/CADacomb/Scene/SceneGraph/ConnectionMode.h"
@@ -725,10 +725,10 @@ set(ALL_FILES
     ${Physics_Jolt_Filter_Files}
     ${Physics_Jolt_SoftBody_Files}
     ${Binary_Files}
+    ${Binary_Storage_Files}
     ${Util_Compression_Files}
     ${Util_Files}
     ${Scene_Asset_Files}
-    ${Scene_Storage_Files}
     ${SceneGraph_Files}
     ${SceneGraph_Port_Files}
     ${Formula_Files}

@@ -1,6 +1,6 @@
 ﻿#include "CADacomb/Triangle/Util/STLWriter.h"
 
-#include "CADacomb/Util/Binary/BinaryWriter.h"
+#include "CADacomb/Binary/BinaryWriter.h"
 #include "CADacomb/Util/ProgressBar.h"
 
 #include <array>

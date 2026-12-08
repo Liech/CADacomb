@@ -1,4 +1,4 @@
-﻿#include "CADacomb/Scene/Storage/ZipResourceStore.h"
+﻿#include "CADacomb/Binary/Storage/ZipResourceStore.h"
 
 #include "CADacomb/Util/Compression/MinizCompression.h"
 
@@ -6,7 +6,7 @@
 #include <fstream>
 #include <stdexcept>
 
-namespace CADacomb::Scene
+namespace CADacomb
 {
     ZipResourceStore::ZipResourceStore()
       : compression(std::make_unique<MinizCompression>())
@@ -132,10 +132,10 @@ namespace CADacomb::Scene
 
 TEST_CASE("ZipResourceStore/MemoryRoundTripAndCompression")
 {
-    CADacomb::Scene::ZipResourceStore store;
-    std::vector<uint8_t>              payload1(2048, 0x33);
-    std::vector<uint8_t>              payload2 = { 0x01, 0x02, 0x03, 0xFF };
-    std::vector<uint8_t>              emptyPayload;
+    CADacomb::ZipResourceStore store;
+    std::vector<uint8_t>       payload1(2048, 0x33);
+    std::vector<uint8_t>       payload2 = { 0x01, 0x02, 0x03, 0xFF };
+    std::vector<uint8_t>       emptyPayload;
 
     CHECK(store.write("a.bin", payload1) == "a.bin");
     CHECK(store.write("nested/b.bin", payload2) == "nested/b.bin");
@@ -150,7 +150,7 @@ TEST_CASE("ZipResourceStore/MemoryRoundTripAndCompression")
     CHECK(archiveBytes[1] == 'K');
     CHECK(archiveBytes.size() < payload1.size());
 
-    CADacomb::Scene::ZipResourceStore restored;
+    CADacomb::ZipResourceStore restored;
     restored.fromBytes(archiveBytes);
     CHECK(restored.getEntryCount() == 3);
     CHECK(restored.read("a.bin") == payload1);
@@ -165,19 +165,19 @@ TEST_CASE("ZipResourceStore/MemoryRoundTripAndCompression")
 
 TEST_CASE("ZipResourceStore/FileRoundTripAndInvalidData")
 {
-    std::filesystem::path             tempFile = std::filesystem::temp_directory_path() / ("cadacomb_zip_" + CADacomb::GUID::random().toString() + ".zip.cadaver");
-    CADacomb::Scene::ZipResourceStore store;
-    std::vector<uint8_t>              payload = { 0x10, 0x20, 0x30, 0x40, 0x50 };
+    std::filesystem::path      tempFile = std::filesystem::temp_directory_path() / ("cadacomb_zip_" + CADacomb::GUID::random().toString() + ".zip.cadaver");
+    CADacomb::ZipResourceStore store;
+    std::vector<uint8_t>       payload = { 0x10, 0x20, 0x30, 0x40, 0x50 };
     store.write("project.json", payload);
     store.saveToFile(tempFile.string());
 
-    CADacomb::Scene::ZipResourceStore loaded;
+    CADacomb::ZipResourceStore loaded;
     loaded.loadFromFile(tempFile.string());
     CHECK(loaded.read("project.json") == payload);
 
     std::filesystem::remove(tempFile);
 
-    CADacomb::Scene::ZipResourceStore invalid;
+    CADacomb::ZipResourceStore invalid;
     CHECK_THROWS_AS(invalid.fromBytes({ 0x00, 0x01, 0x02 }), std::runtime_error);
 }
 #endif

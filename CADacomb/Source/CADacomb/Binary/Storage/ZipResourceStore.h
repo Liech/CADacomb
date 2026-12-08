@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/Scene/Storage/ResourceStore.h"
+#include "CADacomb/Binary/Storage/ResourceStore.h"
 #include "CADacomb/Util/Compression/Compression.h"
 
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace CADacomb::Scene
+namespace CADacomb
 {
     // ResourceStore storing entries in a ZIP archive compressed through Compression.
     class ZipResourceStore : public ResourceStore

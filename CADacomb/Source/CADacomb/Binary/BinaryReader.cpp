@@ -1,4 +1,4 @@
-﻿#include "CADacomb/Util/Binary/BinaryReader.h"
+﻿#include "CADacomb/Binary/BinaryReader.h"
 
 namespace CADacomb
 {
@@ -11,7 +11,7 @@ namespace CADacomb
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/Util/Binary/BinaryWriter.h"
+#include "CADacomb/Binary/BinaryWriter.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>

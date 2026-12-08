@@ -1,10 +1,10 @@
 ﻿#pragma once
 
-#include "CADacomb/Scene/Storage/ResourceStore.h"
+#include "CADacomb/Binary/Storage/ResourceStore.h"
 
 #include <unordered_map>
 
-namespace CADacomb::Scene
+namespace CADacomb
 {
     // In-memory ResourceStore backed by an unordered map for tests and transient snapshots.
     class MemoryResourceStore : public ResourceStore

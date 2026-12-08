@@ -423,9 +423,9 @@ namespace CADacomb::Scene
 }
 
 #ifdef ISTESTPROJECT
+#include "CADacomb/Binary/Storage/MemoryResourceStore.h"
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
-#include "CADacomb/Scene/Storage/MemoryResourceStore.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -440,8 +440,8 @@ class TrackedAsset : public CADacomb::Scene::Asset
     std::string    getType() const override;
     void           onConnect(const CADacomb::SceneGraph::PortConnection& connection) override;
     void           onDisconnect(const CADacomb::SceneGraph::PortConnection& connection) override;
-    nlohmann::json toJson(CADacomb::Scene::ResourceStore& resourceStore) const override;
-    void           fromJson(const nlohmann::json& json, const CADacomb::Scene::ResourceStore& resourceStore) override;
+    nlohmann::json toJson(CADacomb::ResourceStore& resourceStore) const override;
+    void           fromJson(const nlohmann::json& json, const CADacomb::ResourceStore& resourceStore) override;
 
     int                         getConnectCount() const;
     int                         getDisconnectCount() const;
@@ -482,7 +482,7 @@ void TrackedAsset::onDisconnect(const CADacomb::SceneGraph::PortConnection& conn
     lastConnectionId = connection.getId();
 }
 
-nlohmann::json TrackedAsset::toJson(CADacomb::Scene::ResourceStore& resourceStore) const
+nlohmann::json TrackedAsset::toJson(CADacomb::ResourceStore& resourceStore) const
 {
     nlohmann::json json = Asset::toJson(resourceStore);
     std::string    key  = getId().toString() + ".bin";
@@ -490,7 +490,7 @@ nlohmann::json TrackedAsset::toJson(CADacomb::Scene::ResourceStore& resourceStor
     return json;
 }
 
-void TrackedAsset::fromJson(const nlohmann::json& json, const CADacomb::Scene::ResourceStore& resourceStore)
+void TrackedAsset::fromJson(const nlohmann::json& json, const CADacomb::ResourceStore& resourceStore)
 {
     Asset::fromJson(json, resourceStore);
     std::string key = json.at("ResourceKey").get<std::string>();
@@ -698,8 +698,8 @@ TEST_CASE("AssetRegistry/JsonRoundTrip")
     logicalLink.setChildPortId(childOriginId);
     REQUIRE(registry.connect(logicalLink));
 
-    CADacomb::Scene::MemoryResourceStore store;
-    nlohmann::json                       json = registry.toJson(store);
+    CADacomb::MemoryResourceStore store;
+    nlohmann::json                json = registry.toJson(store);
     CHECK(store.exists(parentId.toString() + ".bin"));
     CHECK(store.exists(childId.toString() + ".bin"));
 
