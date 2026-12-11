@@ -705,12 +705,28 @@ set(Volume_LODStrategy_Files
 )
 source_group("Source/Volume/LODStrategy" FILES ${Volume_LODStrategy_Files})
 
+set(Interpolation_Files
+    "Source/CADacomb/Interpolation/InterpolationCurve.h"
+     "Source/CADacomb/Interpolation/ColorInterpolation.h"
+     "Source/CADacomb/Interpolation/GradientStop.h"
+     "Source/CADacomb/Interpolation/CurveInterpolator.h"
+     "Source/CADacomb/Interpolation/CurveInterpolator.cpp"
+     "Source/CADacomb/Interpolation/Color.h"
+     "Source/CADacomb/Interpolation/Color.cpp"
+     "Source/CADacomb/Interpolation/Gradient.h"
+     "Source/CADacomb/Interpolation/Gradient.cpp"
+     "Source/CADacomb/Interpolation/ColorGradient.h"
+     "Source/CADacomb/Interpolation/ColorGradient.cpp"
+)
+source_group("Source/Interpolation" FILES ${Interpolation_Files})
+
 set(ALL_FILES
     ${Animation_Files}
     ${Animation_Skeleton_Files}
     ${Animation_KeyframeAnimation_Files}
     ${Animation_KeyframeAnimation_Track_Files}
     ${Animation_Skinning_Files}
+    ${Interpolation_Files}
     ${Texture_Files}
     ${Texture_Mapping_Files}
     ${VectorGraphics_Data_Files}
