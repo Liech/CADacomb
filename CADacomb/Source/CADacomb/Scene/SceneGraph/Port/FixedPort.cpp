@@ -1,4 +1,4 @@
-﻿#include "FixedPort.h"
+#include "FixedPort.h"
 
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 
@@ -44,7 +44,7 @@ namespace CADacomb::SceneGraph
         return std::numeric_limits<size_t>::max();
     }
 
-    glm::dmat4 FixedPort::evaluate(const std::vector<double>& parameters) const
+    glm::dmat4 FixedPort::portToMatrix(const std::vector<double>& parameters) const
     {
         if (!parameters.empty())
         {
@@ -114,18 +114,18 @@ TEST_CASE("FixedPort/PropertiesAndTransformation")
     CHECK(port.getMaxAttachments() == 1);
     CHECK(port.getMaxLinks() == std::numeric_limits<size_t>::max());
     CHECK(port.getTransformation() == glm::dmat4(1.0));
-    CHECK(port.evaluate({}) == glm::dmat4(1.0));
+    CHECK(port.portToMatrix({}) == glm::dmat4(1.0));
 
     glm::dmat4 transform = glm::translate(glm::dmat4(1.0), glm::dvec3(1.0, 2.0, 3.0)) * glm::rotate(glm::dmat4(1.0), glm::radians(45.0), glm::dvec3(0.0, 0.0, 1.0));
     port.setTransformation(transform);
     CHECK(port.getTransformation() == transform);
-    CHECK(port.evaluate({}) == transform);
+    CHECK(port.portToMatrix({}) == transform);
 }
 
 TEST_CASE("FixedPort/RejectsNonEmptyParameters")
 {
     CADacomb::SceneGraph::FixedPort port;
-    CHECK_THROWS_AS(port.evaluate({ 0.5 }), std::invalid_argument);
+    CHECK_THROWS_AS(port.portToMatrix({ 0.5 }), std::invalid_argument);
 }
 
 TEST_CASE("FixedPort/CompatibilityWithOriginPortAndBasePort")

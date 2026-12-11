@@ -1,4 +1,4 @@
-﻿#include "SceneNode.h"
+#include "SceneNode.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -118,7 +118,7 @@ class MockNodePort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
-    glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
+    glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 };
 
 MockNodePort::MockNodePort() {}
@@ -155,7 +155,7 @@ size_t MockNodePort::getMaxLinks() const
     return 1;
 }
 
-glm::dmat4 MockNodePort::evaluate(const std::vector<double>&) const
+glm::dmat4 MockNodePort::portToMatrix(const std::vector<double>&) const
 {
     return glm::dmat4(1.0);
 }
@@ -218,6 +218,6 @@ TEST_CASE("SceneNode/JsonRoundTrip")
     REQUIRE(loaded->getPorts().size() == 2);
     CHECK(loaded->getPorts()[0]->getId() == originId);
     CHECK(loaded->getPorts()[1]->getId() == fixedId);
-    CHECK(loaded->getPorts()[1]->evaluate({}) == offset);
+    CHECK(loaded->getPorts()[1]->portToMatrix({}) == offset);
 }
 #endif

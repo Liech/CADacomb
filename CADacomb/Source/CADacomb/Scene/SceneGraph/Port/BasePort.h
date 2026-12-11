@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "CADacomb/Scene/SceneGraph/Port/Port.h"
 
@@ -17,6 +17,6 @@ namespace CADacomb::SceneGraph
         PortGender  getGender() const override;
         size_t      getMaxAttachments() const override;
         size_t      getMaxLinks() const override;
-        glm::dmat4  evaluate(const std::vector<double>& parameters) const override;
+        glm::dmat4  portToMatrix(const std::vector<double>& parameters) const override;
     };
 }

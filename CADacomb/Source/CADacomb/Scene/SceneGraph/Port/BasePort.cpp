@@ -1,4 +1,4 @@
-﻿#include "BasePort.h"
+#include "BasePort.h"
 
 #include <limits>
 #include <stdexcept>
@@ -42,7 +42,7 @@ namespace CADacomb::SceneGraph
         return std::numeric_limits<size_t>::max();
     }
 
-    glm::dmat4 BasePort::evaluate(const std::vector<double>& parameters) const
+    glm::dmat4 BasePort::portToMatrix(const std::vector<double>& parameters) const
     {
         if (!parameters.empty())
         {
@@ -69,11 +69,11 @@ TEST_CASE("BasePort/PropertiesAndCompatibilityWithOriginPort")
     CHECK(basePort.getGender() == CADacomb::SceneGraph::PortGender::Female);
     CHECK(basePort.getMaxAttachments() == std::numeric_limits<size_t>::max());
     CHECK(basePort.getMaxLinks() == std::numeric_limits<size_t>::max());
-    CHECK(basePort.evaluate(basePort.getDefaultParameters()) == glm::dmat4(1.0));
+    CHECK(basePort.portToMatrix(basePort.getDefaultParameters()) == glm::dmat4(1.0));
 
     CHECK(basePort.isCompatibleWith(originPort));
     CHECK(originPort.isCompatibleWith(basePort));
     CHECK_FALSE(basePort.isCompatibleWith(basePort));
-    CHECK_THROWS_AS(basePort.evaluate({ 1.0 }), std::invalid_argument);
+    CHECK_THROWS_AS(basePort.portToMatrix({ 1.0 }), std::invalid_argument);
 }
 #endif

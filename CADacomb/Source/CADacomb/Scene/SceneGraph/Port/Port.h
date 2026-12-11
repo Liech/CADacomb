@@ -26,7 +26,8 @@ namespace CADacomb::SceneGraph
         virtual size_t      getMaxLinks() const       = 0;
 
         virtual std::vector<double> getDefaultParameters() const;
-        virtual glm::dmat4          evaluate(const std::vector<double>& parameters) const = 0;
+        virtual glm::dmat4          portToMatrix(const std::vector<double>& parameters) const = 0;
+        virtual std::vector<double> matrixToPort(const glm::dmat4& matrix) const;
 
         bool isCompatibleWith(const Port& other) const;
 

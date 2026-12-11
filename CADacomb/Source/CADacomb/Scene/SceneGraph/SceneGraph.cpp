@@ -1,4 +1,4 @@
-﻿#include "SceneGraph.h"
+#include "SceneGraph.h"
 
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/SceneGraphSerialization.h"
@@ -63,6 +63,18 @@ namespace CADacomb::SceneGraph
         for (const std::shared_ptr<SceneNode>& node : nodes)
         {
             if (node->getId() == nodeId)
+            {
+                return node;
+            }
+        }
+        return std::weak_ptr<const SceneNode>();
+    }
+
+    std::weak_ptr<const SceneNode> SceneGraph::getPortOwner(const GUID& portId) const
+    {
+        for (const std::shared_ptr<SceneNode>& node : nodes)
+        {
+            if (!node->getPort(portId).expired())
             {
                 return node;
             }
@@ -195,8 +207,8 @@ namespace CADacomb::SceneGraph
         std::shared_ptr<const Port>      parentPort       = parentNode->getPort(parentAttachment->getParentPortId()).lock();
         std::shared_ptr<const Port>      childPort        = node->getPort(parentAttachment->getChildPortId()).lock();
         glm::dmat4                       parentWorld      = getWorldTransform(parentNode->getId());
-        glm::dmat4                       parentPortMatrix = parentPort->evaluate(parentAttachment->getParentParameters());
-        glm::dmat4                       childPortMatrix  = childPort->evaluate(parentAttachment->getChildParameters());
+        glm::dmat4                       parentPortMatrix = parentPort->portToMatrix(parentAttachment->getParentParameters());
+        glm::dmat4                       childPortMatrix  = childPort->portToMatrix(parentAttachment->getChildParameters());
 
         return parentWorld * parentPortMatrix * glm::inverse(childPortMatrix) * parentAttachment->getLocalOffset();
     }
@@ -215,7 +227,7 @@ namespace CADacomb::SceneGraph
             throw std::out_of_range("Port not found on SceneNode");
         }
 
-        return getWorldTransform(nodeId) * port->evaluate(parameters);
+        return getWorldTransform(nodeId) * port->portToMatrix(parameters);
     }
 
     nlohmann::json SceneGraph::toJson() const
@@ -269,7 +281,7 @@ class MockFixedPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
-    glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
+    glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 
   private:
     std::string                      type;
@@ -320,7 +332,7 @@ size_t MockFixedPort::getMaxLinks() const
     return maxLinks;
 }
 
-glm::dmat4 MockFixedPort::evaluate(const std::vector<double>&) const
+glm::dmat4 MockFixedPort::portToMatrix(const std::vector<double>&) const
 {
     return localTransform;
 }
@@ -337,7 +349,7 @@ class MockAxisPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
-    glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
+    glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 
   private:
     std::string                      type;
@@ -388,7 +400,7 @@ size_t MockAxisPort::getMaxLinks() const
     return maxLinks;
 }
 
-glm::dmat4 MockAxisPort::evaluate(const std::vector<double>& parameters) const
+glm::dmat4 MockAxisPort::portToMatrix(const std::vector<double>& parameters) const
 {
     glm::dmat4 offset   = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 0.0, parameters[0]));
     glm::dmat4 rotation = glm::rotate(glm::dmat4(1.0), parameters[1], glm::dvec3(0.0, 0.0, 1.0));
@@ -456,8 +468,8 @@ TEST_CASE("SceneGraph/WorldTransformRootIdentityAndParametricChain")
     std::shared_ptr<const CADacomb::SceneGraph::Port> lockedChildSocket  = graph.getNode(childId).lock()->getPort(childSocketId).lock();
     std::shared_ptr<const CADacomb::SceneGraph::Port> lockedGrandPin     = graph.getNode(grandChildId).lock()->getPort(grandChildPinId).lock();
 
-    glm::dmat4 expectedParentPortWorld = rootWorld * lockedRail->evaluate({ railOffset, railRotation });
-    glm::dmat4 actualChildPortWorld    = childWorld * lockedChildAdapter->evaluate({});
+    glm::dmat4 expectedParentPortWorld = rootWorld * lockedRail->portToMatrix({ railOffset, railRotation });
+    glm::dmat4 actualChildPortWorld    = childWorld * lockedChildAdapter->portToMatrix({});
     for (int col = 0; col < 4; col++)
     {
         for (int row = 0; row < 4; row++)
@@ -466,8 +478,8 @@ TEST_CASE("SceneGraph/WorldTransformRootIdentityAndParametricChain")
         }
     }
 
-    glm::dmat4 expectedChildSocketWorld = childWorld * lockedChildSocket->evaluate({});
-    glm::dmat4 actualGrandChildPinWorld = grandChildWorld * lockedGrandPin->evaluate({});
+    glm::dmat4 expectedChildSocketWorld = childWorld * lockedChildSocket->portToMatrix({});
+    glm::dmat4 actualGrandChildPinWorld = grandChildWorld * lockedGrandPin->portToMatrix({});
     for (int col = 0; col < 4; col++)
     {
         for (int row = 0; row < 4; row++)
@@ -651,5 +663,21 @@ TEST_CASE("SceneGraph/QueryApiAndPortWorldTransform")
     CHECK(graph.getPortWorldTransform(parentId, parentSocketId, {}) == parentTransform * socketOffset);
     CHECK_THROWS_AS(graph.getPortWorldTransform(CADacomb::GUID::random(), parentSocketId, {}), std::out_of_range);
     CHECK_THROWS_AS(graph.getPortWorldTransform(parentId, CADacomb::GUID::random(), {}), std::out_of_range);
+}
+
+TEST_CASE("SceneGraph/GetPortOwner")
+{
+    CADacomb::SceneGraph::SceneGraph graph;
+    auto                             node   = std::make_unique<CADacomb::SceneGraph::SceneNode>();
+    CADacomb::GUID                   nodeId = node->getId();
+    auto                             port   = std::make_unique<CADacomb::SceneGraph::BasePort>();
+    CADacomb::GUID                   portId = port->getId();
+    node->addPort(std::move(port));
+    graph.addNode(std::move(node));
+
+    std::shared_ptr<const CADacomb::SceneGraph::SceneNode> owner = graph.getPortOwner(portId).lock();
+    REQUIRE(owner != nullptr);
+    CHECK(owner->getId() == nodeId);
+    CHECK(graph.getPortOwner(CADacomb::GUID::random()).expired());
 }
 #endif

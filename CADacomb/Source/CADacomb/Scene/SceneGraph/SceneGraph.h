@@ -26,6 +26,7 @@ namespace CADacomb::SceneGraph
         std::weak_ptr<const SceneNode>                 getRootNode() const;
         std::weak_ptr<SceneNode>                       getNode(const GUID& nodeId);
         std::weak_ptr<const SceneNode>                 getNode(const GUID& nodeId) const;
+        std::weak_ptr<const SceneNode>                 getPortOwner(const GUID& portId) const;
         const std::vector<std::shared_ptr<SceneNode>>& getNodes() const;
 
         bool                                                canConnect(const PortConnection& connection) const;

@@ -1,4 +1,4 @@
-﻿#include "OriginPort.h"
+#include "OriginPort.h"
 
 #include <limits>
 #include <stdexcept>
@@ -42,7 +42,7 @@ namespace CADacomb::SceneGraph
         return std::numeric_limits<size_t>::max();
     }
 
-    glm::dmat4 OriginPort::evaluate(const std::vector<double>& parameters) const
+    glm::dmat4 OriginPort::portToMatrix(const std::vector<double>& parameters) const
     {
         if (!parameters.empty())
         {
@@ -68,12 +68,12 @@ TEST_CASE("OriginPort/PropertiesAndEvaluate")
     CHECK(port.getGender() == CADacomb::SceneGraph::PortGender::Male);
     CHECK(port.getMaxAttachments() == 1);
     CHECK(port.getMaxLinks() == std::numeric_limits<size_t>::max());
-    CHECK(port.evaluate({}) == glm::dmat4(1.0));
+    CHECK(port.portToMatrix({}) == glm::dmat4(1.0));
 }
 
 TEST_CASE("OriginPort/RejectsNonEmptyParameters")
 {
     CADacomb::SceneGraph::OriginPort port;
-    CHECK_THROWS_AS(port.evaluate({ 1.0 }), std::invalid_argument);
+    CHECK_THROWS_AS(port.portToMatrix({ 1.0 }), std::invalid_argument);
 }
 #endif

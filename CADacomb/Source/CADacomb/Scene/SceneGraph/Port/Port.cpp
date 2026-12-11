@@ -1,4 +1,4 @@
-﻿#include "Port.h"
+#include "Port.h"
 
 #include <stdexcept>
 
@@ -14,6 +14,12 @@ namespace CADacomb::SceneGraph
     std::vector<double> Port::getDefaultParameters() const
     {
         return std::vector<double>(getDimensionCount(), 0.0);
+    }
+
+    std::vector<double> Port::matrixToPort(const glm::dmat4& matrix) const
+    {
+        (void)matrix;
+        return getDefaultParameters();
     }
 
     bool Port::isCompatibleWith(const Port& other) const
@@ -102,7 +108,7 @@ class MockCompatibilityPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
-    glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
+    glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 
   private:
     std::string                      type;
@@ -147,7 +153,7 @@ size_t MockCompatibilityPort::getMaxLinks() const
     return 1;
 }
 
-glm::dmat4 MockCompatibilityPort::evaluate(const std::vector<double>&) const
+glm::dmat4 MockCompatibilityPort::portToMatrix(const std::vector<double>&) const
 {
     return glm::dmat4(1.0);
 }

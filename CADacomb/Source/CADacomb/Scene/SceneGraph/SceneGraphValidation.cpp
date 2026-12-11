@@ -1,4 +1,4 @@
-﻿#include "CADacomb/Scene/SceneGraph/SceneGraphValidation.h"
+#include "CADacomb/Scene/SceneGraph/SceneGraphValidation.h"
 
 #include "CADacomb/Scene/SceneGraph/SceneGraph.h"
 
@@ -145,7 +145,7 @@ class ValidationMockFixedPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
-    glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
+    glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 
   private:
     std::string                      type;
@@ -196,7 +196,7 @@ size_t ValidationMockFixedPort::getMaxLinks() const
     return maxLinks;
 }
 
-glm::dmat4 ValidationMockFixedPort::evaluate(const std::vector<double>&) const
+glm::dmat4 ValidationMockFixedPort::portToMatrix(const std::vector<double>&) const
 {
     return localTransform;
 }
@@ -213,7 +213,7 @@ class ValidationMockAxisPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
-    glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
+    glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 
   private:
     std::string                      type;
@@ -264,7 +264,7 @@ size_t ValidationMockAxisPort::getMaxLinks() const
     return maxLinks;
 }
 
-glm::dmat4 ValidationMockAxisPort::evaluate(const std::vector<double>& parameters) const
+glm::dmat4 ValidationMockAxisPort::portToMatrix(const std::vector<double>& parameters) const
 {
     glm::dmat4 offset   = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 0.0, parameters[0]));
     glm::dmat4 rotation = glm::rotate(glm::dmat4(1.0), parameters[1], glm::dvec3(0.0, 0.0, 1.0));

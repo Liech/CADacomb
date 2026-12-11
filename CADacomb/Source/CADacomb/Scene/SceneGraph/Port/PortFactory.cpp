@@ -1,4 +1,4 @@
-﻿#include "PortFactory.h"
+#include "PortFactory.h"
 
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
@@ -63,7 +63,7 @@ class CustomFactoryPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
-    glm::dmat4                       evaluate(const std::vector<double>& parameters) const override;
+    glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 };
 
 CustomFactoryPort::CustomFactoryPort() {}
@@ -100,7 +100,7 @@ size_t CustomFactoryPort::getMaxLinks() const
     return 1;
 }
 
-glm::dmat4 CustomFactoryPort::evaluate(const std::vector<double>&) const
+glm::dmat4 CustomFactoryPort::portToMatrix(const std::vector<double>&) const
 {
     return glm::dmat4(1.0);
 }
@@ -125,7 +125,7 @@ TEST_CASE("PortFactory/BuiltInPortsAndJsonRoundTrip")
     CHECK(loaded->getClassName() == "FixedPort");
     CHECK(loaded->getId() == portId);
     CHECK(loaded->getName() == "CustomFixed");
-    CHECK(loaded->evaluate({}) == transform);
+    CHECK(loaded->portToMatrix({}) == transform);
 
     CHECK_THROWS_AS(factory.create("UnknownPort"), std::runtime_error);
 }
