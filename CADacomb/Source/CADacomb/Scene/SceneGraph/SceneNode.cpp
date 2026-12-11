@@ -1,4 +1,4 @@
-#include "SceneNode.h"
+﻿#include "SceneNode.h"
 
 #include <algorithm>
 #include <stdexcept>
