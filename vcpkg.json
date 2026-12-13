@@ -9,6 +9,7 @@
     "joltphysics",
     "ufbx",
     "stl-reader-modified",
+    "opengametools",
     "polyglot",
     "miniz",
     "catch2"

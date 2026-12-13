@@ -602,6 +602,14 @@ set(Volume_SVO_Generator_Files
 )
 source_group("Source/Volume/SVO/Generator" FILES ${Volume_SVO_Generator_Files})
 
+set(Volume_MagicaVox_Files
+    "Source/CADacomb/Volume/MagicaVox/VoxSceneData.h"
+    "Source/CADacomb/Volume/MagicaVox/VoxSceneData.cpp"
+    "Source/CADacomb/Volume/MagicaVox/VoxIO.h"
+    "Source/CADacomb/Volume/MagicaVox/VoxIO.cpp"
+)
+source_group("Source/Volume/MagicaVox" FILES ${Volume_MagicaVox_Files})
+
 set(Interpolation_Files
     "Source/CADacomb/Interpolation/InterpolationCurve.h"
      "Source/CADacomb/Interpolation/ColorInterpolation.h"
@@ -669,6 +677,7 @@ set(ALL_FILES
     ${Volume_SVO_Query_Files}
     ${Volume_SVO_Blocky_Files}
     ${Volume_SVO_Generator_Files}
+    ${Volume_MagicaVox_Files}
 )
 
 add_library(CADacomb ${ALL_FILES})
