@@ -672,39 +672,6 @@ set(Volume_SVO_Generator_Files
 )
 source_group("Source/Volume/SVO/Generator" FILES ${Volume_SVO_Generator_Files})
 
-set(Volume_SVOMesher_Files
-    "Source/CADacomb/Volume/SVOMesher/README.md"
-    "Source/CADacomb/Volume/SVOMesher/PackedQuad.h"
-    "Source/CADacomb/Volume/SVOMesher/PackedQuad.cpp"
-    "Source/CADacomb/Volume/SVOMesher/MeshChunk.h"
-    "Source/CADacomb/Volume/SVOMesher/MeshChunk.cpp"
-    "Source/CADacomb/Volume/SVOMesher/SVOMesherOptions.h"
-    "Source/CADacomb/Volume/SVOMesher/SVOMesherOptions.cpp"
-    "Source/CADacomb/Volume/SVOMesher/SVOCPUMesher.h"
-    "Source/CADacomb/Volume/SVOMesher/SVOCPUMesher.cpp"
-)
-source_group("Source/Volume/SVOMesher" FILES ${Volume_SVOMesher_Files})
-
-set(Volume_LODStrategy_Files
-    "Source/CADacomb/Volume/LODStrategy/CapacityTargetLODStrategy.h"
-    "Source/CADacomb/Volume/LODStrategy/CapacityTargetLODStrategy.cpp"
-    "Source/CADacomb/Volume/LODStrategy/DistanceBandLODStrategy.h"
-    "Source/CADacomb/Volume/LODStrategy/DistanceBandLODStrategy.cpp"
-    "Source/CADacomb/Volume/LODStrategy/FixedLODStrategy.h"
-    "Source/CADacomb/Volume/LODStrategy/FixedLODStrategy.cpp"
-    "Source/CADacomb/Volume/LODStrategy/FrustumAdaptiveLODStrategy.h"
-    "Source/CADacomb/Volume/LODStrategy/FrustumAdaptiveLODStrategy.cpp"
-    "Source/CADacomb/Volume/LODStrategy/LODDecision.h"
-    "Source/CADacomb/Volume/LODStrategy/LODDecision.cpp"
-    "Source/CADacomb/Volume/LODStrategy/LODStrategy.h"
-    "Source/CADacomb/Volume/LODStrategy/LODStrategy.cpp"
-    "Source/CADacomb/Volume/LODStrategy/SceneData.h"
-    "Source/CADacomb/Volume/LODStrategy/SceneData.cpp"
-    "Source/CADacomb/Volume/LODStrategy/ScreenSpaceLODStrategy.h"
-    "Source/CADacomb/Volume/LODStrategy/ScreenSpaceLODStrategy.cpp"
-)
-source_group("Source/Volume/LODStrategy" FILES ${Volume_LODStrategy_Files})
-
 set(Interpolation_Files
     "Source/CADacomb/Interpolation/InterpolationCurve.h"
      "Source/CADacomb/Interpolation/ColorInterpolation.h"
@@ -776,8 +743,6 @@ set(ALL_FILES
     ${Volume_SVO_Query_Files}
     ${Volume_SVO_Blocky_Files}
     ${Volume_SVO_Generator_Files}
-    ${Volume_SVOMesher_Files}
-    ${Volume_LODStrategy_Files}
 )
 
 add_library(CADacomb ${ALL_FILES})

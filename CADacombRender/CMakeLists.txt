@@ -172,24 +172,8 @@ endforeach()
 set(Source_Files
     "Source/CADacombRender/RenderHelper.cpp"
     "Source/CADacombRender/RenderHelper.h"
-    "Source/CADacombRender/VulcantFragmentationBuffer.cpp"
-    "Source/CADacombRender/VulcantFragmentationBuffer.h"
-    "Source/CADacombRender/SceneDataConverter.cpp"
-    "Source/CADacombRender/SceneDataConverter.h"
-    "Source/CADacombRender/SVOLODChunk.cpp"
-    "Source/CADacombRender/SVOLODChunk.h"
-    "Source/CADacombRender/SVOLODMesh.cpp"
-    "Source/CADacombRender/SVOLODMesh.h"
 )
 source_group("CADacombRender" FILES ${Source_Files})
-
-set(SVOLOD_Files
-    "Source/CADacombRender/SVOLOD/SVOMeshJob.h"
-    "Source/CADacombRender/SVOLOD/SVOMeshJob.cpp"
-    "Source/CADacombRender/SVOLOD/SVOCompletedMesh.h"
-    "Source/CADacombRender/SVOLOD/SVOCompletedMesh.cpp"
-)
-source_group("SVOLOD" FILES ${SVOLOD_Files})
 
 set(Texture_Files
     "Source/CADacombRender/Texture/TextureImageConverter.h"
@@ -213,7 +197,6 @@ source_group("SDFRaycast" FILES ${SDFRaycast_Files})
 
 set(ALL_FILES
     ${Source_Files}
-    ${SVOLOD_Files}
     ${Texture_Files}
     ${Formula_Files}
     ${SDFRaycast_Files}
@@ -257,7 +240,6 @@ if(CADACOMB_BUILD_TESTS)
     set(Test_Source_Files
         "Source/CADacombRender/testMain.cpp"
         ${Source_Files}
-        ${SVOLOD_Files}
         ${Texture_Files}
         ${Formula_Files}
         ${SDFRaycast_Files}
