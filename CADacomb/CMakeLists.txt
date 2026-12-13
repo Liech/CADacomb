@@ -541,76 +541,6 @@ set(Volume_Flat_Files
 )
 source_group("Source/Volume/Flat" FILES ${Volume_Flat_Files})
 
-set(Volume_MagicaVox_Chunk_Files
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Chunk.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Chunk.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkFactory.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkFactory.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkMAIN.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/ChunkMAIN.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/UnkownChunk.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/UnkownChunk.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Color.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Color.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Voxel.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Voxel.cpp"
-)
-source_group("Source/Volume/MagicaVox/Chunk" FILES ${Volume_MagicaVox_Chunk_Files})
-
-set(Volume_MagicaVox_Chunk_Model_Files
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkMATL.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkMATL.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkPACK.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkPACK.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkRGBA.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkRGBA.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkSIZE.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkSIZE.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkXYZI.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Model/ChunkXYZI.cpp"
-)
-source_group("Source/Volume/MagicaVox/Chunk/Model" FILES ${Volume_MagicaVox_Chunk_Model_Files})
-
-set(Volume_MagicaVox_Chunk_Scene_Files
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunkLAYR.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunkLAYR.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknGRP.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknGRP.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknSHP.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknSHP.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknTRN.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Scene/ChunknTRN.cpp"
-)
-source_group("Source/Volume/MagicaVox/Chunk/Scene" FILES ${Volume_MagicaVox_Chunk_Scene_Files})
-
-set(Volume_MagicaVox_Chunk_Render_Files
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkNOTE.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkNOTE.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkRCAM.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkRCAM.cpp"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkrOBJ.h"
-    "Source/CADacomb/Volume/MagicaVox/Chunk/Render/ChunkrOBJ.cpp"
-)
-source_group("Source/Volume/MagicaVox/Chunk/Render" FILES ${Volume_MagicaVox_Chunk_Render_Files})
-
-set(Volume_MagicaVox_IO
-    "Source/CADacomb/Volume/MagicaVox/IO/Reader.h"
-    "Source/CADacomb/Volume/MagicaVox/IO/Reader.cpp"
-    "Source/CADacomb/Volume/MagicaVox/IO/Rotation.h"
-    "Source/CADacomb/Volume/MagicaVox/IO/Rotation.cpp"
-    "Source/CADacomb/Volume/MagicaVox/IO/Writer.h"
-    "Source/CADacomb/Volume/MagicaVox/IO/Writer.cpp"
-)
-source_group("Source/Volume/MagicaVox/IO" FILES ${Volume_MagicaVox_IO})
-
-set(Volume_MagicaVox_Files
-    "Source/CADacomb/Volume/MagicaVox/VoxFile.h"
-    "Source/CADacomb/Volume/MagicaVox/VoxFile.cpp"
-    "Source/CADacomb/Volume/MagicaVox/VoxFileRaw.h"
-    "Source/CADacomb/Volume/MagicaVox/VoxFileRaw.cpp"
-)
-source_group("Source/Volume/MagicaVox" FILES ${Volume_MagicaVox_Files})
-
 set(Volume_MergeStrategy_Files
     "Source/CADacomb/Volume/MergeStrategy/MergeStrategy.h"
     "Source/CADacomb/Volume/MergeStrategy/MergeStrategy.cpp"
@@ -735,12 +665,6 @@ set(ALL_FILES
     ${Volume_BrickSVO_Files}
     ${Volume_Flat_Files}
     ${Volume_MergeStrategy_Files}
-    ${Volume_MagicaVox_Chunk_Files}
-    ${Volume_MagicaVox_Chunk_Model_Files}
-    ${Volume_MagicaVox_Chunk_Scene_Files}
-    ${Volume_MagicaVox_Chunk_Render_Files}
-    ${Volume_MagicaVox_IO}
-    ${Volume_MagicaVox_Files}
     ${Volume_SVO_Files}
     ${Volume_SVO_Query_Files}
     ${Volume_SVO_Blocky_Files}
