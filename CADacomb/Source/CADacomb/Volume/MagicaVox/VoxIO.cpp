@@ -10,7 +10,9 @@
 #include <fstream>
 #include <glm/glm.hpp>
 #include <limits>
+#include <map>
 #include <stdexcept>
+#include <tuple>
 
 namespace CADacomb
 {
@@ -183,13 +185,13 @@ namespace CADacomb
             return {};
         }
 
-        // Convert Y-up (x, y, z) to MagicaVoxel Z-up (x, z, y).
-        glm::ivec3 extent = (maxCoord - minCoord) + glm::ivec3(1);
-        uint32_t   sizeX  = static_cast<uint32_t>(std::min(extent.x, 256));
-        uint32_t   sizeY  = static_cast<uint32_t>(std::min(extent.z, 256));
-        uint32_t   sizeZ  = static_cast<uint32_t>(std::min(extent.y, 256));
+        const int kTileSize = 256;
 
-        std::vector<uint8_t> voxelData(static_cast<size_t>(sizeX) * static_cast<size_t>(sizeY) * static_cast<size_t>(sizeZ), 0u);
+        std::map<std::tuple<int, int, int>, size_t> tileIndices;
+        std::vector<glm::ivec3>                     tileMins;
+        std::vector<glm::ivec3>                     tileMaxs;
+
+        // Pass 2: compute tight Z-up bounding box per 256^3 tile.
         svo.traverseLeaves(
           [&](const SVONode<uint8_t>& node, const glm::ivec3& offset, uint32_t nodeDim, int)
           {
@@ -197,32 +199,147 @@ namespace CADacomb
               {
                   return;
               }
-              for (uint32_t dz = 0u; dz < nodeDim; dz++)
+              glm::ivec3 relMin = offset - minCoord;
+              glm::ivec3 relMax = (offset + glm::ivec3(static_cast<int>(nodeDim) - 1)) - minCoord;
+
+              // Convert Y-up (x, y, z) to MagicaVoxel Z-up (x, z, y).
+              glm::ivec3 zMin(relMin.x, relMin.z, relMin.y);
+              glm::ivec3 zMax(relMax.x, relMax.z, relMax.y);
+
+              int txMin = zMin.x / kTileSize;
+              int txMax = zMax.x / kTileSize;
+              int tyMin = zMin.y / kTileSize;
+              int tyMax = zMax.y / kTileSize;
+              int tzMin = zMin.z / kTileSize;
+              int tzMax = zMax.z / kTileSize;
+
+              for (int tz = tzMin; tz <= tzMax; tz++)
               {
-                  for (uint32_t dy = 0u; dy < nodeDim; dy++)
+                  int czMin = std::max(zMin.z, tz * kTileSize);
+                  int czMax = std::min(zMax.z, (tz + 1) * kTileSize - 1);
+                  for (int ty = tyMin; ty <= tyMax; ty++)
                   {
-                      for (uint32_t dx = 0u; dx < nodeDim; dx++)
+                      int cyMin = std::max(zMin.y, ty * kTileSize);
+                      int cyMax = std::min(zMax.y, (ty + 1) * kTileSize - 1);
+                      for (int tx = txMin; tx <= txMax; tx++)
                       {
-                          glm::ivec3 rel = (offset + glm::ivec3(static_cast<int>(dx), static_cast<int>(dy), static_cast<int>(dz))) - minCoord;
-                          uint32_t   vx  = static_cast<uint32_t>(rel.x);
-                          uint32_t   vy  = static_cast<uint32_t>(rel.z);
-                          uint32_t   vz  = static_cast<uint32_t>(rel.y);
-                          if (vx < sizeX && vy < sizeY && vz < sizeZ)
+                          int cxMin = std::max(zMin.x, tx * kTileSize);
+                          int cxMax = std::min(zMax.x, (tx + 1) * kTileSize - 1);
+
+                          glm::ivec3                clampedMin(cxMin, cyMin, czMin);
+                          glm::ivec3                clampedMax(cxMax, cyMax, czMax);
+                          std::tuple<int, int, int> key(tx, ty, tz);
+                          auto                      it = tileIndices.find(key);
+                          if (it == tileIndices.end())
                           {
-                              voxelData[vx + vy * sizeX + vz * sizeX * sizeY] = node.value;
+                              size_t idx       = tileMins.size();
+                              tileIndices[key] = idx;
+                              tileMins.push_back(clampedMin);
+                              tileMaxs.push_back(clampedMax);
+                          }
+                          else
+                          {
+                              tileMins[it->second] = glm::min(tileMins[it->second], clampedMin);
+                              tileMaxs[it->second] = glm::max(tileMaxs[it->second], clampedMax);
                           }
                       }
                   }
               }
           });
 
-        ogt_vox_model model{};
-        model.size_x     = sizeX;
-        model.size_y     = sizeY;
-        model.size_z     = sizeZ;
-        model.voxel_data = voxelData.data();
+        size_t                            tileCount = tileMins.size();
+        std::vector<std::vector<uint8_t>> tileVoxels(tileCount);
+        std::vector<glm::uvec3>           tileSizes(tileCount);
+        for (size_t i = 0; i < tileCount; i++)
+        {
+            glm::ivec3 extent = (tileMaxs[i] - tileMins[i]) + glm::ivec3(1);
+            tileSizes[i]      = glm::uvec3(static_cast<uint32_t>(extent.x), static_cast<uint32_t>(extent.y), static_cast<uint32_t>(extent.z));
+            tileVoxels[i].assign(static_cast<size_t>(tileSizes[i].x) * static_cast<size_t>(tileSizes[i].y) * static_cast<size_t>(tileSizes[i].z), 0u);
+        }
 
-        const ogt_vox_model* models[1] = { &model };
+        // Pass 3: fill voxel data per tile.
+        svo.traverseLeaves(
+          [&](const SVONode<uint8_t>& node, const glm::ivec3& offset, uint32_t nodeDim, int)
+          {
+              if (node.value == 0u)
+              {
+                  return;
+              }
+              glm::ivec3 relMin = offset - minCoord;
+              glm::ivec3 relMax = (offset + glm::ivec3(static_cast<int>(nodeDim) - 1)) - minCoord;
+
+              glm::ivec3 zMin(relMin.x, relMin.z, relMin.y);
+              glm::ivec3 zMax(relMax.x, relMax.z, relMax.y);
+
+              int txMin = zMin.x / kTileSize;
+              int txMax = zMax.x / kTileSize;
+              int tyMin = zMin.y / kTileSize;
+              int tyMax = zMax.y / kTileSize;
+              int tzMin = zMin.z / kTileSize;
+              int tzMax = zMax.z / kTileSize;
+
+              for (int tz = tzMin; tz <= tzMax; tz++)
+              {
+                  int czMin = std::max(zMin.z, tz * kTileSize);
+                  int czMax = std::min(zMax.z, (tz + 1) * kTileSize - 1);
+                  for (int ty = tyMin; ty <= tyMax; ty++)
+                  {
+                      int cyMin = std::max(zMin.y, ty * kTileSize);
+                      int cyMax = std::min(zMax.y, (ty + 1) * kTileSize - 1);
+                      for (int tx = txMin; tx <= txMax; tx++)
+                      {
+                          int cxMin = std::max(zMin.x, tx * kTileSize);
+                          int cxMax = std::min(zMax.x, (tx + 1) * kTileSize - 1);
+
+                          size_t                tileIdx = tileIndices[std::tuple<int, int, int>(tx, ty, tz)];
+                          const glm::ivec3&     tMin    = tileMins[tileIdx];
+                          const glm::uvec3&     tSize   = tileSizes[tileIdx];
+                          std::vector<uint8_t>& grid    = tileVoxels[tileIdx];
+                          size_t                spanX   = static_cast<size_t>(cxMax - cxMin + 1);
+                          size_t                localX0 = static_cast<size_t>(cxMin - tMin.x);
+                          size_t                strideY = static_cast<size_t>(tSize.x);
+                          size_t                strideZ = static_cast<size_t>(tSize.x) * static_cast<size_t>(tSize.y);
+
+                          for (int vz = czMin; vz <= czMax; vz++)
+                          {
+                              size_t zOff = static_cast<size_t>(vz - tMin.z) * strideZ;
+                              for (int vy = cyMin; vy <= cyMax; vy++)
+                              {
+                                  size_t rowOff = zOff + static_cast<size_t>(vy - tMin.y) * strideY + localX0;
+                                  std::fill_n(grid.data() + rowOff, spanX, node.value);
+                              }
+                          }
+                      }
+                  }
+              }
+          });
+
+        std::vector<ogt_vox_model>        models(tileCount);
+        std::vector<const ogt_vox_model*> modelPtrs(tileCount);
+        std::vector<ogt_vox_instance>     instances(tileCount);
+        std::vector<std::string>          instanceNames(tileCount);
+
+        for (size_t i = 0; i < tileCount; i++)
+        {
+            models[i]            = {};
+            models[i].size_x     = tileSizes[i].x;
+            models[i].size_y     = tileSizes[i].y;
+            models[i].size_z     = tileSizes[i].z;
+            models[i].voxel_data = tileVoxels[i].data();
+            modelPtrs[i]         = &models[i];
+
+            instanceNames[i]           = "Tile_" + std::to_string(i);
+            instances[i]               = {};
+            instances[i].name          = instanceNames[i].c_str();
+            instances[i].transform     = ogt_vox_transform_get_identity();
+            instances[i].transform.m30 = static_cast<float>(tileMins[i].x + static_cast<int>(tileSizes[i].x / 2u));
+            instances[i].transform.m31 = static_cast<float>(tileMins[i].y + static_cast<int>(tileSizes[i].y / 2u));
+            instances[i].transform.m32 = static_cast<float>(tileMins[i].z + static_cast<int>(tileSizes[i].z / 2u));
+            instances[i].model_index   = static_cast<uint32_t>(i);
+            instances[i].layer_index   = 0u;
+            instances[i].group_index   = 0u;
+            instances[i].hidden        = false;
+        }
 
         ogt_vox_group rootGroup{};
         rootGroup.transform          = ogt_vox_transform_get_identity();
@@ -234,19 +351,11 @@ namespace CADacomb
         layer.name   = "Default";
         layer.hidden = false;
 
-        ogt_vox_instance instance{};
-        instance.name        = "Model";
-        instance.transform   = ogt_vox_transform_get_identity();
-        instance.model_index = 0u;
-        instance.layer_index = 0u;
-        instance.group_index = 0u;
-        instance.hidden      = false;
-
         ogt_vox_scene scene{};
-        scene.num_models    = 1u;
-        scene.models        = models;
-        scene.num_instances = 1u;
-        scene.instances     = &instance;
+        scene.num_models    = static_cast<uint32_t>(tileCount);
+        scene.models        = modelPtrs.data();
+        scene.num_instances = static_cast<uint32_t>(tileCount);
+        scene.instances     = instances.data();
         scene.num_layers    = 1u;
         scene.layers        = &layer;
         scene.num_groups    = 1u;
@@ -326,6 +435,41 @@ namespace CADacomb
         CHECK(loaded.colorTable.getColor(1).r == Catch::Approx(1.0f).margin(0.02f));
         CHECK(loaded.colorTable.getColor(2).g == Catch::Approx(1.0f).margin(0.02f));
         CHECK(loaded.colorTable.getColor(3).b == Catch::Approx(1.0f).margin(0.02f));
+    }
+
+    TEST_CASE("VoxIO/MultiModelTilingRoundTripAbove256")
+    {
+        SVO<uint8_t> svo(512u, static_cast<uint8_t>(0), MostPrevalentExceptMergeStrategy<uint8_t, 0>::instance());
+        svo.setVoxel(glm::ivec3(0, 0, 0), static_cast<uint8_t>(1));
+        svo.setVoxel(glm::ivec3(255, 10, 20), static_cast<uint8_t>(2));
+        svo.setVoxel(glm::ivec3(256, 10, 20), static_cast<uint8_t>(3));
+        svo.setVoxel(glm::ivec3(300, 310, 400), static_cast<uint8_t>(4));
+        svo.setVoxel(glm::ivec3(511, 511, 511), static_cast<uint8_t>(5));
+
+        Interpolation::ColorTable palette({ Interpolation::Color(0.0f, 0.0f, 0.0f, 0.0f),
+                                            Interpolation::Color::fromSRGB(1.0f, 0.0f, 0.0f, 1.0f),
+                                            Interpolation::Color::fromSRGB(0.0f, 1.0f, 0.0f, 1.0f),
+                                            Interpolation::Color::fromSRGB(0.0f, 0.0f, 1.0f, 1.0f),
+                                            Interpolation::Color::fromSRGB(1.0f, 1.0f, 0.0f, 1.0f),
+                                            Interpolation::Color::fromSRGB(1.0f, 0.0f, 1.0f, 1.0f) });
+
+        std::vector<uint8_t> bytes = VoxIO::saveToBytes(svo, palette);
+        REQUIRE_FALSE(bytes.empty());
+
+        VoxSceneData loaded = VoxIO::loadFromBytes(bytes);
+        REQUIRE(loaded.hasSVO());
+        CHECK(loaded.svo->getDimension() == 512u);
+        CHECK(loaded.svo->getVoxel(glm::ivec3(0, 0, 0)) == 1u);
+        CHECK(loaded.svo->getVoxel(glm::ivec3(255, 10, 20)) == 2u);
+        CHECK(loaded.svo->getVoxel(glm::ivec3(256, 10, 20)) == 3u);
+        CHECK(loaded.svo->getVoxel(glm::ivec3(300, 310, 400)) == 4u);
+        CHECK(loaded.svo->getVoxel(glm::ivec3(511, 511, 511)) == 5u);
+        CHECK(loaded.svo->getVoxel(glm::ivec3(255, 10, 21)) == 0u);
+        CHECK(loaded.svo->getVoxel(glm::ivec3(510, 511, 511)) == 0u);
+        CHECK(loaded.colorTable.getColor(4).r == Catch::Approx(1.0f).margin(0.02f));
+        CHECK(loaded.colorTable.getColor(4).g == Catch::Approx(1.0f).margin(0.02f));
+        CHECK(loaded.colorTable.getColor(5).r == Catch::Approx(1.0f).margin(0.02f));
+        CHECK(loaded.colorTable.getColor(5).b == Catch::Approx(1.0f).margin(0.02f));
     }
 }
 #endif
