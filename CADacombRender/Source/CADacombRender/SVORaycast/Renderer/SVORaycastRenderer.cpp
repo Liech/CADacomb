@@ -4,16 +4,16 @@
 #include "SVORaycast/Beam/SVORaycast_Beam_comp.h"
 #include "SVORaycast/Renderer/SVORaycast_Default_frag.h"
 #include "SVORaycast/Renderer/SVORaycast_vert.h"
-#include "Vulcant/Interface/Resource/VulcantBuffer.h"
-#include "Vulcant/Interface/VulcantComputeCommand.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"
-#include "Vulcant/Interface/VulcantDevice.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicCommand.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicPipeline.h"
-#include "Vulcant/Interface/Resource/VulcantImage.h"
 #include "Vulcant/Interface/Graphic/VulcantRasterizationConfig.h"
+#include "Vulcant/Interface/Resource/VulcantBuffer.h"
+#include "Vulcant/Interface/Resource/VulcantImage.h"
 #include "Vulcant/Interface/Resource/VulcantResource.h"
 #include "Vulcant/Interface/Resource/VulcantSet.h"
+#include "Vulcant/Interface/VulcantComputeCommand.h"
+#include "Vulcant/Interface/VulcantDevice.h"
 #include "Vulcant/Interface/VulcantShader.h"
 
 #include <algorithm>
@@ -43,6 +43,7 @@ namespace CADacomb::Render
         beamDescriptorSet.reset();
         descriptorSet.reset();
         pipeline.reset();
+        paletteBuffer.reset();
         beamBuffer.reset();
         svoNodeBuffer.reset();
         raycastParamsUbo.reset();
@@ -61,23 +62,17 @@ namespace CADacomb::Render
         indirectBuffer   = device.createIndirectBuffer(1, sizeof(uint32_t) * 4);
 
         const std::array<glm::vec3, 36> cubeVertices = {
-            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f),
-            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f),
 
-            glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 1.0f, 1.0f),
-            glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 0.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 1.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(1.0f, 0.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f),
 
-            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 1.0f, 1.0f),
-            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 1.0f), glm::vec3(0.0f, 1.0f, 0.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 1.0f, 1.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 1.0f), glm::vec3(0.0f, 1.0f, 0.0f),
 
-            glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(1.0f, 0.0f, 1.0f),
-            glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f),
+            glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(1.0f, 0.0f, 1.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f),
 
-            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f),
-            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 1.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 1.0f),
 
-            glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f),
-            glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(1.0f, 1.0f, 0.0f)
+            glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 1.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(1.0f, 1.0f, 0.0f)
         };
 
         proxyVertexBuffer = device.createVertexBuffer(cubeVertices.size(), sizeof(glm::vec3), false);
@@ -85,6 +80,11 @@ namespace CADacomb::Render
 
         uint32_t indirectCmd[4] = { 36u, 1u, 0u, 0u };
         indirectBuffer->uploadToGPU(indirectCmd, 1);
+
+        glm::vec4 defaultColor(1.0f);
+        paletteBuffer = device.createBuffer(1, sizeof(glm::vec4), false);
+        paletteBuffer->uploadToGPU(&defaultColor, 1, 0);
+        paletteSize = 0u;
 
         auto vertSpirv = std::vector<uint32_t>(SVORaycast_vert_spirv, SVORaycast_vert_spirv + SVORaycast_vert_spirv_sizeInBytes / sizeof(uint32_t));
         auto fragSpirv = std::vector<uint32_t>(SVORaycast_Default_frag_spirv, SVORaycast_Default_frag_spirv + SVORaycast_Default_frag_spirv_sizeInBytes / sizeof(uint32_t));
@@ -96,7 +96,8 @@ namespace CADacomb::Render
         drawCmd        = device.createGraphicCommand();
     }
 
-    void SVORaycastRenderer::uploadSVO(const CADacomb::SVO<bool>& svo)
+    template<typename T>
+    void SVORaycastRenderer::uploadSVOData(const CADacomb::SVO<T>& svo)
     {
         const auto& rawNodes  = svo.getRaw();
         size_t      nodeCount = rawNodes.size();
@@ -127,7 +128,7 @@ namespace CADacomb::Render
             for (size_t i = 0; i < count; i++)
             {
                 const auto& src        = rawNodes[offset + i];
-                uint32_t    materialId = src.value ? 1u : 0u;
+                uint32_t    materialId = static_cast<uint32_t>(src.value);
                 uint32_t    childPtr   = src.childPointer;
                 uint32_t    validMask  = 0u;
 
@@ -136,7 +137,7 @@ namespace CADacomb::Render
                     for (uint32_t c = 0; c < 8u; c++)
                     {
                         const auto& child = rawNodes[static_cast<size_t>(childPtr) + c];
-                        if (child.value || child.childPointer != 0xFFFFFFFFu)
+                        if (child.value != T{} || child.childPointer != 0xFFFFFFFFu)
                         {
                             validMask |= (1u << c);
                         }
@@ -156,6 +157,44 @@ namespace CADacomb::Render
 
         beamDescriptorSet.reset();
         descriptorSet.reset();
+    }
+
+    void SVORaycastRenderer::uploadSVO(const CADacomb::SVO<bool>& svo)
+    {
+        uploadSVOData(svo);
+    }
+
+    void SVORaycastRenderer::uploadSVO(const CADacomb::SVO<uint8_t>& svo)
+    {
+        uploadSVOData(svo);
+    }
+
+    void SVORaycastRenderer::setColorTable(const CADacomb::Interpolation::ColorTable& colorTable)
+    {
+        if (colorTable.isEmpty())
+        {
+            clearColorTable();
+            return;
+        }
+
+        drawCmd->wait();
+        const std::vector<CADacomb::Interpolation::Color>& colors = colorTable.getColors();
+        std::vector<glm::vec4>                             gpuColors;
+        gpuColors.reserve(colors.size());
+        for (const CADacomb::Interpolation::Color& color : colors)
+        {
+            gpuColors.emplace_back(color.r, color.g, color.b, color.a);
+        }
+
+        paletteBuffer = device.createBuffer(gpuColors.size(), sizeof(glm::vec4), false);
+        paletteBuffer->uploadToGPU(gpuColors.data(), gpuColors.size(), 0);
+        paletteSize = static_cast<uint32_t>(gpuColors.size());
+        descriptorSet.reset();
+    }
+
+    void SVORaycastRenderer::clearColorTable()
+    {
+        paletteSize = 0u;
     }
 
     void SVORaycastRenderer::invalidatePipeline()
@@ -189,7 +228,7 @@ namespace CADacomb::Render
         if (!descriptorSet)
         {
             std::vector<std::vector<std::shared_ptr<Vulcant::VulcantResource>>> sets;
-            sets.push_back({ sceneDataUbo->asResource(), raycastParamsUbo->asResource(), svoNodeBuffer->asResource(), beamBuffer->asResource() });
+            sets.push_back({ sceneDataUbo->asResource(), raycastParamsUbo->asResource(), svoNodeBuffer->asResource(), beamBuffer->asResource(), paletteBuffer->asResource() });
             descriptorSet = device.createSet(sets, *fragShader);
         }
     }
@@ -243,6 +282,7 @@ namespace CADacomb::Render
         raycastParams.beamHeight    = beamHeight;
         raycastParams.beamTileSize  = beamTileSize;
         raycastParams.beamEnabled   = 1u;
+        raycastParams.paletteSize   = paletteSize;
         raycastParamsUbo->uploadToGPU(&raycastParams, 1);
 
         glm::ivec3 beamGroups(static_cast<int>((beamWidth + 7u) / 8u), static_cast<int>((beamHeight + 7u) / 8u), 1);

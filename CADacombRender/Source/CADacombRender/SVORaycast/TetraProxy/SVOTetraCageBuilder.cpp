@@ -10,7 +10,8 @@ namespace CADacomb::Render
 
     SVOTetraCageBuilder::~SVOTetraCageBuilder() {}
 
-    bool SVOTetraCageBuilder::isCellOccupied(const CADacomb::SVO<bool>& svo, uint32_t cx, uint32_t cy, uint32_t cz, uint32_t cellSize)
+    template<typename T>
+    bool SVOTetraCageBuilder::isCellOccupied(const CADacomb::SVO<T>& svo, uint32_t cx, uint32_t cy, uint32_t cz, uint32_t cellSize)
     {
         const auto& nodes   = svo.getRaw();
         uint32_t    nodeIdx = 0u;
@@ -27,7 +28,7 @@ namespace CADacomb::Render
             const auto& node = nodes[nodeIdx];
             if (node.childPointer == 0xFFFFFFFFu)
             {
-                return node.value;
+                return node.value != T{};
             }
 
             uint32_t half   = curSize >> 1u;
@@ -53,7 +54,7 @@ namespace CADacomb::Render
         }
 
         const auto& cellNode = nodes[nodeIdx];
-        return cellNode.value || (cellNode.childPointer != 0xFFFFFFFFu);
+        return (cellNode.value != T{}) || (cellNode.childPointer != 0xFFFFFFFFu);
     }
 
     uint32_t SVOTetraCageBuilder::clampPowerOfTwo(uint32_t value, uint32_t maxValue)
@@ -107,12 +108,13 @@ namespace CADacomb::Render
         }
     }
 
-    void SVOTetraCageBuilder::build(const CADacomb::SVO<bool>&       svo,
-                                    const CADacomb::AABB3&           volumeBounds,
-                                    uint32_t                         gridResolution,
-                                    std::vector<GPUTetraVertex>&     outVertices,
-                                    std::vector<GPUTetrahedron>&     outTetrahedra,
-                                    std::vector<TetraSurfaceVertex>& outSurfaceVertices)
+    template<typename T>
+    void SVOTetraCageBuilder::buildFromSVO(const CADacomb::SVO<T>&          svo,
+                                           const CADacomb::AABB3&           volumeBounds,
+                                           uint32_t                         gridResolution,
+                                           std::vector<GPUTetraVertex>&     outVertices,
+                                           std::vector<GPUTetrahedron>&     outTetrahedra,
+                                           std::vector<TetraSurfaceVertex>& outSurfaceVertices)
     {
         outVertices.clear();
         outTetrahedra.clear();
@@ -256,6 +258,26 @@ namespace CADacomb::Render
                 outSurfaceVertices.emplace_back(vc, packedTetFace);
             }
         }
+    }
+
+    void SVOTetraCageBuilder::build(const CADacomb::SVO<bool>&       svo,
+                                    const CADacomb::AABB3&           volumeBounds,
+                                    uint32_t                         gridResolution,
+                                    std::vector<GPUTetraVertex>&     outVertices,
+                                    std::vector<GPUTetrahedron>&     outTetrahedra,
+                                    std::vector<TetraSurfaceVertex>& outSurfaceVertices)
+    {
+        buildFromSVO(svo, volumeBounds, gridResolution, outVertices, outTetrahedra, outSurfaceVertices);
+    }
+
+    void SVOTetraCageBuilder::build(const CADacomb::SVO<uint8_t>&    svo,
+                                    const CADacomb::AABB3&           volumeBounds,
+                                    uint32_t                         gridResolution,
+                                    std::vector<GPUTetraVertex>&     outVertices,
+                                    std::vector<GPUTetrahedron>&     outTetrahedra,
+                                    std::vector<TetraSurfaceVertex>& outSurfaceVertices)
+    {
+        buildFromSVO(svo, volumeBounds, gridResolution, outVertices, outTetrahedra, outSurfaceVertices);
     }
 }
 

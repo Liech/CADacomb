@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "CADacomb/Interpolation/ColorTable.h"
 #include "CADacomb/Util/AABB3.h"
 #include "CADacomb/Volume/SVO/SVO.h"
 #include "CADacombRender/SVORaycast/Pipeline/SVORaycastParams.h"
@@ -34,6 +35,9 @@ namespace CADacomb::Render
         virtual ~SVOTetraRaycastRenderer();
 
         void uploadSVO(const CADacomb::SVO<bool>& svo, const CADacomb::AABB3& volumeBounds, uint32_t cageGridResolution = 4u);
+        void uploadSVO(const CADacomb::SVO<uint8_t>& svo, const CADacomb::AABB3& volumeBounds, uint32_t cageGridResolution = 4u);
+        void setColorTable(const CADacomb::Interpolation::ColorTable& colorTable);
+        void clearColorTable();
         void deformSine(const CADacomb::AABB3& volumeBounds, float timeSeconds, float amplitudeFactor = 0.08f);
         void uploadDeformedVertices(const std::vector<GPUTetraVertex>& verticesInput);
 
@@ -51,6 +55,8 @@ namespace CADacomb::Render
         uint32_t getUploadedDimension() const;
 
       private:
+        template<typename T>
+        void    uploadSVOData(const CADacomb::SVO<T>& svo, const CADacomb::AABB3& volumeBounds, uint32_t cageGridResolution);
         void    initializeResources();
         void    ensurePipeline(Vulcant::VulcantImage& colorTarget, Vulcant::VulcantImage& normalTarget, Vulcant::VulcantImage& depthTarget);
         void    invalidatePipeline();
@@ -68,13 +74,15 @@ namespace CADacomb::Render
         std::unique_ptr<Vulcant::VulcantBuffer>          svoNodeBuffer;
         std::unique_ptr<Vulcant::VulcantBuffer>          tetraVertexBuffer;
         std::unique_ptr<Vulcant::VulcantBuffer>          tetraBuffer;
+        std::unique_ptr<Vulcant::VulcantBuffer>          paletteBuffer;
         std::unique_ptr<Vulcant::VulcantGraphicCommand>  drawCmd;
         std::vector<GPUTetraVertex>                      cageVertices;
         std::vector<GPUTetrahedron>                      cageTetrahedra;
         std::vector<TetraSurfaceVertex>                  surfaceVertices;
         SVORaycastParams                                 raycastParams;
-        const Vulcant::VulcantImage*                     lastColorTarget   = nullptr;
+        const Vulcant::VulcantImage*                     lastColorTarget = nullptr;
         glm::ivec2                                       lastResolution{ 0, 0 };
         uint32_t                                         uploadedDimension = 0;
+        uint32_t                                         paletteSize       = 0;
     };
 }

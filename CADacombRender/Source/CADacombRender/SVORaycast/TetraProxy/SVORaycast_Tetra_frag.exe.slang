@@ -17,6 +17,7 @@ import SVORaycast.TetraProxy.TetrahedronProxy;
 [[vk::binding(2, 0)]] StructuredBuffer<GPUSVONode>     svoNodes;
 [[vk::binding(3, 0)]] StructuredBuffer<GPUTetraVertex> tetraVertices;
 [[vk::binding(4, 0)]] StructuredBuffer<GPUTetrahedron> tetrahedra;
+[[vk::binding(5, 0)]] StructuredBuffer<float4>         paletteColors;
 
 [shader("fragment")]
 RaycastFragmentOutput main(TetraProxyVertexOutput input)
@@ -77,11 +78,18 @@ RaycastFragmentOutput main(TetraProxyVertexOutput input)
 
     float3 hitNormalView = normalize(mul((float3x3)scene.viewMatrix, traceResult.hitNormalWorld));
 
+    float3 baseColor = raycastParams.baseColor.rgb;
+    if (raycastParams.paletteSize > 0u)
+    {
+        uint colorIndex = min(traceResult.svoHit.value, raycastParams.paletteSize - 1u);
+        baseColor       = paletteColors[colorIndex].rgb;
+    }
+
     SVOShadeContext shadeCtx;
     shadeCtx.hit        = traceResult.svoHit;
     shadeCtx.posWorld   = traceResult.hitWorldPos;
     shadeCtx.normalView = hitNormalView;
-    shadeCtx.baseColor  = raycastParams.baseColor.rgb;
+    shadeCtx.baseColor  = baseColor;
 
     DirectionalSVOShading shading;
     float3                shadedColor = shading.shade(shadeCtx);

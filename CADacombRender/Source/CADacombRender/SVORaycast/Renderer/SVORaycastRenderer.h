@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "CADacomb/Interpolation/ColorTable.h"
 #include "CADacomb/Util/AABB3.h"
 #include "CADacomb/Volume/SVO/SVO.h"
 #include "CADacombRender/SVORaycast/Pipeline/SVORaycastParams.h"
@@ -8,6 +9,7 @@
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <memory>
+#include <vector>
 
 namespace Vulcant
 {
@@ -31,6 +33,9 @@ namespace CADacomb::Render
         virtual ~SVORaycastRenderer();
 
         void uploadSVO(const CADacomb::SVO<bool>& svo);
+        void uploadSVO(const CADacomb::SVO<uint8_t>& svo);
+        void setColorTable(const CADacomb::Interpolation::ColorTable& colorTable);
+        void clearColorTable();
 
         void render(Vulcant::VulcantImage&             colorTarget,
                     Vulcant::VulcantImage&             normalTarget,
@@ -46,6 +51,8 @@ namespace CADacomb::Render
         uint32_t getUploadedDimension() const;
 
       private:
+        template<typename T>
+        void uploadSVOData(const CADacomb::SVO<T>& svo);
         void initializeResources();
         void ensurePipeline(Vulcant::VulcantImage& colorTarget, Vulcant::VulcantImage& normalTarget, Vulcant::VulcantImage& depthTarget);
         void invalidatePipeline();
@@ -63,6 +70,7 @@ namespace CADacomb::Render
         std::unique_ptr<Vulcant::VulcantBuffer>          raycastParamsUbo;
         std::unique_ptr<Vulcant::VulcantBuffer>          svoNodeBuffer;
         std::unique_ptr<Vulcant::VulcantBuffer>          beamBuffer;
+        std::unique_ptr<Vulcant::VulcantBuffer>          paletteBuffer;
         std::unique_ptr<Vulcant::VulcantComputeCommand>  beamCmd;
         std::unique_ptr<Vulcant::VulcantGraphicCommand>  drawCmd;
         SVORaycastParams                                 raycastParams;
@@ -73,5 +81,6 @@ namespace CADacomb::Render
         uint32_t                                         beamTileSize      = 8;
         size_t                                           uploadedNodeCount = 0;
         uint32_t                                         uploadedDimension = 0;
+        uint32_t                                         paletteSize       = 0;
     };
 }

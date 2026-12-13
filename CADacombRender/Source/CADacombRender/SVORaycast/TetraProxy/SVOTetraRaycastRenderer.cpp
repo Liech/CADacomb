@@ -5,15 +5,15 @@
 #include "CADacombRender/SVORaycast/TetraProxy/TetraSineDeformer.h"
 #include "SVORaycast/TetraProxy/SVORaycast_Tetra_frag.h"
 #include "SVORaycast/TetraProxy/SVORaycast_Tetra_vert.h"
-#include "Vulcant/Interface/Resource/VulcantBuffer.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"
-#include "Vulcant/Interface/VulcantDevice.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicCommand.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicPipeline.h"
-#include "Vulcant/Interface/Resource/VulcantImage.h"
 #include "Vulcant/Interface/Graphic/VulcantRasterizationConfig.h"
+#include "Vulcant/Interface/Resource/VulcantBuffer.h"
+#include "Vulcant/Interface/Resource/VulcantImage.h"
 #include "Vulcant/Interface/Resource/VulcantResource.h"
 #include "Vulcant/Interface/Resource/VulcantSet.h"
+#include "Vulcant/Interface/VulcantDevice.h"
 #include "Vulcant/Interface/VulcantShader.h"
 
 #include <algorithm>
@@ -36,6 +36,7 @@ namespace CADacomb::Render
         }
         descriptorSet.reset();
         pipeline.reset();
+        paletteBuffer.reset();
         tetraBuffer.reset();
         tetraVertexBuffer.reset();
         svoNodeBuffer.reset();
@@ -53,6 +54,11 @@ namespace CADacomb::Render
         raycastParamsUbo = device.createUniform(1, sizeof(SVORaycastParams));
         indirectBuffer   = device.createIndirectBuffer(1, sizeof(uint32_t) * 4);
 
+        glm::vec4 defaultColor(1.0f);
+        paletteBuffer = device.createBuffer(1, sizeof(glm::vec4), false);
+        paletteBuffer->uploadToGPU(&defaultColor, 1, 0);
+        paletteSize = 0u;
+
         auto vertSpirv = std::vector<uint32_t>(SVORaycast_Tetra_vert_spirv, SVORaycast_Tetra_vert_spirv + SVORaycast_Tetra_vert_spirv_sizeInBytes / sizeof(uint32_t));
         auto fragSpirv = std::vector<uint32_t>(SVORaycast_Tetra_frag_spirv, SVORaycast_Tetra_frag_spirv + SVORaycast_Tetra_frag_spirv_sizeInBytes / sizeof(uint32_t));
         vertShader     = device.createShader(vertSpirv);
@@ -60,7 +66,8 @@ namespace CADacomb::Render
         drawCmd        = device.createGraphicCommand();
     }
 
-    void SVOTetraRaycastRenderer::uploadSVO(const CADacomb::SVO<bool>& svo, const CADacomb::AABB3& volumeBounds, uint32_t cageGridResolution)
+    template<typename T>
+    void SVOTetraRaycastRenderer::uploadSVOData(const CADacomb::SVO<T>& svo, const CADacomb::AABB3& volumeBounds, uint32_t cageGridResolution)
     {
         const auto& rawNodes  = svo.getRaw();
         size_t      nodeCount = rawNodes.size();
@@ -94,7 +101,7 @@ namespace CADacomb::Render
             for (size_t i = 0; i < count; i++)
             {
                 const auto& src        = rawNodes[offset + i];
-                uint32_t    materialId = src.value ? 1u : 0u;
+                uint32_t    materialId = static_cast<uint32_t>(src.value);
                 uint32_t    childPtr   = src.childPointer;
                 uint32_t    validMask  = 0u;
 
@@ -103,7 +110,7 @@ namespace CADacomb::Render
                     for (uint32_t c = 0; c < 8u; c++)
                     {
                         const auto& child = rawNodes[static_cast<size_t>(childPtr) + c];
-                        if (child.value || child.childPointer != 0xFFFFFFFFu)
+                        if (child.value != T{} || child.childPointer != 0xFFFFFFFFu)
                         {
                             validMask |= (1u << c);
                         }
@@ -134,6 +141,44 @@ namespace CADacomb::Render
         indirectBuffer->uploadToGPU(indirectCmd, 1);
 
         descriptorSet.reset();
+    }
+
+    void SVOTetraRaycastRenderer::uploadSVO(const CADacomb::SVO<bool>& svo, const CADacomb::AABB3& volumeBounds, uint32_t cageGridResolution)
+    {
+        uploadSVOData(svo, volumeBounds, cageGridResolution);
+    }
+
+    void SVOTetraRaycastRenderer::uploadSVO(const CADacomb::SVO<uint8_t>& svo, const CADacomb::AABB3& volumeBounds, uint32_t cageGridResolution)
+    {
+        uploadSVOData(svo, volumeBounds, cageGridResolution);
+    }
+
+    void SVOTetraRaycastRenderer::setColorTable(const CADacomb::Interpolation::ColorTable& colorTable)
+    {
+        if (colorTable.isEmpty())
+        {
+            clearColorTable();
+            return;
+        }
+
+        drawCmd->wait();
+        const std::vector<CADacomb::Interpolation::Color>& colors = colorTable.getColors();
+        std::vector<glm::vec4>                             gpuColors;
+        gpuColors.reserve(colors.size());
+        for (const CADacomb::Interpolation::Color& color : colors)
+        {
+            gpuColors.emplace_back(color.r, color.g, color.b, color.a);
+        }
+
+        paletteBuffer = device.createBuffer(gpuColors.size(), sizeof(glm::vec4), false);
+        paletteBuffer->uploadToGPU(gpuColors.data(), gpuColors.size(), 0);
+        paletteSize = static_cast<uint32_t>(gpuColors.size());
+        descriptorSet.reset();
+    }
+
+    void SVOTetraRaycastRenderer::clearColorTable()
+    {
+        paletteSize = 0u;
     }
 
     void SVOTetraRaycastRenderer::deformSine(const CADacomb::AABB3& volumeBounds, float timeSeconds, float amplitudeFactor)
@@ -215,11 +260,8 @@ namespace CADacomb::Render
         if (!descriptorSet)
         {
             std::vector<std::vector<std::shared_ptr<Vulcant::VulcantResource>>> sets;
-            sets.push_back({ sceneDataUbo->asResource(),
-                             raycastParamsUbo->asResource(),
-                             svoNodeBuffer->asResource(),
-                             tetraVertexBuffer->asResource(),
-                             tetraBuffer->asResource() });
+            sets.push_back(
+              { sceneDataUbo->asResource(), raycastParamsUbo->asResource(), svoNodeBuffer->asResource(), tetraVertexBuffer->asResource(), tetraBuffer->asResource(), paletteBuffer->asResource() });
             descriptorSet = device.createSet(sets, *fragShader);
         }
     }
@@ -270,6 +312,7 @@ namespace CADacomb::Render
         raycastParams.pixelLodScale  = std::max(0.25f, pixelLodScale);
         raycastParams.beamEnabled    = 0u;
         raycastParams.cameraTetIndex = findCameraTetrahedron(localCamPos);
+        raycastParams.paletteSize    = paletteSize;
         raycastParamsUbo->uploadToGPU(&raycastParams, 1);
 
         drawCmd->wait();

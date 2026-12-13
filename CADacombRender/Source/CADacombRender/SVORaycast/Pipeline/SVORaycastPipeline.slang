@@ -20,6 +20,7 @@ import SVORaycast.Traversal.SVODDATraversal;
 [[vk::binding(1, 0)]] public ConstantBuffer<SVORaycastParams> raycastParams;
 [[vk::binding(2, 0)]] public StructuredBuffer<GPUSVONode>     svoNodes;
 [[vk::binding(3, 0)]] public StructuredBuffer<float>          beamDepths;
+[[vk::binding(4, 0)]] public StructuredBuffer<float4>         paletteColors;
 
 public ProxyVertexOutput buildProxyVertex(ProxyVertexInput input)
 {
@@ -73,11 +74,18 @@ public RaycastFragmentOutput executeRaycastFragment<TStorage : ISVOStorage, TPro
     float3 hitNormalWrld = proxy.voxelNormalToWorld(hit.normalLocal);
     float3 hitNormalView = normalize(mul((float3x3)scene.viewMatrix, hitNormalWrld));
 
+    float3 baseColor = raycastParams.baseColor.rgb;
+    if (raycastParams.paletteSize > 0u)
+    {
+        uint colorIndex = min(hit.value, raycastParams.paletteSize - 1u);
+        baseColor       = paletteColors[colorIndex].rgb;
+    }
+
     SVOShadeContext shadeCtx;
     shadeCtx.hit        = hit;
     shadeCtx.posWorld   = hitWorldPos;
     shadeCtx.normalView = hitNormalView;
-    shadeCtx.baseColor  = raycastParams.baseColor.rgb;
+    shadeCtx.baseColor  = baseColor;
 
     float3 shadedColor = shading.shade(shadeCtx);
 

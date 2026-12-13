@@ -684,6 +684,8 @@ set(Interpolation_Files
      "Source/CADacomb/Interpolation/Gradient.cpp"
      "Source/CADacomb/Interpolation/ColorGradient.h"
      "Source/CADacomb/Interpolation/ColorGradient.cpp"
+     "Source/CADacomb/Interpolation/ColorTable.h"
+     "Source/CADacomb/Interpolation/ColorTable.cpp"
 )
 source_group("Source/Interpolation" FILES ${Interpolation_Files})
 

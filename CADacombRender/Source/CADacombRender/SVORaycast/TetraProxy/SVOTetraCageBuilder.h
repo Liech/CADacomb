@@ -24,9 +24,23 @@ namespace CADacomb::Render
                           std::vector<GPUTetraVertex>&     outVertices,
                           std::vector<GPUTetrahedron>&     outTetrahedra,
                           std::vector<TetraSurfaceVertex>& outSurfaceVertices);
+        static void build(const CADacomb::SVO<uint8_t>&    svo,
+                          const CADacomb::AABB3&           volumeBounds,
+                          uint32_t                         gridResolution,
+                          std::vector<GPUTetraVertex>&     outVertices,
+                          std::vector<GPUTetrahedron>&     outTetrahedra,
+                          std::vector<TetraSurfaceVertex>& outSurfaceVertices);
 
       private:
-        static bool     isCellOccupied(const CADacomb::SVO<bool>& svo, uint32_t cx, uint32_t cy, uint32_t cz, uint32_t cellSize);
+        template<typename T>
+        static void buildFromSVO(const CADacomb::SVO<T>&          svo,
+                                 const CADacomb::AABB3&           volumeBounds,
+                                 uint32_t                         gridResolution,
+                                 std::vector<GPUTetraVertex>&     outVertices,
+                                 std::vector<GPUTetrahedron>&     outTetrahedra,
+                                 std::vector<TetraSurfaceVertex>& outSurfaceVertices);
+        template<typename T>
+        static bool     isCellOccupied(const CADacomb::SVO<T>& svo, uint32_t cx, uint32_t cy, uint32_t cz, uint32_t cellSize);
         static uint32_t clampPowerOfTwo(uint32_t value, uint32_t maxValue);
         static int      log2Uint(uint32_t value);
         static uint64_t makeFaceKey(uint32_t a, uint32_t b, uint32_t c);
