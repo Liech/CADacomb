@@ -1,10 +1,14 @@
 ﻿#include "CADacomb/Scene/SceneGraph/SceneGraphSerialization.h"
+#include <cassert>
 
 #include "CADacomb/Scene/SceneGraph/SceneGraph.h"
 #include "CADacomb/Util/GUID.h"
+#include <cassert>
 
+#include <cassert>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 
 namespace CADacomb::SceneGraph
 {
@@ -43,31 +47,21 @@ namespace CADacomb::SceneGraph
                                            std::vector<std::shared_ptr<SceneNode>>& outNodes,
                                            std::vector<PortConnection>&             outConnections)
     {
-        int version = json.at("Version").get<int>();
-        if (version != 1)
-        {
-            throw std::runtime_error("Unsupported SceneGraph version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
-        GUID                                    loadedRootId(json.at("RootNodeId").get<std::string>());
-        std::shared_ptr<SceneNode>              loadedRootNode;
-        std::vector<std::shared_ptr<SceneNode>> loadedNodes;
+        GUID                                                        loadedRootId(json.at("RootNodeId").get<std::string>());
+        std::vector<std::shared_ptr<SceneNode>>                     loadedNodes;
+        std::unordered_map<std::string, std::shared_ptr<SceneNode>> nodesById;
 
         const nlohmann::json& nodesJson = json.at("Nodes");
         for (const nlohmann::json& nodeJson : nodesJson)
         {
-            std::shared_ptr<SceneNode> loadedNode = std::shared_ptr<SceneNode>(SceneNode::fromJson(nodeJson, portFactory));
-            if (loadedNode->getId() == loadedRootId)
-            {
-                loadedRootNode = loadedNode;
-            }
+            std::shared_ptr<SceneNode> loadedNode     = std::shared_ptr<SceneNode>(SceneNode::fromJson(nodeJson, portFactory));
+            nodesById[loadedNode->getId().toString()] = loadedNode;
             loadedNodes.push_back(loadedNode);
         }
 
-        if (loadedRootNode == nullptr)
-        {
-            throw std::runtime_error("RootNodeId not found in SceneGraph JSON");
-        }
+        std::shared_ptr<SceneNode> loadedRootNode = nodesById.at(loadedRootId.toString());
 
         std::vector<PortConnection> loadedConnections;
         const nlohmann::json&       connectionsJson = json.at("Connections");
@@ -86,7 +80,9 @@ namespace CADacomb::SceneGraph
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
+#include <cassert>
 
+#include <cassert>
 #include <catch2/catch_test_macros.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 

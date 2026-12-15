@@ -1,6 +1,8 @@
 ﻿#include "SplineSampler.h"
+#include <cassert>
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -200,11 +202,7 @@ namespace CADacomb::CAD
 
     void SplineSampler::fromJson(const nlohmann::json& json)
     {
-        int version = json.at("Version").get<int>();
-        if (version != 1)
-        {
-            throw std::runtime_error("Unsupported SplineSampler version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
         clear();
         totalLength = json.at("TotalLength").get<double>();
@@ -369,7 +367,9 @@ namespace CADacomb::CAD
 
 #ifdef ISTESTPROJECT
 #include "CADacomb/CAD/Sm/Kernel/KernelSm.h"
+#include <cassert>
 
+#include <cassert>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 

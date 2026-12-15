@@ -1,6 +1,8 @@
 ﻿#include "AssetRegistry.h"
+#include <cassert>
 
 #include <algorithm>
+#include <cassert>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -261,11 +263,7 @@ namespace CADacomb::Scene
 
     void AssetRegistry::fromJson(const nlohmann::json& json, const AssetFactory& assetFactory, const SceneGraph::PortFactory& portFactory, const ResourceStore& resourceStore)
     {
-        int version = json.at("Version").get<int>();
-        if (version != 1)
-        {
-            throw std::runtime_error("Unsupported AssetRegistry version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
         for (const std::shared_ptr<Asset>& existingAsset : assets)
         {
@@ -426,7 +424,9 @@ namespace CADacomb::Scene
 #include "CADacomb/Binary/Storage/MemoryResourceStore.h"
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
+#include <cassert>
 
+#include <cassert>
 #include <catch2/catch_test_macros.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 

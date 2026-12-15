@@ -1,8 +1,11 @@
 ﻿#include "Asset.h"
+#include <cassert>
 
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
+#include <cassert>
 
+#include <cassert>
 #include <stdexcept>
 
 namespace CADacomb::Scene
@@ -72,11 +75,7 @@ namespace CADacomb::Scene
 
     void Asset::fromJson(const nlohmann::json& json, const ResourceStore&)
     {
-        int version = json.at("Version").get<int>();
-        if (version != 1)
-        {
-            throw std::runtime_error("Unsupported Asset version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
         id   = GUID(json.at("Id").get<std::string>());
         name = json.at("Name").get<std::string>();
@@ -115,7 +114,9 @@ namespace CADacomb::Scene
 
 #ifdef ISTESTPROJECT
 #include "CADacomb/Binary/Storage/MemoryResourceStore.h"
+#include <cassert>
 
+#include <cassert>
 #include <catch2/catch_test_macros.hpp>
 
 class MockSceneAsset : public CADacomb::Scene::Asset

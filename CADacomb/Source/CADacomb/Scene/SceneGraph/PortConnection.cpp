@@ -1,5 +1,7 @@
 ﻿#include "PortConnection.h"
+#include <cassert>
 
+#include <cassert>
 #include <stdexcept>
 #include <string>
 
@@ -39,11 +41,7 @@ namespace CADacomb::SceneGraph
 
     PortConnection PortConnection::fromJson(const nlohmann::json& json)
     {
-        int version = json.at("Version").get<int>();
-        if (version != 1)
-        {
-            throw std::runtime_error("Unsupported PortConnection version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
         PortConnection connection;
         connection.setId(GUID(json.at("Id").get<std::string>()));
@@ -161,6 +159,7 @@ namespace CADacomb::SceneGraph
 }
 
 #ifdef ISTESTPROJECT
+#include <cassert>
 #include <catch2/catch_test_macros.hpp>
 
 TEST_CASE("PortConnection/ConstructionAndSetters")

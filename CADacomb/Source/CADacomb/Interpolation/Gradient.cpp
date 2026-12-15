@@ -1,8 +1,11 @@
 ﻿#include "CADacomb/Interpolation/Gradient.h"
+#include <cassert>
 
 #include "CADacomb/Interpolation/CurveInterpolator.h"
+#include <cassert>
 
 #include <algorithm>
+#include <cassert>
 #include <stdexcept>
 
 namespace CADacomb::Interpolation
@@ -69,10 +72,7 @@ namespace CADacomb::Interpolation
 
     Gradient Gradient::fromJson(const nlohmann::json& json)
     {
-        if (json.at("Version").get<int>() != 1)
-        {
-            throw std::runtime_error("Unsupported Gradient version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
         Gradient gradient;
         gradient.setInterpolation(static_cast<InterpolationCurve>(json.at("Interpolation").get<int>()));
@@ -96,6 +96,7 @@ namespace CADacomb::Interpolation
 }
 
 #ifdef ISTESTPROJECT
+#include <cassert>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 

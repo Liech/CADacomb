@@ -84,12 +84,7 @@ namespace CADacomb::Interpolation
 
     ColorTable ColorTable::fromJson(const nlohmann::json& json)
     {
-        ColorTable table;
-        if (!json.contains("colors") || !json.at("colors").is_array())
-        {
-            return table;
-        }
-
+        ColorTable            table;
         const nlohmann::json& colorsJson = json.at("colors");
         table.colors.reserve(colorsJson.size());
         for (const nlohmann::json& entry : colorsJson)

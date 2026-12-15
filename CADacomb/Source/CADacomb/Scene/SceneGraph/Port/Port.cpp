@@ -1,5 +1,7 @@
 ﻿#include "Port.h"
+#include <cassert>
 
+#include <cassert>
 #include <stdexcept>
 
 namespace CADacomb::SceneGraph
@@ -62,11 +64,7 @@ namespace CADacomb::SceneGraph
 
     void Port::fromJson(const nlohmann::json& json)
     {
-        int version = json.at("Version").get<int>();
-        if (version != 1)
-        {
-            throw std::runtime_error("Unsupported Port version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
         id   = GUID(json.at("Id").get<std::string>());
         name = json.at("Name").get<std::string>();
@@ -94,6 +92,7 @@ namespace CADacomb::SceneGraph
 }
 
 #ifdef ISTESTPROJECT
+#include <cassert>
 #include <catch2/catch_test_macros.hpp>
 
 class MockCompatibilityPort : public CADacomb::SceneGraph::Port

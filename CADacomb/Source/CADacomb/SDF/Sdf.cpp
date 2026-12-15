@@ -1,5 +1,7 @@
 ﻿#include "CADacomb/SDF/Sdf.h"
+#include <cassert>
 
+#include <cassert>
 #include <stdexcept>
 
 namespace CADacomb
@@ -72,11 +74,7 @@ namespace CADacomb
 
     Sdf Sdf::fromJson(const nlohmann::json& json)
     {
-        int version = json.at("Version").get<int>();
-        if (version != 1)
-        {
-            throw std::runtime_error("Unsupported Sdf version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
         Formula               parsedFormula = Formula::fromJson(json.at("Formula"));
         const nlohmann::json& minJson       = json.at("BoundsMin");
@@ -88,6 +86,7 @@ namespace CADacomb
 }
 
 #ifdef ISTESTPROJECT
+#include <cassert>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 

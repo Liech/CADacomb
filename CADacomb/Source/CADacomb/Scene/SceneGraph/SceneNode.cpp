@@ -1,6 +1,8 @@
 ﻿#include "SceneNode.h"
+#include <cassert>
 
 #include <algorithm>
+#include <cassert>
 #include <stdexcept>
 
 namespace CADacomb::SceneGraph
@@ -65,11 +67,7 @@ namespace CADacomb::SceneGraph
 
     std::unique_ptr<SceneNode> SceneNode::fromJson(const nlohmann::json& json, const PortFactory& portFactory)
     {
-        int version = json.at("Version").get<int>();
-        if (version != 1)
-        {
-            throw std::runtime_error("Unsupported SceneNode version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
         std::unique_ptr<SceneNode> node = std::make_unique<SceneNode>();
         node->setId(GUID(json.at("Id").get<std::string>()));
@@ -102,7 +100,9 @@ namespace CADacomb::SceneGraph
 #ifdef ISTESTPROJECT
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
+#include <cassert>
 
+#include <cassert>
 #include <catch2/catch_test_macros.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 

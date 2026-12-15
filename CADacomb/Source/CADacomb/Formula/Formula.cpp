@@ -1,5 +1,7 @@
 ﻿#include "CADacomb/Formula/Formula.h"
+#include <cassert>
 
+#include <cassert>
 #include <stdexcept>
 
 namespace CADacomb
@@ -72,11 +74,7 @@ namespace CADacomb
 
     Formula Formula::fromJson(const nlohmann::json& json)
     {
-        int version = json.at("Version").get<int>();
-        if (version != 1)
-        {
-            throw std::runtime_error("Unsupported Formula version");
-        }
+        assert(json.at("Version").get<int>() == 1);
 
         Formula formula;
         formula.setName(json.at("Name").get<std::string>());
@@ -89,6 +87,7 @@ namespace CADacomb
 }
 
 #ifdef ISTESTPROJECT
+#include <cassert>
 #include <catch2/catch_test_macros.hpp>
 
 TEST_CASE("Formula/JsonRoundTrip")

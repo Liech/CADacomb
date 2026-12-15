@@ -5,6 +5,7 @@
 #include "CADacomb/Scene/SceneGraph/SceneGraphValidation.h"
 
 #include <algorithm>
+#include <cassert>
 #include <stdexcept>
 
 namespace CADacomb::SceneGraph
@@ -249,10 +250,8 @@ namespace CADacomb::SceneGraph
 
         for (const PortConnection& loadedConnection : loadedConnections)
         {
-            if (!connect(loadedConnection))
-            {
-                throw std::runtime_error("Invalid PortConnection in SceneGraph JSON");
-            }
+            bool connected = connect(loadedConnection);
+            assert(connected);
         }
     }
 }
