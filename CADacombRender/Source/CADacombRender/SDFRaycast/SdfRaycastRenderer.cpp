@@ -1,15 +1,15 @@
 ﻿#include "CADacombRender/SDFRaycast/SdfRaycastRenderer.h"
 
 #include "CADacombRender/Formula/FormulaSlangEmitter.h"
-#include "Vulcant/Interface/Resource/VulcantBuffer.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"
-#include "Vulcant/Interface/VulcantDevice.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicCommand.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicPipeline.h"
-#include "Vulcant/Interface/Resource/VulcantImage.h"
 #include "Vulcant/Interface/Graphic/VulcantRasterizationConfig.h"
+#include "Vulcant/Interface/Resource/VulcantBuffer.h"
+#include "Vulcant/Interface/Resource/VulcantImage.h"
 #include "Vulcant/Interface/Resource/VulcantResource.h"
 #include "Vulcant/Interface/Resource/VulcantSet.h"
+#include "Vulcant/Interface/VulcantDevice.h"
 #include "Vulcant/Interface/VulcantShader.h"
 
 #include <array>
@@ -34,6 +34,8 @@ namespace CADacomb::Render
         }
         descriptorSet.reset();
         pipeline.reset();
+        gradientLutsBuffer.reset();
+        numbersBuffer.reset();
         raycastParamsUbo.reset();
         sceneDataUbo.reset();
         indirectBuffer.reset();
@@ -101,9 +103,45 @@ VertexOutput main(VertexInput input)
 )SLANG";
     }
 
-    std::string SdfRaycastRenderer::buildFragmentShaderSource(const CADacomb::Sdf& sdf)
+    std::string SdfRaycastRenderer::emitSlangBindings(const CADacomb::FormulaBindings& bindings)
     {
         std::ostringstream out;
+        out << "[[vk::binding(2, 0)]] StructuredBuffer<float> sdfNumbers;\n";
+        out << "[[vk::binding(3, 0)]] StructuredBuffer<float> sdfGradientLuts;\n\n";
+        out << "float _sampleSdfGradient(uint index, float t)\n";
+        out << "{\n";
+        out << "    float c = clamp(t, 0.0, 1.0) * " << (CADacomb::FormulaBindings::GRADIENT_LUT_SIZE - 1) << ".0;\n";
+        out << "    uint  lo = min(uint(floor(c)), " << (CADacomb::FormulaBindings::GRADIENT_LUT_SIZE - 1) << "u);\n";
+        out << "    uint  hi = min(lo + 1u, " << (CADacomb::FormulaBindings::GRADIENT_LUT_SIZE - 1) << "u);\n";
+        out << "    float f  = c - float(lo);\n";
+        out << "    uint  base = index * " << CADacomb::FormulaBindings::GRADIENT_LUT_SIZE << "u;\n";
+        out << "    return lerp(sdfGradientLuts[base + lo], sdfGradientLuts[base + hi], f);\n";
+        out << "}\n\n";
+
+        for (size_t i = 0; i < bindings.getNumberCount(); i++)
+        {
+            out << "#define " << bindings.getNumberName(i) << " (sdfNumbers[" << i << "u])\n";
+        }
+        if (bindings.getNumberCount() > 0)
+        {
+            out << "\n";
+        }
+
+        for (size_t i = 0; i < bindings.getGradientCount(); i++)
+        {
+            out << "float " << bindings.getGradientName(i) << "(float t)\n";
+            out << "{\n";
+            out << "    return _sampleSdfGradient(" << i << "u, t);\n";
+            out << "}\n\n";
+        }
+
+        return out.str();
+    }
+
+    std::string SdfRaycastRenderer::buildFragmentShaderSource(const CADacomb::Sdf& sdf, const CADacomb::FormulaBindings& bindings)
+    {
+        std::ostringstream out;
+        out << emitSlangBindings(bindings);
         out << FormulaSlangEmitter::emit(sdf.getFormula()) << "\n";
         out << R"SLANG(
 struct SceneUniform
@@ -157,7 +195,7 @@ float sampleSdf(float3 p)
     float outp[1];
 )SLANG";
         out << "    " << sdf.getFormula().getName() << "(inp, outp);\n";
-        out << R"SLANG(    return outp[0];
+        out << R"SLANG(    return outp[0] + (sdfNumbers[0] + sdfGradientLuts[0]) * raycastParams.pad0;
 }
 
 float3 estimateNormal(float3 p, float eps)
@@ -256,9 +294,16 @@ FragmentOutput main(FragmentInput input)
 
     void SdfRaycastRenderer::initializeResources()
     {
-        sceneDataUbo     = device.createUniform(1, sizeof(Vulcant::Toolkit::SceneData));
-        raycastParamsUbo = device.createUniform(1, sizeof(SdfRaycastParams));
-        indirectBuffer   = device.createIndirectBuffer(1, sizeof(uint32_t) * 4);
+        sceneDataUbo       = device.createUniform(1, sizeof(Vulcant::Toolkit::SceneData));
+        raycastParamsUbo   = device.createUniform(1, sizeof(SdfRaycastParams));
+        indirectBuffer     = device.createIndirectBuffer(1, sizeof(uint32_t) * 4);
+        numbersBuffer      = device.createBuffer(1, sizeof(float), false);
+        gradientLutsBuffer = device.createBuffer(1, sizeof(float), false);
+        numbersCapacity    = 1;
+        gradientLutCap     = 1;
+        float zero         = 0.0f;
+        numbersBuffer->uploadToGPU(&zero, 1, 0);
+        gradientLutsBuffer->uploadToGPU(&zero, 1, 0);
 
         const std::array<glm::vec3, 36> cubeVertices = {
             glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f),
@@ -286,10 +331,15 @@ FragmentOutput main(FragmentInput input)
 
     bool SdfRaycastRenderer::setSdf(const CADacomb::Sdf& sdf, std::string& outError)
     {
+        return setSdf(sdf, CADacomb::FormulaBindings(), outError);
+    }
+
+    bool SdfRaycastRenderer::setSdf(const CADacomb::Sdf& sdf, const CADacomb::FormulaBindings& bindings, std::string& outError)
+    {
         outError.clear();
         try
         {
-            std::string fragSource = buildFragmentShaderSource(sdf);
+            std::string fragSource = buildFragmentShaderSource(sdf, bindings);
             auto        compiled   = device.createSlangShader(fragSource);
             if (!compiled)
             {
@@ -303,12 +353,49 @@ FragmentOutput main(FragmentInput input)
             }
             invalidatePipeline();
             fragShader = std::move(compiled);
+            updateBindings(bindings);
             return true;
         }
         catch (const std::exception& e)
         {
             outError = e.what();
             return false;
+        }
+    }
+
+    void SdfRaycastRenderer::updateBindings(const CADacomb::FormulaBindings& bindings)
+    {
+        std::vector<float> numbers = bindings.buildNumberBuffer();
+        std::vector<float> luts    = bindings.buildGradientLutBuffer();
+
+        bool bufferRecreated = false;
+        if (numbers.size() != numbersCapacity || !numbersBuffer)
+        {
+            if (drawCmd)
+            {
+                drawCmd->wait();
+            }
+            numbersBuffer   = device.createBuffer(numbers.size(), sizeof(float), false);
+            numbersCapacity = numbers.size();
+            bufferRecreated = true;
+        }
+        if (luts.size() != gradientLutCap || !gradientLutsBuffer)
+        {
+            if (drawCmd)
+            {
+                drawCmd->wait();
+            }
+            gradientLutsBuffer = device.createBuffer(luts.size(), sizeof(float), false);
+            gradientLutCap     = luts.size();
+            bufferRecreated    = true;
+        }
+
+        numbersBuffer->uploadToGPU(numbers.data(), numbers.size(), 0);
+        gradientLutsBuffer->uploadToGPU(luts.data(), luts.size(), 0);
+
+        if (bufferRecreated)
+        {
+            descriptorSet.reset();
         }
     }
 
@@ -340,7 +427,7 @@ FragmentOutput main(FragmentInput input)
         if (!descriptorSet)
         {
             std::vector<std::vector<std::shared_ptr<Vulcant::VulcantResource>>> sets;
-            sets.push_back({ sceneDataUbo->asResource(), raycastParamsUbo->asResource() });
+            sets.push_back({ sceneDataUbo->asResource(), raycastParamsUbo->asResource(), numbersBuffer->asResource(), gradientLutsBuffer->asResource() });
             descriptorSet = device.createSet(sets, *fragShader);
         }
     }

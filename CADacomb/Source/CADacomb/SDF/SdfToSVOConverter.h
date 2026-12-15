@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "CADacomb/Formula/FormulaBindings.h"
 #include "CADacomb/SDF/Sdf.h"
 #include "CADacomb/Volume/SVO/SVO.h"
 
@@ -17,5 +18,6 @@ namespace CADacomb
         virtual ~SdfToSVOConverter();
 
         static std::unique_ptr<SVO<bool>> convert(const Sdf& sdf, uint32_t dimension, std::string& outError);
+        static std::unique_ptr<SVO<bool>> convert(const Sdf& sdf, const FormulaBindings& bindings, uint32_t dimension, std::string& outError);
     };
 }

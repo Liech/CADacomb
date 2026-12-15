@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "CADacomb/Formula/FormulaBindings.h"
 #include "CADacomb/SDF/Sdf.h"
 #include "CADacomb/Util/AABB3.h"
 #include "CADacombRender/SDFRaycast/SdfRaycastParams.h"
@@ -30,6 +31,8 @@ namespace CADacomb::Render
         virtual ~SdfRaycastRenderer();
 
         bool setSdf(const CADacomb::Sdf& sdf, std::string& outError);
+        bool setSdf(const CADacomb::Sdf& sdf, const CADacomb::FormulaBindings& bindings, std::string& outError);
+        void updateBindings(const CADacomb::FormulaBindings& bindings);
 
         void render(Vulcant::VulcantImage&             colorTarget,
                     Vulcant::VulcantImage&             normalTarget,
@@ -51,7 +54,8 @@ namespace CADacomb::Render
         void               ensurePipeline(Vulcant::VulcantImage& colorTarget, Vulcant::VulcantImage& normalTarget, Vulcant::VulcantImage& depthTarget);
         void               invalidatePipeline();
         static std::string buildVertexShaderSource();
-        static std::string buildFragmentShaderSource(const CADacomb::Sdf& sdf);
+        static std::string buildFragmentShaderSource(const CADacomb::Sdf& sdf, const CADacomb::FormulaBindings& bindings);
+        static std::string emitSlangBindings(const CADacomb::FormulaBindings& bindings);
 
         Vulcant::VulcantDevice&                          device;
         std::unique_ptr<Vulcant::VulcantShader>          vertShader;
@@ -62,9 +66,13 @@ namespace CADacomb::Render
         std::unique_ptr<Vulcant::VulcantBuffer>          indirectBuffer;
         std::unique_ptr<Vulcant::VulcantBuffer>          sceneDataUbo;
         std::unique_ptr<Vulcant::VulcantBuffer>          raycastParamsUbo;
+        std::unique_ptr<Vulcant::VulcantBuffer>          numbersBuffer;
+        std::unique_ptr<Vulcant::VulcantBuffer>          gradientLutsBuffer;
         std::unique_ptr<Vulcant::VulcantGraphicCommand>  drawCmd;
         SdfRaycastParams                                 raycastParams;
         const Vulcant::VulcantImage*                     lastColorTarget = nullptr;
         glm::ivec2                                       lastResolution{ 0, 0 };
+        size_t                                           numbersCapacity = 0;
+        size_t                                           gradientLutCap  = 0;
     };
 }

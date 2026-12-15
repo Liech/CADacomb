@@ -12,6 +12,11 @@ namespace CADacomb
 
     bool FormulaLuaEvaluator::compile(const Formula& formula, std::string& outError)
     {
+        return compile(formula, FormulaBindings(), outError);
+    }
+
+    bool FormulaLuaEvaluator::compile(const Formula& formula, const FormulaBindings& bindings, std::string& outError)
+    {
         compiled    = false;
         outputCount = formula.getOutputCount();
         outError.clear();
@@ -19,13 +24,18 @@ namespace CADacomb
         try
         {
             engine                = std::make_unique<Polyglot::Lua::LuaEngine>();
-            std::string luaSource = FormulaLuaEmitter::emit(formula);
+            std::string luaSource = FormulaLuaEmitter::emit(formula, bindings);
             engine->executeString(luaSource);
             evalFunction = engine->getVar(formula.getName());
             if (!evalFunction.isFunction())
             {
                 outError = "Emitted Lua script did not define function: " + formula.getName();
                 return false;
+            }
+            if (formula.getInputCount() == 3 && formula.getOutputCount() == 1)
+            {
+                evalSingle3DFunction = engine->getVar("__cadacomb_evalSingle3D");
+                evalRow3DFunction    = engine->getVar("__cadacomb_evalRow3D");
             }
             compiled = true;
             return true;
@@ -56,6 +66,41 @@ namespace CADacomb
             result.push_back(static_cast<float>(resultNode[std::to_string(i + 1)].asDouble()));
         }
         return result;
+    }
+
+    double FormulaLuaEvaluator::evaluateSingle3D(double x, double y, double z) const
+    {
+        if (evalSingle3DFunction.isFunction())
+        {
+            Polyglot::Node fn = evalSingle3DFunction;
+            Polyglot::Node args(std::vector<Polyglot::Node>{ Polyglot::Node(x), Polyglot::Node(y), Polyglot::Node(z) });
+            return fn(args).asDouble();
+        }
+        std::vector<float> res = evaluate({ static_cast<float>(x), static_cast<float>(y), static_cast<float>(z) });
+        return res.empty() ? 1.0 : static_cast<double>(res[0]);
+    }
+
+    void FormulaLuaEvaluator::evaluateRow3D(double x0, double dx, double y, double z, size_t count, double* outValues) const
+    {
+        if (count == 0)
+        {
+            return;
+        }
+        if (evalRow3DFunction.isFunction())
+        {
+            Polyglot::Node fn = evalRow3DFunction;
+            Polyglot::Node args(std::vector<Polyglot::Node>{ Polyglot::Node(x0), Polyglot::Node(dx), Polyglot::Node(y), Polyglot::Node(z), Polyglot::Node(static_cast<double>(count)) });
+            Polyglot::Node res = fn(args);
+            for (size_t i = 0; i < count; i++)
+            {
+                outValues[i] = res[std::to_string(i + 1)].asDouble();
+            }
+            return;
+        }
+        for (size_t i = 0; i < count; i++)
+        {
+            outValues[i] = evaluateSingle3D(x0 + static_cast<double>(i) * dx, y, z);
+        }
     }
 
     bool FormulaLuaEvaluator::isCompiled() const

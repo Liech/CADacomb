@@ -341,6 +341,10 @@ namespace CADacomb
             return funcLua;
         }
 
+        if (line.rfind("static ", 0) == 0)
+        {
+            line = trim(line.substr(7));
+        }
         if (line.rfind("const ", 0) == 0)
         {
             line = trim(line.substr(6));

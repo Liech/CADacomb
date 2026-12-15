@@ -310,6 +310,8 @@ source_group("Source/Scene/SceneGraph/Port" FILES ${SceneGraph_Port_Files})
 set(Formula_Files
     "Source/CADacomb/Formula/Formula.h"
     "Source/CADacomb/Formula/Formula.cpp"
+    "Source/CADacomb/Formula/FormulaBindings.h"
+    "Source/CADacomb/Formula/FormulaBindings.cpp"
     "Source/CADacomb/Formula/FormulaLuaEmitter.h"
     "Source/CADacomb/Formula/FormulaLuaEmitter.cpp"
     "Source/CADacomb/Formula/FormulaLuaEvaluator.h"

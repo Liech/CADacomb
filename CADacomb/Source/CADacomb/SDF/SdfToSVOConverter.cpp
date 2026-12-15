@@ -19,6 +19,11 @@ namespace CADacomb
 
     std::unique_ptr<SVO<bool>> SdfToSVOConverter::convert(const Sdf& sdf, uint32_t dimension, std::string& outError)
     {
+        return convert(sdf, FormulaBindings(), dimension, outError);
+    }
+
+    std::unique_ptr<SVO<bool>> SdfToSVOConverter::convert(const Sdf& sdf, const FormulaBindings& bindings, uint32_t dimension, std::string& outError)
+    {
         outError.clear();
         if (dimension == 0 || (dimension & (dimension - 1)) != 0)
         {
@@ -34,7 +39,7 @@ namespace CADacomb
         std::vector<FormulaLuaEvaluator> evaluators(static_cast<size_t>(threadCount));
         for (size_t i = 0; i < evaluators.size(); i++)
         {
-            if (!evaluators[i].compile(sdf.getFormula(), outError))
+            if (!evaluators[i].compile(sdf.getFormula(), bindings, outError))
             {
                 return nullptr;
             }
@@ -60,13 +65,7 @@ namespace CADacomb
             glm::dvec3 center = aabbMin + (glm::dvec3(boxMin) + glm::dvec3(0.5 * static_cast<double>(boxSize))) * voxelSize;
             double     radius = static_cast<double>(boxSize) * diagScale;
 
-            std::vector<float> res = evaluators[tid].evaluate({ static_cast<float>(center.x), static_cast<float>(center.y), static_cast<float>(center.z) });
-            if (res.empty())
-            {
-                return false;
-            }
-
-            double dist = static_cast<double>(res[0]);
+            double dist = evaluators[tid].evaluateSingle3D(center.x, center.y, center.z);
             if (dist > radius)
             {
                 outUniformVal = false;
@@ -85,17 +84,18 @@ namespace CADacomb
             size_t tid    = getThreadIndex();
             size_t outIdx = 0;
 
+            std::vector<double> rowValues(blockSize, 1.0);
+            const double        x0 = aabbMin.x + (static_cast<double>(blockMin.x) + 0.5) * voxelSize.x;
             for (uint32_t lz = 0; lz < blockSize; lz++)
             {
                 double pz = aabbMin.z + (static_cast<double>(blockMin.z + static_cast<int>(lz)) + 0.5) * voxelSize.z;
                 for (uint32_t ly = 0; ly < blockSize; ly++)
                 {
                     double py = aabbMin.y + (static_cast<double>(blockMin.y + static_cast<int>(ly)) + 0.5) * voxelSize.y;
+                    evaluators[tid].evaluateRow3D(x0, voxelSize.x, py, pz, blockSize, rowValues.data());
                     for (uint32_t lx = 0; lx < blockSize; lx++)
                     {
-                        double             px  = aabbMin.x + (static_cast<double>(blockMin.x + static_cast<int>(lx)) + 0.5) * voxelSize.x;
-                        std::vector<float> res = evaluators[tid].evaluate({ static_cast<float>(px), static_cast<float>(py), static_cast<float>(pz) });
-                        outBlock[outIdx]       = !res.empty() && res[0] < 0.0f;
+                        outBlock[outIdx] = rowValues[lx] < 0.0;
                         outIdx++;
                     }
                 }
