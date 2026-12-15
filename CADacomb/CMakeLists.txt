@@ -330,6 +330,9 @@ set(SDF_Files
 source_group("Source/SDF" FILES ${SDF_Files})
 
 set(CAD_Curve_Files
+    "Source/CADacomb/CAD/Curve/CurveSplitMode.h"
+    "Source/CADacomb/CAD/Curve/CurveSplitter.h"
+    "Source/CADacomb/CAD/Curve/CurveSplitter.cpp"
     "Source/CADacomb/CAD/Curve/SplineSampler.h"
     "Source/CADacomb/CAD/Curve/SplineSampler.cpp"
 )

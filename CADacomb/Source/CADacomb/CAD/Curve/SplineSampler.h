@@ -20,9 +20,11 @@ namespace CADacomb::CAD
         void build(const Edge& edge, size_t sampleCount = 128);
         void build(const Wire& wire, size_t samplesPerEdge = 64);
 
-        double     getLength() const;
-        glm::dmat4 getTransform(double progress, double twistRadians = 0.0) const;
-        double     findClosestProgress(const glm::dvec3& point) const;
+        double                         getLength() const;
+        const std::vector<glm::dvec3>& getPositions() const;
+        glm::dmat4                     getTransform(double progress, double twistRadians = 0.0) const;
+        double                         findClosestProgress(const glm::dvec3& point) const;
+        SplineSampler                  slice(double startProgress, double endProgress) const;
 
         nlohmann::json toJson() const;
         void           fromJson(const nlohmann::json& json);

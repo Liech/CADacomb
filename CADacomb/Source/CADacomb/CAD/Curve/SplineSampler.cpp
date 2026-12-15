@@ -36,6 +36,11 @@ namespace CADacomb::CAD
         return totalLength;
     }
 
+    const std::vector<glm::dvec3>& SplineSampler::getPositions() const
+    {
+        return positions;
+    }
+
     glm::dmat4 SplineSampler::getTransform(double progress, double twistRadians) const
     {
         if (positions.empty())
@@ -114,6 +119,61 @@ namespace CADacomb::CAD
         }
 
         return std::clamp(bestArcLength / totalLength, 0.0, 1.0);
+    }
+
+    SplineSampler SplineSampler::slice(double startProgress, double endProgress) const
+    {
+        SplineSampler result;
+        if (positions.size() < 2 || totalLength <= 1e-12)
+        {
+            return result;
+        }
+
+        double clampedStart = std::clamp(startProgress, 0.0, 1.0);
+        double clampedEnd   = std::clamp(endProgress, 0.0, 1.0);
+        if (clampedEnd <= clampedStart + 1e-12)
+        {
+            return result;
+        }
+
+        double startArc = clampedStart * totalLength;
+        double endArc   = clampedEnd * totalLength;
+
+        glm::dmat4 startTf = getTransform(clampedStart, 0.0);
+        result.positions.push_back(glm::dvec3(startTf[3]));
+        result.normals.push_back(glm::normalize(glm::dvec3(startTf[0])));
+        result.tangents.push_back(glm::normalize(glm::dvec3(startTf[2])));
+        result.arcLengths.push_back(0.0);
+
+        for (size_t i = 0; i < positions.size(); i++)
+        {
+            if (arcLengths[i] > startArc + 1e-9 && arcLengths[i] < endArc - 1e-9)
+            {
+                double step = glm::length(positions[i] - result.positions.back());
+                if (step > 1e-12)
+                {
+                    result.totalLength += step;
+                    result.positions.push_back(positions[i]);
+                    result.tangents.push_back(tangents[i]);
+                    result.normals.push_back(normals[i]);
+                    result.arcLengths.push_back(result.totalLength);
+                }
+            }
+        }
+
+        glm::dmat4 endTf  = getTransform(clampedEnd, 0.0);
+        glm::dvec3 endPos = glm::dvec3(endTf[3]);
+        double     step   = glm::length(endPos - result.positions.back());
+        if (step > 1e-12)
+        {
+            result.totalLength += step;
+            result.positions.push_back(endPos);
+            result.normals.push_back(glm::normalize(glm::dvec3(endTf[0])));
+            result.tangents.push_back(glm::normalize(glm::dvec3(endTf[2])));
+            result.arcLengths.push_back(result.totalLength);
+        }
+
+        return result;
     }
 
     nlohmann::json SplineSampler::toJson() const
