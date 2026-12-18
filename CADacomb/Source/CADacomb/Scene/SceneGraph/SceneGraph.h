@@ -3,7 +3,7 @@
 #include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
 #include "CADacomb/Scene/SceneGraph/PortConnection.h"
 #include "CADacomb/Scene/SceneGraph/SceneNode.h"
-#include "CADacomb/Util/GUID.h"
+#include "CADacomb/Core/Util/GUID.h"
 
 #include <cstddef>
 #include <glm/glm.hpp>

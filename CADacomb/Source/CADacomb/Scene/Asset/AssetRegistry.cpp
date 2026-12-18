@@ -421,7 +421,7 @@ namespace CADacomb::Scene
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/Binary/Storage/MemoryResourceStore.h"
+#include "CADacomb/Core/Binary/Storage/MemoryResourceStore.h"
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
 #include <cassert>

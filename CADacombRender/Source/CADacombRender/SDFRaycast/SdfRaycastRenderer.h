@@ -1,7 +1,7 @@
 ﻿#pragma once
 
-#include "CADacomb/SDF/Sdf.h"
-#include "CADacomb/Util/AABB3.h"
+#include "CADacomb/Geometry/SDF/Sdf.h"
+#include "CADacomb/Core/Util/AABB3.h"
 #include "CADacombRender/SDFRaycast/SdfRaycastParams.h"
 #include "Vulcant/Toolkit/SceneData.h"
 

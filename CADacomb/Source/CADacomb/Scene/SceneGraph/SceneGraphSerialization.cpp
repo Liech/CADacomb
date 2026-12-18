@@ -2,7 +2,7 @@
 #include <cassert>
 
 #include "CADacomb/Scene/SceneGraph/SceneGraph.h"
-#include "CADacomb/Util/GUID.h"
+#include "CADacomb/Core/Util/GUID.h"
 #include <cassert>
 
 #include <cassert>

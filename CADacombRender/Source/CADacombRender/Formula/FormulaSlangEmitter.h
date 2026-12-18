@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/Formula/Formula.h"
+#include "CADacomb/Math/Formula/Formula.h"
 
 #include <string>
 

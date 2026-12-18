@@ -1,11 +1,11 @@
 ﻿#pragma once
 
-#include "CADacomb/Binary/Storage/ResourceStore.h"
+#include "CADacomb/Core/Binary/Storage/ResourceStore.h"
 #include "CADacomb/Scene/SceneGraph/Port/Port.h"
 #include "CADacomb/Scene/SceneGraph/PortConnection.h"
 #include "CADacomb/Scene/SceneGraph/SceneGraph.h"
 #include "CADacomb/Scene/SceneGraph/SceneNode.h"
-#include "CADacomb/Util/GUID.h"
+#include "CADacomb/Core/Util/GUID.h"
 
 #include <glm/glm.hpp>
 #include <memory>

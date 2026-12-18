@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #include "CADacomb/Scene/SceneGraph/Port/PortGender.h"
-#include "CADacomb/Util/GUID.h"
+#include "CADacomb/Core/Util/GUID.h"
 
 #include <cstddef>
 #include <glm/glm.hpp>

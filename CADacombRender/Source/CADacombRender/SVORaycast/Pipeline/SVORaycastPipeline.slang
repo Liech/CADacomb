@@ -1,8 +1,8 @@
 module SVORaycastPipeline;
 
-import SVORaycast.Beam.IBeamAccelerator;
+import SVORaycast.Raytracing.Beam.IBeamAccelerator;
 import SVORaycast.Core.RayHit;
-import SVORaycast.LOD.ILODPolicy;
+import SVORaycast.Raytracing.LOD.ILODPolicy;
 import SVORaycast.Pipeline.ProxyVertexInput;
 import SVORaycast.Pipeline.ProxyVertexOutput;
 import SVORaycast.Pipeline.RaycastFragmentOutput;
@@ -10,11 +10,11 @@ import SVORaycast.Pipeline.SVORaycastParams;
 import SVORaycast.Pipeline.SceneUniform;
 import SVORaycast.Proxy.IRayProxy;
 import SVORaycast.Proxy.ProxyRaySetup;
-import SVORaycast.Shading.ISVOShading;
-import SVORaycast.Shading.SVOShadeContext;
+import SVORaycast.Raytracing.Shading.ISVOShading;
+import SVORaycast.Raytracing.Shading.SVOShadeContext;
 import SVORaycast.Storage.GPUSVONode;
 import SVORaycast.Storage.ISVOStorage;
-import SVORaycast.Traversal.SVODDATraversal;
+import SVORaycast.Raytracing.Traversal.SVODDATraversal;
 
 [[vk::binding(0, 0)]] public ConstantBuffer<SceneUniform>     scene;
 [[vk::binding(1, 0)]] public ConstantBuffer<SVORaycastParams> raycastParams;

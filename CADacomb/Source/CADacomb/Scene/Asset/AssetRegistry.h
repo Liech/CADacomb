@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/Binary/Storage/ResourceStore.h"
+#include "CADacomb/Core/Binary/Storage/ResourceStore.h"
 #include "CADacomb/Scene/Asset/Asset.h"
 #include "CADacomb/Scene/Asset/AssetFactory.h"
 #include "CADacomb/Scene/Asset/UndoSnapshot.h"
@@ -8,7 +8,7 @@
 #include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
 #include "CADacomb/Scene/SceneGraph/PortConnection.h"
 #include "CADacomb/Scene/SceneGraph/SceneGraph.h"
-#include "CADacomb/Util/GUID.h"
+#include "CADacomb/Core/Util/GUID.h"
 
 #include <memory>
 #include <nlohmann/json.hpp>

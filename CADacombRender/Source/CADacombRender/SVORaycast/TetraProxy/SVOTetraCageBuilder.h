@@ -1,7 +1,7 @@
 ﻿#pragma once
 
-#include "CADacomb/Util/AABB3.h"
-#include "CADacomb/Volume/SVO/SVO.h"
+#include "CADacomb/Core/Util/AABB3.h"
+#include "CADacomb/Geometry/Volume/SVO/SVO.h"
 #include "CADacombRender/SVORaycast/TetraProxy/GPUTetraVertex.h"
 #include "CADacombRender/SVORaycast/TetraProxy/GPUTetrahedron.h"
 #include "CADacombRender/SVORaycast/TetraProxy/TetraSurfaceVertex.h"

@@ -113,7 +113,7 @@ namespace CADacomb::Scene
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/Binary/Storage/MemoryResourceStore.h"
+#include "CADacomb/Core/Binary/Storage/MemoryResourceStore.h"
 #include <cassert>
 
 #include <cassert>

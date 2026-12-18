@@ -1,9 +1,9 @@
-import SVORaycast.LOD.PixelFootprintLODPolicy;
+import SVORaycast.Raytracing.LOD.PixelFootprintLODPolicy;
 import SVORaycast.Pipeline.RaycastFragmentOutput;
 import SVORaycast.Pipeline.SVORaycastParams;
 import SVORaycast.Pipeline.SceneUniform;
-import SVORaycast.Shading.DirectionalSVOShading;
-import SVORaycast.Shading.SVOShadeContext;
+import SVORaycast.Raytracing.Shading.DirectionalSVOShading;
+import SVORaycast.Raytracing.Shading.SVOShadeContext;
 import SVORaycast.Storage.FlatSVOStorage;
 import SVORaycast.Storage.GPUSVONode;
 import SVORaycast.TetraProxy.GPUTetraVertex;

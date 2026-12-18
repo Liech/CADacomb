@@ -39,7 +39,7 @@ namespace CADacomb::Scene
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/Binary/Storage/MemoryResourceStore.h"
+#include "CADacomb/Core/Binary/Storage/MemoryResourceStore.h"
 
 #include <catch2/catch_test_macros.hpp>
 

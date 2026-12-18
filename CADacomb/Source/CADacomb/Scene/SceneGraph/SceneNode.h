@@ -2,7 +2,7 @@
 
 #include "CADacomb/Scene/SceneGraph/Port/Port.h"
 #include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
-#include "CADacomb/Util/GUID.h"
+#include "CADacomb/Core/Util/GUID.h"
 
 #include <memory>
 #include <nlohmann/json.hpp>

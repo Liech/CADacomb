@@ -1,6 +1,6 @@
 ﻿#include "CADacombRender/SDFRaycast/SdfRaycastRenderer.h"
 
-#include "CADacomb/Interpolation/CurveInterpolator.h"
+#include "CADacomb/Math/Interpolation/CurveInterpolator.h"
 #include "CADacombRender/Formula/FormulaSlangEmitter.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicCommand.h"

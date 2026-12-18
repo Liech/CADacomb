@@ -1,7 +1,7 @@
 ﻿#include "CADacombRender/SVORaycast/Renderer/SVORaycastRenderer.h"
 
 #include "CADacombRender/SVORaycast/Storage/GPUSVONode.h"
-#include "SVORaycast/Beam/SVORaycast_Beam_comp.h"
+#include "SVORaycast/Raytracing/Beam/SVORaycast_Beam_comp.h"
 #include "SVORaycast/Renderer/SVORaycast_Default_frag.h"
 #include "SVORaycast/Renderer/SVORaycast_vert.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"

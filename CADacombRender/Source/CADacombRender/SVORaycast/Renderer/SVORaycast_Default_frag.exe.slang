@@ -1,10 +1,10 @@
-import SVORaycast.Beam.CoarseBeamAccelerator;
-import SVORaycast.LOD.PixelFootprintLODPolicy;
+import SVORaycast.Raytracing.Beam.CoarseBeamAccelerator;
+import SVORaycast.Raytracing.LOD.PixelFootprintLODPolicy;
 import SVORaycast.Pipeline.ProxyVertexOutput;
 import SVORaycast.Pipeline.RaycastFragmentOutput;
 import SVORaycast.Pipeline.SVORaycastPipeline;
 import SVORaycast.Proxy.AABBProxy;
-import SVORaycast.Shading.DirectionalSVOShading;
+import SVORaycast.Raytracing.Shading.DirectionalSVOShading;
 import SVORaycast.Storage.FlatSVOStorage;
 
 [shader("fragment")]

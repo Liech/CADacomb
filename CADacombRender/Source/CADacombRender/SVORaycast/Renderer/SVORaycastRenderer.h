@@ -1,8 +1,8 @@
 ﻿#pragma once
 
-#include "CADacomb/Interpolation/ColorTable.h"
-#include "CADacomb/Util/AABB3.h"
-#include "CADacomb/Volume/SVO/SVO.h"
+#include "CADacomb/Math/Interpolation/ColorTable.h"
+#include "CADacomb/Core/Util/AABB3.h"
+#include "CADacomb/Geometry/Volume/SVO/SVO.h"
 #include "CADacombRender/SVORaycast/Pipeline/SVORaycastParams.h"
 #include "Vulcant/Toolkit/SceneData.h"
 

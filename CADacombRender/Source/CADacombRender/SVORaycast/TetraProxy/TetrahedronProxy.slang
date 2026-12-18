@@ -2,12 +2,12 @@ module TetrahedronProxy;
 
 import SVORaycast.Core.Ray;
 import SVORaycast.Core.RayHit;
-import SVORaycast.LOD.ILODPolicy;
+import SVORaycast.Raytracing.LOD.ILODPolicy;
 import SVORaycast.Storage.ISVOStorage;
 import SVORaycast.TetraProxy.GPUTetraVertex;
 import SVORaycast.TetraProxy.GPUTetrahedron;
 import SVORaycast.TetraProxy.TetraRaycastResult;
-import SVORaycast.Traversal.SVODDATraversal;
+import SVORaycast.Raytracing.Traversal.SVODDATraversal;
 
 // Piecewise-linear affine tetrahedron cage ray proxy supporting arbitrary vertex deformation and skinning.
 public struct TetrahedronProxy
