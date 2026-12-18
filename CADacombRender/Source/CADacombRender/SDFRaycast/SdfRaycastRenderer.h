@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Formula/FormulaBindings.h"
 #include "CADacomb/SDF/Sdf.h"
 #include "CADacomb/Util/AABB3.h"
 #include "CADacombRender/SDFRaycast/SdfRaycastParams.h"
@@ -31,8 +30,7 @@ namespace CADacomb::Render
         virtual ~SdfRaycastRenderer();
 
         bool setSdf(const CADacomb::Sdf& sdf, std::string& outError);
-        bool setSdf(const CADacomb::Sdf& sdf, const CADacomb::FormulaBindings& bindings, std::string& outError);
-        void updateBindings(const CADacomb::FormulaBindings& bindings);
+        void updateInputs(const CADacomb::Sdf& sdf);
 
         void render(Vulcant::VulcantImage&             colorTarget,
                     Vulcant::VulcantImage&             normalTarget,
@@ -54,8 +52,20 @@ namespace CADacomb::Render
         void               ensurePipeline(Vulcant::VulcantImage& colorTarget, Vulcant::VulcantImage& normalTarget, Vulcant::VulcantImage& depthTarget);
         void               invalidatePipeline();
         static std::string buildVertexShaderSource();
-        static std::string buildFragmentShaderSource(const CADacomb::Sdf& sdf, const CADacomb::FormulaBindings& bindings);
-        static std::string emitSlangBindings(const CADacomb::FormulaBindings& bindings);
+        static std::string buildFragmentShaderSource(const CADacomb::Sdf& sdf);
+        static std::string emitSlangInputs(const CADacomb::Sdf& sdf);
+        static void        emitSlangChildNode(std::ostringstream&  out,
+                                              const CADacomb::Sdf& childSdf,
+                                              size_t&              numberOffset,
+                                              size_t&              gradientOffset,
+                                              size_t&              transformOffset,
+                                              size_t&              nodeCounter,
+                                              size_t&              outEvalId);
+        static void        collectInputsPostOrder(const CADacomb::Sdf&     sdf,
+                                                  std::vector<float>&      outNumbers,
+                                                  std::vector<glm::uvec4>& outGradientHeaders,
+                                                  std::vector<glm::vec4>&  outGradientStops,
+                                                  std::vector<glm::mat4>&  outChildTransforms);
 
         Vulcant::VulcantDevice&                          device;
         std::unique_ptr<Vulcant::VulcantShader>          vertShader;
@@ -67,12 +77,17 @@ namespace CADacomb::Render
         std::unique_ptr<Vulcant::VulcantBuffer>          sceneDataUbo;
         std::unique_ptr<Vulcant::VulcantBuffer>          raycastParamsUbo;
         std::unique_ptr<Vulcant::VulcantBuffer>          numbersBuffer;
-        std::unique_ptr<Vulcant::VulcantBuffer>          gradientLutsBuffer;
+        std::unique_ptr<Vulcant::VulcantBuffer>          gradientHeadersBuffer;
+        std::unique_ptr<Vulcant::VulcantBuffer>          gradientStopsBuffer;
+        std::unique_ptr<Vulcant::VulcantBuffer>          childTransformsBuffer;
         std::unique_ptr<Vulcant::VulcantGraphicCommand>  drawCmd;
         SdfRaycastParams                                 raycastParams;
         const Vulcant::VulcantImage*                     lastColorTarget = nullptr;
         glm::ivec2                                       lastResolution{ 0, 0 };
-        size_t                                           numbersCapacity = 0;
-        size_t                                           gradientLutCap  = 0;
+        size_t                                           numbersCapacity   = 0;
+        size_t                                           gradientHeaderCap = 0;
+        size_t                                           gradientStopCap   = 0;
+        size_t                                           childTransformCap = 0;
+        std::string                                      lastFragmentShaderSource;
     };
 }

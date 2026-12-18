@@ -1,5 +1,6 @@
 ﻿#include "CADacombRender/SDFRaycast/SdfRaycastRenderer.h"
 
+#include "CADacomb/Interpolation/CurveInterpolator.h"
 #include "CADacombRender/Formula/FormulaSlangEmitter.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicCommand.h"
@@ -34,7 +35,9 @@ namespace CADacomb::Render
         }
         descriptorSet.reset();
         pipeline.reset();
-        gradientLutsBuffer.reset();
+        childTransformsBuffer.reset();
+        gradientStopsBuffer.reset();
+        gradientHeadersBuffer.reset();
         numbersBuffer.reset();
         raycastParamsUbo.reset();
         sceneDataUbo.reset();
@@ -103,46 +106,202 @@ VertexOutput main(VertexInput input)
 )SLANG";
     }
 
-    std::string SdfRaycastRenderer::emitSlangBindings(const CADacomb::FormulaBindings& bindings)
+    void SdfRaycastRenderer::emitSlangChildNode(std::ostringstream&  out,
+                                                const CADacomb::Sdf& childSdf,
+                                                size_t&              numberOffset,
+                                                size_t&              gradientOffset,
+                                                size_t&              transformOffset,
+                                                size_t&              nodeCounter,
+                                                size_t&              outEvalId)
     {
-        std::ostringstream out;
-        out << "[[vk::binding(2, 0)]] StructuredBuffer<float> sdfNumbers;\n";
-        out << "[[vk::binding(3, 0)]] StructuredBuffer<float> sdfGradientLuts;\n\n";
-        out << "float _sampleSdfGradient(uint index, float t)\n";
+        std::vector<std::pair<std::string, size_t>> grandchildEvalIds;
+        grandchildEvalIds.reserve(childSdf.getChildren().size());
+        for (const auto& [grandchildName, grandchildEntry] : childSdf.getChildren())
+        {
+            size_t evalId = 0;
+            emitSlangChildNode(out, *grandchildEntry.first, numberOffset, gradientOffset, transformOffset, nodeCounter, evalId);
+            grandchildEvalIds.emplace_back(grandchildName, evalId);
+        }
+
+        size_t myNodeId = nodeCounter++;
+
+        for (const auto& [numName, numVal] : childSdf.getNumbers())
+        {
+            out << "#define " << numName << " (sdfNumbers[" << numberOffset << "u])\n";
+            numberOffset++;
+        }
+
+        out << "namespace _sdfNode_" << myNodeId << "\n{\n";
+        for (const auto& [gradName, gradVal] : childSdf.getGradients())
+        {
+            out << "    float " << gradName << "(float t)\n";
+            out << "    {\n";
+            out << "        return _sampleSdfGradient(" << gradientOffset << "u, t);\n";
+            out << "    }\n";
+            gradientOffset++;
+        }
+        for (const auto& [grandchildName, evalId] : grandchildEvalIds)
+        {
+            out << "    float " << grandchildName << "(float3 p)\n";
+            out << "    {\n";
+            out << "        return _sdfChildEval_" << evalId << "(p);\n";
+            out << "    }\n";
+        }
+        out << FormulaSlangEmitter::emit(childSdf.getFormula());
+        out << "}\n";
+
+        for (const auto& [numName, numVal] : childSdf.getNumbers())
+        {
+            out << "#undef " << numName << "\n";
+        }
+
+        size_t myTransformIdx = transformOffset++;
+        out << "float _sdfChildEval_" << myNodeId << "(float3 pParent)\n";
         out << "{\n";
-        out << "    float c = clamp(t, 0.0, 1.0) * " << (CADacomb::FormulaBindings::GRADIENT_LUT_SIZE - 1) << ".0;\n";
-        out << "    uint  lo = min(uint(floor(c)), " << (CADacomb::FormulaBindings::GRADIENT_LUT_SIZE - 1) << "u);\n";
-        out << "    uint  hi = min(lo + 1u, " << (CADacomb::FormulaBindings::GRADIENT_LUT_SIZE - 1) << "u);\n";
-        out << "    float f  = c - float(lo);\n";
-        out << "    uint  base = index * " << CADacomb::FormulaBindings::GRADIENT_LUT_SIZE << "u;\n";
-        out << "    return lerp(sdfGradientLuts[base + lo], sdfGradientLuts[base + hi], f);\n";
+        out << "    float3 p = mul(sdfChildTransforms[" << myTransformIdx << "u], float4(pParent, 1.0)).xyz;\n";
+        out << "    float inp[3] = { p.x, p.y, p.z };\n";
+        out << "    float outp[1];\n";
+        out << "    _sdfNode_" << myNodeId << "::" << childSdf.getFormula().getName() << "(inp, outp);\n";
+        out << "    return outp[0];\n";
         out << "}\n\n";
 
-        for (size_t i = 0; i < bindings.getNumberCount(); i++)
+        outEvalId = myNodeId;
+    }
+
+    std::string SdfRaycastRenderer::emitSlangInputs(const CADacomb::Sdf& sdf)
+    {
+        std::ostringstream out;
+        out << "[[vk::binding(2, 0)]] StructuredBuffer<float>    sdfNumbers;\n";
+        out << "[[vk::binding(3, 0)]] StructuredBuffer<uint4>    sdfGradientHeaders;\n";
+        out << "[[vk::binding(4, 0)]] StructuredBuffer<float4>   sdfGradientStops;\n";
+        out << "[[vk::binding(5, 0)]] StructuredBuffer<float4x4> sdfChildTransforms;\n\n";
+        out << R"SLANG(float _sampleSdfGradient(uint index, float t)
+{
+    uint4 header    = sdfGradientHeaders[index];
+    uint  offset    = header.x;
+    uint  count     = header.y;
+    uint  curveType = header.z;
+    if (count == 0u)
+    {
+        return 0.0;
+    }
+    float4 first = sdfGradientStops[offset];
+    if (count == 1u || t <= first.x)
+    {
+        return first.y;
+    }
+    float4 last = sdfGradientStops[offset + count - 1u];
+    if (t >= last.x)
+    {
+        return last.y;
+    }
+
+    uint idx = 0u;
+    for (uint i = 0u; i + 1u < count; i++)
+    {
+        if (t < sdfGradientStops[offset + i + 1u].x)
         {
-            out << "#define " << bindings.getNumberName(i) << " (sdfNumbers[" << i << "u])\n";
+            idx = i;
+            break;
         }
-        if (bindings.getNumberCount() > 0)
+    }
+
+    float4 a    = sdfGradientStops[offset + idx];
+    float4 b    = sdfGradientStops[offset + idx + 1u];
+    float  span = max(b.x - a.x, 1e-7);
+    float  s    = (t - a.x) / span;
+
+    if (curveType == 0u)
+    {
+        return a.y;
+    }
+    if (curveType == 7u || curveType == 8u)
+    {
+        float s2 = s * s;
+        float s3 = s2 * s;
+        return (2.0 * s3 - 3.0 * s2 + 1.0) * a.y + (s3 - 2.0 * s2 + s) * span * a.z + (-2.0 * s3 + 3.0 * s2) * b.y + (s3 - s2) * span * b.z;
+    }
+
+    float e = s;
+    if (curveType == 2u)
+    {
+        e = s * s * (3.0 - 2.0 * s);
+    }
+    else if (curveType == 3u)
+    {
+        e = s * s * s * (s * (s * 6.0 - 15.0) + 10.0);
+    }
+    else if (curveType == 4u)
+    {
+        e = s * s * s;
+    }
+    else if (curveType == 5u)
+    {
+        float o = 1.0 - s;
+        e       = 1.0 - o * o * o;
+    }
+    else if (curveType == 6u)
+    {
+        float r = -2.0 * s + 2.0;
+        e       = s < 0.5 ? 4.0 * s * s * s : 1.0 - r * r * r * 0.5;
+    }
+    return lerp(a.y, b.y, e);
+}
+
+)SLANG";
+
+        size_t                                      numberOffset    = 0;
+        size_t                                      gradientOffset  = 0;
+        size_t                                      transformOffset = 0;
+        size_t                                      nodeCounter     = 0;
+        std::vector<std::pair<std::string, size_t>> childEvalIds;
+        childEvalIds.reserve(sdf.getChildren().size());
+        for (const auto& [childName, childEntry] : sdf.getChildren())
+        {
+            size_t evalId = 0;
+            emitSlangChildNode(out, *childEntry.first, numberOffset, gradientOffset, transformOffset, nodeCounter, evalId);
+            childEvalIds.emplace_back(childName, evalId);
+        }
+
+        for (const auto& [numName, numVal] : sdf.getNumbers())
+        {
+            out << "#define " << numName << " (sdfNumbers[" << numberOffset << "u])\n";
+            numberOffset++;
+        }
+        if (!sdf.getNumbers().empty())
         {
             out << "\n";
         }
 
-        for (size_t i = 0; i < bindings.getGradientCount(); i++)
+        for (const auto& [gradName, gradVal] : sdf.getGradients())
         {
-            out << "float " << bindings.getGradientName(i) << "(float t)\n";
+            out << "float " << gradName << "(float t)\n";
             out << "{\n";
-            out << "    return _sampleSdfGradient(" << i << "u, t);\n";
+            out << "    return _sampleSdfGradient(" << gradientOffset << "u, t);\n";
+            out << "}\n\n";
+            gradientOffset++;
+        }
+
+        for (const auto& [childName, evalId] : childEvalIds)
+        {
+            out << "float " << childName << "(float3 p)\n";
+            out << "{\n";
+            out << "    return _sdfChildEval_" << evalId << "(p);\n";
             out << "}\n\n";
         }
 
         return out.str();
     }
 
-    std::string SdfRaycastRenderer::buildFragmentShaderSource(const CADacomb::Sdf& sdf, const CADacomb::FormulaBindings& bindings)
+    std::string SdfRaycastRenderer::buildFragmentShaderSource(const CADacomb::Sdf& sdf)
     {
         std::ostringstream out;
-        out << emitSlangBindings(bindings);
+        out << emitSlangInputs(sdf);
         out << FormulaSlangEmitter::emit(sdf.getFormula()) << "\n";
+        for (const auto& [numName, numVal] : sdf.getNumbers())
+        {
+            out << "#undef " << numName << "\n";
+        }
         out << R"SLANG(
 struct SceneUniform
 {
@@ -195,7 +354,7 @@ float sampleSdf(float3 p)
     float outp[1];
 )SLANG";
         out << "    " << sdf.getFormula().getName() << "(inp, outp);\n";
-        out << R"SLANG(    return outp[0] + (sdfNumbers[0] + sdfGradientLuts[0]) * raycastParams.pad0;
+        out << R"SLANG(    return outp[0] + (sdfNumbers[0] + float(sdfGradientHeaders[0].x) + sdfGradientStops[0].x + sdfChildTransforms[0][0][0]) * raycastParams.pad0;
 }
 
 float3 estimateNormal(float3 p, float eps)
@@ -294,16 +453,25 @@ FragmentOutput main(FragmentInput input)
 
     void SdfRaycastRenderer::initializeResources()
     {
-        sceneDataUbo       = device.createUniform(1, sizeof(Vulcant::Toolkit::SceneData));
-        raycastParamsUbo   = device.createUniform(1, sizeof(SdfRaycastParams));
-        indirectBuffer     = device.createIndirectBuffer(1, sizeof(uint32_t) * 4);
-        numbersBuffer      = device.createBuffer(1, sizeof(float), false);
-        gradientLutsBuffer = device.createBuffer(1, sizeof(float), false);
-        numbersCapacity    = 1;
-        gradientLutCap     = 1;
-        float zero         = 0.0f;
+        sceneDataUbo          = device.createUniform(1, sizeof(Vulcant::Toolkit::SceneData));
+        raycastParamsUbo      = device.createUniform(1, sizeof(SdfRaycastParams));
+        indirectBuffer        = device.createIndirectBuffer(1, sizeof(uint32_t) * 4);
+        numbersBuffer         = device.createBuffer(1, sizeof(float), false);
+        gradientHeadersBuffer = device.createBuffer(1, sizeof(glm::uvec4), false);
+        gradientStopsBuffer   = device.createBuffer(1, sizeof(glm::vec4), false);
+        childTransformsBuffer = device.createBuffer(1, sizeof(glm::mat4), false);
+        numbersCapacity       = 1;
+        gradientHeaderCap     = 1;
+        gradientStopCap       = 1;
+        childTransformCap     = 1;
+        float      zero       = 0.0f;
+        glm::uvec4 zeroHeader(0u, 0u, 0u, 0u);
+        glm::vec4  zeroStop(0.0f, 0.0f, 0.0f, 0.0f);
+        glm::mat4  identity(1.0f);
         numbersBuffer->uploadToGPU(&zero, 1, 0);
-        gradientLutsBuffer->uploadToGPU(&zero, 1, 0);
+        gradientHeadersBuffer->uploadToGPU(&zeroHeader, 1, 0);
+        gradientStopsBuffer->uploadToGPU(&zeroStop, 1, 0);
+        childTransformsBuffer->uploadToGPU(&identity, 1, 0);
 
         const std::array<glm::vec3, 36> cubeVertices = {
             glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f),
@@ -329,21 +497,78 @@ FragmentOutput main(FragmentInput input)
         drawCmd    = device.createGraphicCommand();
     }
 
-    bool SdfRaycastRenderer::setSdf(const CADacomb::Sdf& sdf, std::string& outError)
+    void SdfRaycastRenderer::collectInputsPostOrder(const CADacomb::Sdf&     sdf,
+                                                    std::vector<float>&      outNumbers,
+                                                    std::vector<glm::uvec4>& outGradientHeaders,
+                                                    std::vector<glm::vec4>&  outGradientStops,
+                                                    std::vector<glm::mat4>&  outChildTransforms)
     {
-        return setSdf(sdf, CADacomb::FormulaBindings(), outError);
+        for (const auto& [childName, childEntry] : sdf.getChildren())
+        {
+            collectInputsPostOrder(*childEntry.first, outNumbers, outGradientHeaders, outGradientStops, outChildTransforms);
+            outChildTransforms.push_back(glm::mat4(childEntry.second));
+        }
+
+        for (const auto& [numName, numVal] : sdf.getNumbers())
+        {
+            outNumbers.push_back(static_cast<float>(numVal));
+        }
+
+        for (const auto& [gradName, gradient] : sdf.getGradients())
+        {
+            const auto& stops   = gradient.getStops();
+            uint32_t    offset  = static_cast<uint32_t>(outGradientStops.size());
+            uint32_t    count   = static_cast<uint32_t>(stops.size());
+            uint32_t    curveId = static_cast<uint32_t>(gradient.getInterpolation());
+            outGradientHeaders.emplace_back(offset, count, curveId, 0u);
+
+            std::vector<double> positions;
+            std::vector<double> values;
+            positions.reserve(stops.size());
+            values.reserve(stops.size());
+            for (const auto& stop : stops)
+            {
+                positions.push_back(stop.getPosition());
+                values.push_back(stop.getValue());
+            }
+
+            bool needTangents = (stops.size() >= 2) && (gradient.getInterpolation() == CADacomb::Interpolation::InterpolationCurve::MonotoneCubic ||
+                                                        gradient.getInterpolation() == CADacomb::Interpolation::InterpolationCurve::CatmullRom);
+            for (size_t s = 0; s < stops.size(); s++)
+            {
+                float tangentVal = needTangents ? static_cast<float>(CADacomb::Interpolation::CurveInterpolator::tangent(positions, values, s, gradient.getInterpolation())) : 0.0f;
+                outGradientStops.emplace_back(static_cast<float>(positions[s]), static_cast<float>(values[s]), tangentVal, 0.0f);
+            }
+        }
     }
 
-    bool SdfRaycastRenderer::setSdf(const CADacomb::Sdf& sdf, const CADacomb::FormulaBindings& bindings, std::string& outError)
+    bool SdfRaycastRenderer::setSdf(const CADacomb::Sdf& sdf, std::string& outError)
     {
         outError.clear();
+        std::string fragSource = buildFragmentShaderSource(sdf);
+        if (fragSource == lastFragmentShaderSource)
+        {
+            if (!fragShader)
+            {
+                return false;
+            }
+            updateInputs(sdf);
+            return true;
+        }
+
         try
         {
-            std::string fragSource = buildFragmentShaderSource(sdf, bindings);
-            auto        compiled   = device.createSlangShader(fragSource);
+            auto compiled = device.createSlangShader(fragSource);
             if (!compiled)
             {
-                outError = "Failed to compile SDF Slang fragment shader.";
+                if (drawCmd)
+                {
+                    drawCmd->wait();
+                }
+                invalidatePipeline();
+                fragShader.reset();
+                lastFragmentShaderSource = std::move(fragSource);
+                outError                 = "Failed to compile SDF Slang fragment shader.";
                 return false;
             }
 
@@ -352,21 +577,49 @@ FragmentOutput main(FragmentInput input)
                 drawCmd->wait();
             }
             invalidatePipeline();
-            fragShader = std::move(compiled);
-            updateBindings(bindings);
+            fragShader               = std::move(compiled);
+            lastFragmentShaderSource = std::move(fragSource);
+            updateInputs(sdf);
             return true;
         }
         catch (const std::exception& e)
         {
-            outError = e.what();
+            if (drawCmd)
+            {
+                drawCmd->wait();
+            }
+            invalidatePipeline();
+            fragShader.reset();
+            lastFragmentShaderSource = std::move(fragSource);
+            outError                 = e.what();
             return false;
         }
     }
 
-    void SdfRaycastRenderer::updateBindings(const CADacomb::FormulaBindings& bindings)
+    void SdfRaycastRenderer::updateInputs(const CADacomb::Sdf& sdf)
     {
-        std::vector<float> numbers = bindings.buildNumberBuffer();
-        std::vector<float> luts    = bindings.buildGradientLutBuffer();
+        std::vector<float>      numbers;
+        std::vector<glm::uvec4> gradientHeaders;
+        std::vector<glm::vec4>  gradientStops;
+        std::vector<glm::mat4>  childTransforms;
+        collectInputsPostOrder(sdf, numbers, gradientHeaders, gradientStops, childTransforms);
+
+        if (numbers.empty())
+        {
+            numbers.push_back(0.0f);
+        }
+        if (gradientHeaders.empty())
+        {
+            gradientHeaders.emplace_back(0u, 0u, 0u, 0u);
+        }
+        if (gradientStops.empty())
+        {
+            gradientStops.emplace_back(0.0f, 0.0f, 0.0f, 0.0f);
+        }
+        if (childTransforms.empty())
+        {
+            childTransforms.emplace_back(1.0f);
+        }
 
         bool bufferRecreated = false;
         if (numbers.size() != numbersCapacity || !numbersBuffer)
@@ -379,19 +632,41 @@ FragmentOutput main(FragmentInput input)
             numbersCapacity = numbers.size();
             bufferRecreated = true;
         }
-        if (luts.size() != gradientLutCap || !gradientLutsBuffer)
+        if (gradientHeaders.size() != gradientHeaderCap || !gradientHeadersBuffer)
         {
             if (drawCmd)
             {
                 drawCmd->wait();
             }
-            gradientLutsBuffer = device.createBuffer(luts.size(), sizeof(float), false);
-            gradientLutCap     = luts.size();
-            bufferRecreated    = true;
+            gradientHeadersBuffer = device.createBuffer(gradientHeaders.size(), sizeof(glm::uvec4), false);
+            gradientHeaderCap     = gradientHeaders.size();
+            bufferRecreated       = true;
+        }
+        if (gradientStops.size() != gradientStopCap || !gradientStopsBuffer)
+        {
+            if (drawCmd)
+            {
+                drawCmd->wait();
+            }
+            gradientStopsBuffer = device.createBuffer(gradientStops.size(), sizeof(glm::vec4), false);
+            gradientStopCap     = gradientStops.size();
+            bufferRecreated     = true;
+        }
+        if (childTransforms.size() != childTransformCap || !childTransformsBuffer)
+        {
+            if (drawCmd)
+            {
+                drawCmd->wait();
+            }
+            childTransformsBuffer = device.createBuffer(childTransforms.size(), sizeof(glm::mat4), false);
+            childTransformCap     = childTransforms.size();
+            bufferRecreated       = true;
         }
 
         numbersBuffer->uploadToGPU(numbers.data(), numbers.size(), 0);
-        gradientLutsBuffer->uploadToGPU(luts.data(), luts.size(), 0);
+        gradientHeadersBuffer->uploadToGPU(gradientHeaders.data(), gradientHeaders.size(), 0);
+        gradientStopsBuffer->uploadToGPU(gradientStops.data(), gradientStops.size(), 0);
+        childTransformsBuffer->uploadToGPU(childTransforms.data(), childTransforms.size(), 0);
 
         if (bufferRecreated)
         {
@@ -427,7 +702,12 @@ FragmentOutput main(FragmentInput input)
         if (!descriptorSet)
         {
             std::vector<std::vector<std::shared_ptr<Vulcant::VulcantResource>>> sets;
-            sets.push_back({ sceneDataUbo->asResource(), raycastParamsUbo->asResource(), numbersBuffer->asResource(), gradientLutsBuffer->asResource() });
+            sets.push_back({ sceneDataUbo->asResource(),
+                             raycastParamsUbo->asResource(),
+                             numbersBuffer->asResource(),
+                             gradientHeadersBuffer->asResource(),
+                             gradientStopsBuffer->asResource(),
+                             childTransformsBuffer->asResource() });
             descriptorSet = device.createSet(sets, *fragShader);
         }
     }

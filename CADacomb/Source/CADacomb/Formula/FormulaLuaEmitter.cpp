@@ -57,57 +57,6 @@ local function cross(a, b) return float3(a.y * b.z - a.z * b.y, a.z * b.x - a.x 
 
     std::string FormulaLuaEmitter::emit(const Formula& formula)
     {
-        return emit(formula, FormulaBindings());
-    }
-
-    std::string FormulaLuaEmitter::emitBindings(const FormulaBindings& bindings)
-    {
-        if (bindings.isEmpty())
-        {
-            return "";
-        }
-
-        std::ostringstream out;
-        out.precision(9);
-
-        for (size_t i = 0; i < bindings.getNumberCount(); i++)
-        {
-            out << "local " << bindings.getNumberName(i) << " = " << bindings.getNumberValue(i) << "\n";
-        }
-
-        if (bindings.getGradientCount() > 0)
-        {
-            out << "local function _sampleGradLut(lut, t)\n";
-            out << "    local c = clamp(t, 0.0, 1.0) * " << (FormulaBindings::GRADIENT_LUT_SIZE - 1) << ".0\n";
-            out << "    local lo = math.min(math.floor(c), " << (FormulaBindings::GRADIENT_LUT_SIZE - 1) << ")\n";
-            out << "    local hi = math.min(lo + 1, " << (FormulaBindings::GRADIENT_LUT_SIZE - 1) << ")\n";
-            out << "    local f = c - lo\n";
-            out << "    return lut[lo + 1] + (lut[hi + 1] - lut[lo + 1]) * f\n";
-            out << "end\n";
-
-            for (size_t i = 0; i < bindings.getGradientCount(); i++)
-            {
-                const std::string&        name    = bindings.getGradientName(i);
-                const std::vector<float>& samples = bindings.getGradientSamples(i);
-                out << "local _lut_" << name << " = {";
-                for (size_t s = 0; s < samples.size(); s++)
-                {
-                    if (s > 0)
-                    {
-                        out << ",";
-                    }
-                    out << samples[s];
-                }
-                out << "}\n";
-                out << "local function " << name << "(t) return _sampleGradLut(_lut_" << name << ", t) end\n";
-            }
-        }
-
-        return out.str();
-    }
-
-    std::string FormulaLuaEmitter::emit(const Formula& formula, const FormulaBindings& bindings)
-    {
         std::ostringstream out;
         out << "do\n";
 
@@ -116,17 +65,6 @@ local function cross(a, b) return float3(a.y * b.z - a.z * b.y, a.z * b.x - a.x 
         while (std::getline(preludeStream, line))
         {
             out << "    " << line << "\n";
-        }
-
-        std::string bindingsCode = emitBindings(bindings);
-        if (!bindingsCode.empty())
-        {
-            out << "\n";
-            std::istringstream bindingsStream(bindingsCode);
-            while (std::getline(bindingsStream, line))
-            {
-                out << "    " << line << "\n";
-            }
         }
 
         std::string helperCode = trim(formula.getHelper());

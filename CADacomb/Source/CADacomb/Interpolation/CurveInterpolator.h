@@ -15,9 +15,9 @@ namespace CADacomb::Interpolation
 
         static double evaluate(const std::vector<double>& positions, const std::vector<double>& values, double t, InterpolationCurve curve);
         static double ease(InterpolationCurve curve, double s);
+        static double tangent(const std::vector<double>& positions, const std::vector<double>& values, size_t index, InterpolationCurve curve);
 
       private:
         static double slope(const std::vector<double>& positions, const std::vector<double>& values, size_t index);
-        static double tangent(const std::vector<double>& positions, const std::vector<double>& values, size_t index, InterpolationCurve curve);
     };
 }

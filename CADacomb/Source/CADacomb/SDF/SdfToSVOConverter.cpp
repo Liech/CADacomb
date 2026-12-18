@@ -19,11 +19,6 @@ namespace CADacomb
 
     std::unique_ptr<SVO<bool>> SdfToSVOConverter::convert(const Sdf& sdf, uint32_t dimension, std::string& outError)
     {
-        return convert(sdf, FormulaBindings(), dimension, outError);
-    }
-
-    std::unique_ptr<SVO<bool>> SdfToSVOConverter::convert(const Sdf& sdf, const FormulaBindings& bindings, uint32_t dimension, std::string& outError)
-    {
         outError.clear();
         if (dimension == 0 || (dimension & (dimension - 1)) != 0)
         {
@@ -36,10 +31,11 @@ namespace CADacomb
         threadCount = std::max(1, omp_get_max_threads());
 #endif
 
+        Formula                          standaloneFormula = sdf.toStandaloneFormula();
         std::vector<FormulaLuaEvaluator> evaluators(static_cast<size_t>(threadCount));
         for (size_t i = 0; i < evaluators.size(); i++)
         {
-            if (!evaluators[i].compile(sdf.getFormula(), bindings, outError))
+            if (!evaluators[i].compile(standaloneFormula, outError))
             {
                 return nullptr;
             }

@@ -8,23 +8,28 @@ namespace CADacomb
 {
     FormulaLuaEvaluator::FormulaLuaEvaluator() {}
 
-    FormulaLuaEvaluator::~FormulaLuaEvaluator() {}
+    FormulaLuaEvaluator::~FormulaLuaEvaluator()
+    {
+        evalRow3DFunction    = Polyglot::Node();
+        evalSingle3DFunction = Polyglot::Node();
+        evalFunction         = Polyglot::Node();
+        engine.reset();
+    }
 
     bool FormulaLuaEvaluator::compile(const Formula& formula, std::string& outError)
     {
-        return compile(formula, FormulaBindings(), outError);
-    }
-
-    bool FormulaLuaEvaluator::compile(const Formula& formula, const FormulaBindings& bindings, std::string& outError)
-    {
-        compiled    = false;
-        outputCount = formula.getOutputCount();
+        compiled             = false;
+        outputCount          = formula.getOutputCount();
+        evalRow3DFunction    = Polyglot::Node();
+        evalSingle3DFunction = Polyglot::Node();
+        evalFunction         = Polyglot::Node();
+        engine.reset();
         outError.clear();
 
         try
         {
             engine                = std::make_unique<Polyglot::Lua::LuaEngine>();
-            std::string luaSource = FormulaLuaEmitter::emit(formula, bindings);
+            std::string luaSource = FormulaLuaEmitter::emit(formula);
             engine->executeString(luaSource);
             evalFunction = engine->getVar(formula.getName());
             if (!evalFunction.isFunction())

@@ -1,7 +1,6 @@
 ﻿#pragma once
 
 #include "CADacomb/Formula/Formula.h"
-#include "CADacomb/Formula/FormulaBindings.h"
 #include "Polyglot/Lua/LuaEngine.h"
 #include "Polyglot/Node.h"
 
@@ -19,7 +18,6 @@ namespace CADacomb
         virtual ~FormulaLuaEvaluator();
 
         bool               compile(const Formula& formula, std::string& outError);
-        bool               compile(const Formula& formula, const FormulaBindings& bindings, std::string& outError);
         std::vector<float> evaluate(const std::vector<float>& input) const;
         double             evaluateSingle3D(double x, double y, double z) const;
         void               evaluateRow3D(double x0, double dx, double y, double z, size_t count, double* outValues) const;
