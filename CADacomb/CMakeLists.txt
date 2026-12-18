@@ -69,6 +69,9 @@ if(CADACOMB_BUILD_TESTS)
     )
     add_executable(CADacombTest ${Test_Source_Files})
     set_property(TARGET CADacombTest PROPERTY CXX_STANDARD 20)
+    if(MSVC)
+        target_sources(CADacombTest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/utf8.manifest")
+    endif()
     target_link_libraries(CADacombTest PUBLIC 
         Catch2::Catch2
         glm::glm
