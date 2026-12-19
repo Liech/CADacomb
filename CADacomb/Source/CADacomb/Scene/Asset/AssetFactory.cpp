@@ -1,5 +1,6 @@
 ﻿#include "AssetFactory.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 namespace CADacomb::Scene
@@ -16,6 +17,18 @@ namespace CADacomb::Scene
     bool AssetFactory::isRegistered(const std::string& assetType) const
     {
         return creators.find(assetType) != creators.end();
+    }
+
+    std::vector<std::string> AssetFactory::getRegisteredTypes() const
+    {
+        std::vector<std::string> types;
+        types.reserve(creators.size());
+        for (const auto& entry : creators)
+        {
+            types.push_back(entry.first);
+        }
+        std::sort(types.begin(), types.end());
+        return types;
     }
 
     std::unique_ptr<Asset> AssetFactory::create(const std::string& assetType) const

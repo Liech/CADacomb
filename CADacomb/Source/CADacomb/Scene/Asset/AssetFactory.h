@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace CADacomb::Scene
 {
@@ -20,6 +21,7 @@ namespace CADacomb::Scene
 
         void                   registerAsset(const std::string& assetType, const std::function<std::unique_ptr<Asset>()>& creator);
         bool                   isRegistered(const std::string& assetType) const;
+        std::vector<std::string> getRegisteredTypes() const;
         std::unique_ptr<Asset> create(const std::string& assetType) const;
         std::unique_ptr<Asset> fromJson(const nlohmann::json& json, const ResourceStore& resourceStore) const;
 
