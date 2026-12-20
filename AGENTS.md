@@ -46,6 +46,7 @@ Prefer to ask what to do next instead of tunnelvision fixing.
   {
   }
   ```
+* **No `friend`**: The `friend` keyword is strictly forbidden. Design clean public/const interfaces instead.
 
 ## 6. Class & Struct Layout & Empty Lines
 * never use using or typedef
@@ -86,7 +87,7 @@ Prefer to ask what to do next instead of tunnelvision fixing.
   * **Declaration alignment**: `AlignConsecutiveDeclarations: Enabled: true`.
   * **Short functions**: `AllowShortFunctionsOnASingleLine: Empty` (only empty bodies `{}` on a single line).
   * **Line endings**: LF (`LineEnding: LF`).
-* **Clang-format pass**: Always run a `clang-format -i` pass on any modified `.h` and `.cpp` files to guarantee compliance with the project's `.clang-format`.
+* **Clang-format pass**: Always run a `clang-format -i` pass on any modified `.h` and `.cpp` files to guarantee compliance with the project's `.clang-format` (on Windows VS: `C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\Llvm\x64\bin\clang-format.exe -i <files>`).
 * never use --i; use i--;
 
 ## 9. Modularity & File Structure
@@ -127,3 +128,7 @@ Prefer to ask what to do next instead of tunnelvision fixing.
 * When adding a nullptr check, make sure the variable can be a nullptr in any circumstances
 * Do not add unecessary checks. Let it crash if it needs to crash.
 * Avoid defensive programming or checking for empty/valid values when variables should already be valid (e.g. do not check `if (guid.toString().empty())` before returning it). Keep code minimal and direct.
+
+## 14. JSON Serialization (`toJson` / `fromJson`)
+* **All keys are mandatory**: Never use `contains()`, `value()`, or type checks (e.g. `is_array()`, `is_object()`) in `fromJson`. Access all keys directly via `.at("key")` and let it crash if a key is missing or malformed.
+* **Everything is versioned**: Every serialized JSON object must include a mandatory `"Version"` integer field (e.g. `"Version": 1`) written in `toJson` and read via `.at("Version")` in `fromJson`.
