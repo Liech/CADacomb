@@ -88,6 +88,7 @@ namespace CADacomb::Render
         size_t                                           gradientHeaderCap = 0;
         size_t                                           gradientStopCap   = 0;
         size_t                                           childTransformCap = 0;
+        bool                                             lastFlipWinding   = false;
         std::string                                      lastFragmentShaderSource;
     };
 }

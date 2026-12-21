@@ -3,6 +3,7 @@
 #include "CADacomb/Math/Interpolation/CurveInterpolator.h"
 #include "CADacombRender/Formula/FormulaSlangEmitter.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"
+#include "Vulcant/Interface/Graphic/VulcantFrontFace.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicCommand.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicPipeline.h"
 #include "Vulcant/Interface/Graphic/VulcantRasterizationConfig.h"
@@ -395,7 +396,9 @@ FragmentOutput main(FragmentInput input)
 
     float3 localOrigin = mul(raycastParams.invModelMatrix, float4(worldOrigin, 1.0)).xyz;
     float3 localFar    = mul(raycastParams.invModelMatrix, float4(worldOrigin + worldDir, 1.0)).xyz;
-    float3 localDir    = normalize(localFar - localOrigin);
+    float3 localDelta  = localFar - localOrigin;
+    float  localPerW   = length(localDelta);
+    float3 localDir    = localDelta / max(localPerW, 1e-6);
 
     float3 bmin = raycastParams.aabbMin.xyz;
     float3 bmax = bmin + raycastParams.aabbSize.xyz;
@@ -407,21 +410,51 @@ FragmentOutput main(FragmentInput input)
         discard;
     }
 
-    float  t        = max(tNear, 0.0);
-    bool   hit      = false;
-    float3 hitLocal = float3(0.0);
+    float projY        = max(abs(scene.projectionMatrix[1][1]), 1e-4);
+    float resY         = max(scene.resolution.y, 1.0);
+    float halfPixScale = (1.0 / (projY * resY)) * localPerW;
+    bool  isOrtho      = (abs(scene.projectionMatrix[3][3] - 1.0) < 1e-4) && (abs(scene.projectionMatrix[2][3]) < 1e-4);
+
+    float  t              = max(tNear, 0.0);
+    bool   hit            = false;
+    float3 hitLocal       = float3(0.0);
+    float  hitEps         = raycastParams.hitEpsilon;
+    float  omega          = 1.5;
+    float  previousRadius = 0.0;
+    float  stepLength     = 0.0;
 
     for (uint step = 0; step < raycastParams.maxSteps && t <= tFar; step++)
     {
         float3 p = localOrigin + localDir * t;
         float  d = sampleSdf(p);
-        if (d <= raycastParams.hitEpsilon)
+        float  r = d * raycastParams.stepScale;
+
+        if (stepLength > 0.0 && omega > 1.0 && (previousRadius + r) < stepLength)
+        {
+            t              = t - stepLength + previousRadius;
+            previousRadius = 0.0;
+            stepLength     = 0.0;
+            omega          = 1.0;
+            continue;
+        }
+
+        float eps = max(raycastParams.hitEpsilon, isOrtho ? halfPixScale : (t * halfPixScale));
+        if (d <= eps)
         {
             hit      = true;
             hitLocal = p;
+            hitEps   = eps;
             break;
         }
-        t += max(d * raycastParams.stepScale, raycastParams.hitEpsilon);
+
+        previousRadius = max(r, eps);
+        stepLength     = previousRadius * omega;
+        if (omega > 1.0 && (t + stepLength) > tFar && (t + previousRadius) <= tFar)
+        {
+            stepLength = previousRadius;
+            omega      = 1.0;
+        }
+        t += stepLength;
     }
 
     if (!hit)
@@ -429,7 +462,7 @@ FragmentOutput main(FragmentInput input)
         discard;
     }
 
-    float3 normalLocal = estimateNormal(hitLocal, raycastParams.normalEpsilon);
+    float3 normalLocal = estimateNormal(hitLocal, max(raycastParams.normalEpsilon, hitEps * 0.5));
     float3 hitWorld    = mul(raycastParams.modelMatrix, float4(hitLocal, 1.0)).xyz;
     float3 normalWorld = normalize(mul((float3x3)raycastParams.normalMatrix, normalLocal));
     float3 normalView  = normalize(mul((float3x3)scene.viewMatrix, normalWorld));
@@ -693,7 +726,8 @@ FragmentOutput main(FragmentInput input)
             std::vector<Vulcant::VulcantImage*>  colorAttachments = { &colorTarget, &normalTarget };
 
             Vulcant::VulcantRasterizationConfig rasterConfig;
-            rasterConfig.setCullMode(Vulcant::VulcantCullMode::None);
+            rasterConfig.setFrontFace(lastFlipWinding ? Vulcant::VulcantFrontFace::Clockwise : Vulcant::VulcantFrontFace::CounterClockwise);
+            rasterConfig.setCullMode(Vulcant::VulcantCullMode::Front);
             rasterConfig.setClear(false);
 
             pipeline = device.createVulcanGraphicPipeline(shaders, colorAttachments, &depthTarget, nullptr, rasterConfig);
@@ -736,10 +770,12 @@ FragmentOutput main(FragmentInput input)
             return;
         }
 
-        if (targetRes != lastResolution || &colorTarget != lastColorTarget)
+        bool flipWinding = (glm::determinant(glm::mat3(transformation)) * worldSceneData.projectionMatrix[1][1]) > 0.0f;
+        if (targetRes != lastResolution || &colorTarget != lastColorTarget || flipWinding != lastFlipWinding)
         {
             lastResolution  = targetRes;
             lastColorTarget = &colorTarget;
+            lastFlipWinding = flipWinding;
             invalidatePipeline();
             drawCmd = device.createGraphicCommand();
         }
@@ -770,3 +806,88 @@ FragmentOutput main(FragmentInput input)
         drawCmd->wait();
     }
 }
+
+#ifdef ISTESTPROJECT
+#include "Vulcant/VulcantV/VulcantVDevice.h"
+#include <catch2/catch_test_macros.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+
+namespace CADacomb::Render
+{
+    TEST_CASE("SdfRaycastRenderer/RendersSphereFromOutsideAndInsideAABB")
+    {
+        Vulcant::VulcantV::VulcantVDevice device({}, false);
+        SdfRaycastRenderer                renderer(device);
+
+        CADacomb::Sdf sdf;
+        std::string   error;
+        REQUIRE(renderer.setSdf(sdf, error));
+        CHECK(error.empty());
+        REQUIRE(renderer.isReady());
+
+        constexpr uint32_t res = 32u;
+        auto               colorTarget  = device.createImage(res, res, 1, Vulcant::VulcantImageFormat::R8G8B8A8_UNORM);
+        auto               normalTarget = device.createImage(res, res, 1, Vulcant::VulcantImageFormat::R8G8B8A8_UNORM);
+        auto               depthTarget  = device.createImage(res, res, 1, Vulcant::VulcantImageFormat::D32_SFLOAT);
+
+        // Clear pipeline to initialize color, normal, and depth (depth = 1.0) before each render.
+        auto clearVert = device.createSlangShader(R"SLANG(
+[shader("vertex")]
+float4 main(uint id : SV_VertexID) : SV_Position { return float4(0.0, 0.0, 0.0, 1.0); }
+)SLANG");
+        auto clearFrag = device.createSlangShader(R"SLANG(
+struct Out { float4 c : SV_Target0; float4 n : SV_Target1; };
+[shader("fragment")]
+Out main() { Out o; o.c = float4(0.0); o.n = float4(0.0); return o; }
+)SLANG");
+        Vulcant::VulcantRasterizationConfig clearConfig;
+        clearConfig.setClear(true);
+        auto clearPipeline = device.createVulcanGraphicPipeline({ clearFrag.get(), clearVert.get() }, { colorTarget.get(), normalTarget.get() }, depthTarget.get(), nullptr, clearConfig);
+        auto clearCmd      = device.createGraphicCommand();
+
+        auto renderAndCheckCenter = [&](const glm::vec3& camPos, const glm::dmat4& modelMat, bool expectCornerMiss)
+        {
+            clearCmd->wait();
+            clearCmd->startRecord();
+            clearCmd->setClearColor(glm::vec4(0.0f, 0.0f, 0.0f, 0.0f));
+            clearCmd->beginRendering(*clearPipeline);
+            clearCmd->endRendering();
+            clearCmd->endRecord();
+            clearCmd->runAsync();
+            clearCmd->wait();
+
+            glm::mat4 view = glm::lookAt(camPos, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+            glm::mat4 proj = glm::perspective(glm::radians(45.0f), 1.0f, 0.05f, 100.0f);
+            proj[1][1] *= -1.0f;
+
+            Vulcant::Toolkit::SceneData sceneData{};
+            sceneData.viewMatrix          = view;
+            sceneData.projectionMatrix    = proj;
+            sceneData.invProjectionMatrix = glm::inverse(proj);
+            sceneData.invViewMatrix       = glm::inverse(view);
+            sceneData.cameraPos           = glm::vec4(camPos, 1.0f);
+            sceneData.resolution          = glm::vec2(static_cast<float>(res), static_cast<float>(res));
+            sceneData.nearPlane           = 0.05f;
+            sceneData.farPlane            = 100.0f;
+
+            renderer.render(*colorTarget, *normalTarget, *depthTarget, sceneData, sdf.getAABB(), modelMat, glm::vec3(0.8f, 0.8f, 0.8f));
+
+            std::vector<uint8_t> pixels    = colorTarget->readPixelsRgba8();
+            size_t               centerIdx = (static_cast<size_t>(res / 2u) * res + (res / 2u)) * 4u;
+            CHECK(pixels[centerIdx + 3u] == 255u);
+            CHECK(pixels[centerIdx + 0u] > 0u);
+            if (expectCornerMiss)
+            {
+                CHECK(pixels[3u] == 0u);
+            }
+        };
+
+        // Outside AABB
+        renderAndCheckCenter(glm::vec3(0.0f, 0.0f, 3.0f), glm::dmat4(1.0), true);
+        // Inside AABB (outside sphere)
+        renderAndCheckCenter(glm::vec3(0.0f, 0.0f, 0.85f), glm::dmat4(1.0), false);
+        // Mirrored transform (negative determinant)
+        renderAndCheckCenter(glm::vec3(0.0f, 0.0f, 3.0f), glm::scale(glm::dmat4(1.0), glm::dvec3(-1.0, 1.0, 1.0)), true);
+    }
+}
+#endif
