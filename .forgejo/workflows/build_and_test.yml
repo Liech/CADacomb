@@ -1,0 +1,49 @@
+name: CADacomb Build & Test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: debian
+    steps:
+      - name: Code auschecken
+        run: |
+          git init
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: token ${GITHUB_TOKEN}" fetch --depth 1 origin "${GITHUB_SHA}"
+          git checkout FETCH_HEAD
+
+      - name: CMake konfigurieren
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_MANIFEST_FEATURES=render \
+            -DCADACOMB_BUILD_TESTS=ON \
+            -DCADACOMB_BUILD_RENDER=ON
+
+      - name: Projekt kompilieren
+        run: cmake --build build --parallel $(nproc)
+
+      - name: Tests ausführen
+        run: ./build/CADacomb/CADacombTest
+
+      - name: Render-Tests ausführen
+        run: |
+          if [ -z "${VK_DRIVER_FILES}" ] && [ -z "${VK_ICD_FILENAMES}" ]; then
+            for icd in \
+              /usr/share/vulkan/icd.d/lvp_icd.json \
+              /opt/google/chrome/vk_swiftshader_icd.json \
+              /usr/share/vulkan/icd.d/lvp_icd.x86_64.json \
+              /usr/share/vulkan/icd.d/lvp_icd.i686.json \
+              /etc/vulkan/icd.d/lvp_icd.x86_64.json; do
+              if [ -f "$icd" ]; then
+                export VK_DRIVER_FILES="$icd"
+                export VK_ICD_FILENAMES="$icd"
+                break
+              fi
+            done
+          fi
+          ./build/CADacombRender/CADacombRenderTest
