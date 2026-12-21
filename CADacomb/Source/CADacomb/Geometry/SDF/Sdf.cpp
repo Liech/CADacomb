@@ -96,6 +96,28 @@ namespace CADacomb
         return children;
     }
 
+    bool Sdf::hasCurveData() const
+    {
+        return curveDataEnabled;
+    }
+
+    const SdfCurveData& Sdf::getCurveData() const
+    {
+        return curveData;
+    }
+
+    void Sdf::setCurveData(const SdfCurveData& data)
+    {
+        curveData        = data;
+        curveDataEnabled = true;
+    }
+
+    void Sdf::clearCurveData()
+    {
+        curveData        = SdfCurveData();
+        curveDataEnabled = false;
+    }
+
     std::string Sdf::emitGradientFunction(const std::string& name, const Interpolation::Gradient& gradient)
     {
         std::ostringstream out;
@@ -211,9 +233,10 @@ namespace CADacomb
         {
             out << emitGradientFunction(gradName, grad) << "\n";
         }
-        if (!child.formula.getHelper().empty())
+        Formula effectiveFormula = child.curveDataEnabled ? child.curveData.emitStandaloneFormula(child.formula.getName(), name) : child.formula;
+        if (!effectiveFormula.getHelper().empty())
         {
-            out << child.formula.getHelper() << "\n";
+            out << effectiveFormula.getHelper() << "\n";
         }
 
         auto replaceAll = [](std::string text, const std::string& from, const std::string& to) -> std::string
@@ -227,7 +250,7 @@ namespace CADacomb
             return text;
         };
 
-        std::string expr = child.formula.getExpression();
+        std::string expr = effectiveFormula.getExpression();
         expr             = replaceAll(expr, "input[0]", "_pChild.x");
         expr             = replaceAll(expr, "input[1]", "_pChild.y");
         expr             = replaceAll(expr, "input[2]", "_pChild.z");
@@ -259,9 +282,10 @@ namespace CADacomb
 
     Formula Sdf::toStandaloneFormula() const
     {
+        Formula baseFormula = curveDataEnabled ? curveData.emitStandaloneFormula(formula.getName(), "root") : formula;
         if (numbers.empty() && gradients.empty() && children.empty())
         {
-            return formula;
+            return baseFormula;
         }
 
         std::ostringstream out;
@@ -282,12 +306,12 @@ namespace CADacomb
             out << "\n" << emitChildFunction(childName, *childEntry.first, childEntry.second);
         }
 
-        if (!formula.getHelper().empty())
+        if (!baseFormula.getHelper().empty())
         {
-            out << "\n" << formula.getHelper();
+            out << "\n" << baseFormula.getHelper();
         }
 
-        Formula standalone = formula;
+        Formula standalone = baseFormula;
         standalone.setHelper(out.str());
         return standalone;
     }

@@ -43,8 +43,8 @@ namespace CADacomb::Render
 )SLANG";
         out << SdfSlangBuilder::emitSlangSdfModule(sdf, 1u);
         out << R"SLANG(
-[[vk::binding(5, 0)]] StructuredBuffer<uint4>  boxes;
-[[vk::binding(6, 0)]] RWStructuredBuffer<uint> results;
+[[vk::binding(10, 0)]] StructuredBuffer<uint4>  boxes;
+[[vk::binding(11, 0)]] RWStructuredBuffer<uint> results;
 
 [shader("compute")]
 [numthreads(64, 1, 1)]
@@ -99,8 +99,8 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 )SLANG";
         out << SdfSlangBuilder::emitSlangSdfModule(sdf, 1u);
         out << R"SLANG(
-[[vk::binding(5, 0)]] StructuredBuffer<uint4>  blocks;
-[[vk::binding(6, 0)]] RWStructuredBuffer<uint> blockMasks;
+[[vk::binding(10, 0)]] StructuredBuffer<uint4>  blocks;
+[[vk::binding(11, 0)]] RWStructuredBuffer<uint> blockMasks;
 
 groupshared uint sharedMask[2];
 
@@ -186,22 +186,29 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
             return nullptr;
         }
 
-        std::vector<float>      numbers;
-        std::vector<glm::uvec4> gradientHeaders;
-        std::vector<glm::vec4>  gradientStops;
-        std::vector<glm::mat4>  childTransforms;
-        SdfSlangBuilder::collectInputs(sdf, numbers, gradientHeaders, gradientStops, childTransforms);
+        SdfGpuInputs gpuInputs;
+        SdfSlangBuilder::collectInputs(sdf, gpuInputs);
 
         auto paramsUbo             = device.createUniform(1, sizeof(SdfComputeParams));
-        auto numbersBuffer         = device.createBuffer(numbers.size(), sizeof(float), false);
-        auto gradientHeadersBuffer = device.createBuffer(gradientHeaders.size(), sizeof(glm::uvec4), false);
-        auto gradientStopsBuffer   = device.createBuffer(gradientStops.size(), sizeof(glm::vec4), false);
-        auto childTransformsBuffer = device.createBuffer(childTransforms.size(), sizeof(glm::mat4), false);
+        auto numbersBuffer         = device.createBuffer(gpuInputs.numbers.size(), sizeof(float), false);
+        auto gradientHeadersBuffer = device.createBuffer(gpuInputs.gradientHeaders.size(), sizeof(glm::uvec4), false);
+        auto gradientStopsBuffer   = device.createBuffer(gpuInputs.gradientStops.size(), sizeof(glm::vec4), false);
+        auto childTransformsBuffer = device.createBuffer(gpuInputs.childTransforms.size(), sizeof(glm::mat4), false);
+        auto curveHeadersBuffer    = device.createBuffer(gpuInputs.curveHeaders.size(), sizeof(SdfGpuCurveHeader), false);
+        auto curveSegmentsBuffer   = device.createBuffer(gpuInputs.curveSegments.size(), sizeof(SdfGpuCurveSegment), false);
+        auto gridHeadersBuffer     = device.createBuffer(gpuInputs.gridHeaders.size(), sizeof(SdfGpuGridHeader), false);
+        auto gridCellsBuffer       = device.createBuffer(gpuInputs.gridCells.size(), sizeof(SdfGpuGridCell), false);
+        auto gridIndicesBuffer     = device.createBuffer(gpuInputs.gridIndices.size(), sizeof(uint32_t), false);
 
-        numbersBuffer->uploadToGPU(numbers.data(), numbers.size(), 0);
-        gradientHeadersBuffer->uploadToGPU(gradientHeaders.data(), gradientHeaders.size(), 0);
-        gradientStopsBuffer->uploadToGPU(gradientStops.data(), gradientStops.size(), 0);
-        childTransformsBuffer->uploadToGPU(childTransforms.data(), childTransforms.size(), 0);
+        numbersBuffer->uploadToGPU(gpuInputs.numbers.data(), gpuInputs.numbers.size(), 0);
+        gradientHeadersBuffer->uploadToGPU(gpuInputs.gradientHeaders.data(), gpuInputs.gradientHeaders.size(), 0);
+        gradientStopsBuffer->uploadToGPU(gpuInputs.gradientStops.data(), gpuInputs.gradientStops.size(), 0);
+        childTransformsBuffer->uploadToGPU(gpuInputs.childTransforms.data(), gpuInputs.childTransforms.size(), 0);
+        curveHeadersBuffer->uploadToGPU(gpuInputs.curveHeaders.data(), gpuInputs.curveHeaders.size(), 0);
+        curveSegmentsBuffer->uploadToGPU(gpuInputs.curveSegments.data(), gpuInputs.curveSegments.size(), 0);
+        gridHeadersBuffer->uploadToGPU(gpuInputs.gridHeaders.data(), gpuInputs.gridHeaders.size(), 0);
+        gridCellsBuffer->uploadToGPU(gpuInputs.gridCells.data(), gpuInputs.gridCells.size(), 0);
+        gridIndicesBuffer->uploadToGPU(gpuInputs.gridIndices.data(), gpuInputs.gridIndices.size(), 0);
 
         constexpr uint32_t maxClassifyBatch = 262144u;
         constexpr uint32_t maxBlockBatch    = 32768u;
@@ -217,6 +224,11 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
                                  gradientHeadersBuffer->asResource(),
                                  gradientStopsBuffer->asResource(),
                                  childTransformsBuffer->asResource(),
+                                 curveHeadersBuffer->asResource(),
+                                 curveSegmentsBuffer->asResource(),
+                                 gridHeadersBuffer->asResource(),
+                                 gridCellsBuffer->asResource(),
+                                 gridIndicesBuffer->asResource(),
                                  boxesBuffer->asResource(),
                                  classifyOutBuf->asResource() });
         auto classifySet = device.createSet(classifySets, *classifyShader);
@@ -227,6 +239,11 @@ void main(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
                                   gradientHeadersBuffer->asResource(),
                                   gradientStopsBuffer->asResource(),
                                   childTransformsBuffer->asResource(),
+                                  curveHeadersBuffer->asResource(),
+                                  curveSegmentsBuffer->asResource(),
+                                  gridHeadersBuffer->asResource(),
+                                  gridCellsBuffer->asResource(),
+                                  gridIndicesBuffer->asResource(),
                                   blocksBuffer->asResource(),
                                   blockMasksOutBuf->asResource() });
         auto evalBlockSet = device.createSet(evalBlockSets, *evalBlockShader);

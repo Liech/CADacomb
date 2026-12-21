@@ -2,6 +2,7 @@
 
 #include "CADacomb/Math/Formula/Formula.h"
 #include "CADacomb/Math/Interpolation/Gradient.h"
+#include "CADacomb/Geometry/SDF/SdfCurveData.h"
 #include "CADacomb/Core/Util/AABB3.h"
 
 #include <cstddef>
@@ -36,6 +37,11 @@ namespace CADacomb
         void addGradient(const std::string& rawName, const Interpolation::Gradient& gradient);
         void addChild(const std::string& rawName, const Sdf& child, const glm::dmat4& relInvTransform);
 
+        bool                hasCurveData() const;
+        const SdfCurveData& getCurveData() const;
+        void                setCurveData(const SdfCurveData& data);
+        void                clearCurveData();
+
         const std::map<std::string, double>&                                      getNumbers() const;
         const std::map<std::string, Interpolation::Gradient>&                     getGradients() const;
         const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& getChildren() const;
@@ -56,5 +62,7 @@ namespace CADacomb
         std::map<std::string, double>                                      numbers;
         std::map<std::string, Interpolation::Gradient>                     gradients;
         std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>> children;
+        bool                                                               curveDataEnabled = false;
+        SdfCurveData                                                       curveData;
     };
 }

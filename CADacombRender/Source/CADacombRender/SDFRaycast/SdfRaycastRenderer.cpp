@@ -1,7 +1,5 @@
 ﻿#include "CADacombRender/SDFRaycast/SdfRaycastRenderer.h"
 
-#include "CADacomb/Math/Interpolation/CurveInterpolator.h"
-#include "CADacombRender/Formula/FormulaSlangEmitter.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"
 #include "Vulcant/Interface/Graphic/VulcantFrontFace.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicCommand.h"
@@ -11,13 +9,26 @@
 #include "Vulcant/Interface/Resource/VulcantImage.h"
 #include "Vulcant/Interface/Resource/VulcantResource.h"
 #include "Vulcant/Interface/Resource/VulcantSet.h"
+#include "Vulcant/Interface/VulcantComputeCommand.h"
 #include "Vulcant/Interface/VulcantDevice.h"
 #include "Vulcant/Interface/VulcantShader.h"
 
+#include <algorithm>
 #include <array>
 #include <exception>
 #include <sstream>
 #include <vector>
+
+namespace
+{
+    struct SdfPruneParamsGpu
+    {
+        uint32_t jobCount    = 0u;
+        float    safetyScale = 1.35f;
+        float    pad0        = 0.0f;
+        float    pad1        = 0.0f;
+    };
+}
 
 namespace CADacomb::Render
 {
@@ -29,6 +40,11 @@ namespace CADacomb::Render
 
     SdfRaycastRenderer::~SdfRaycastRenderer()
     {
+        if (pruneCmd)
+        {
+            pruneCmd->wait();
+            pruneCmd.reset();
+        }
         if (drawCmd)
         {
             drawCmd->wait();
@@ -36,6 +52,11 @@ namespace CADacomb::Render
         }
         descriptorSet.reset();
         pipeline.reset();
+        gridIndicesBuffer.reset();
+        gridCellsBuffer.reset();
+        gridHeadersBuffer.reset();
+        curveSegmentsBuffer.reset();
+        curveHeadersBuffer.reset();
         childTransformsBuffer.reset();
         gradientStopsBuffer.reset();
         gradientHeadersBuffer.reset();
@@ -44,8 +65,25 @@ namespace CADacomb::Render
         sceneDataUbo.reset();
         indirectBuffer.reset();
         proxyVertexBuffer.reset();
+        pruneShader.reset();
         fragShader.reset();
         vertShader.reset();
+    }
+
+    bool SdfRaycastRenderer::hasAnyCurveData(const CADacomb::Sdf& sdf)
+    {
+        if (sdf.hasCurveData())
+        {
+            return true;
+        }
+        for (const auto& [childName, childEntry] : sdf.getChildren())
+        {
+            if (hasAnyCurveData(*childEntry.first))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     std::string SdfRaycastRenderer::buildVertexShaderSource()
@@ -107,202 +145,10 @@ VertexOutput main(VertexInput input)
 )SLANG";
     }
 
-    void SdfRaycastRenderer::emitSlangChildNode(std::ostringstream&  out,
-                                                const CADacomb::Sdf& childSdf,
-                                                size_t&              numberOffset,
-                                                size_t&              gradientOffset,
-                                                size_t&              transformOffset,
-                                                size_t&              nodeCounter,
-                                                size_t&              outEvalId)
-    {
-        std::vector<std::pair<std::string, size_t>> grandchildEvalIds;
-        grandchildEvalIds.reserve(childSdf.getChildren().size());
-        for (const auto& [grandchildName, grandchildEntry] : childSdf.getChildren())
-        {
-            size_t evalId = 0;
-            emitSlangChildNode(out, *grandchildEntry.first, numberOffset, gradientOffset, transformOffset, nodeCounter, evalId);
-            grandchildEvalIds.emplace_back(grandchildName, evalId);
-        }
-
-        size_t myNodeId = nodeCounter++;
-
-        for (const auto& [numName, numVal] : childSdf.getNumbers())
-        {
-            out << "#define " << numName << " (sdfNumbers[" << numberOffset << "u])\n";
-            numberOffset++;
-        }
-
-        out << "namespace _sdfNode_" << myNodeId << "\n{\n";
-        for (const auto& [gradName, gradVal] : childSdf.getGradients())
-        {
-            out << "    float " << gradName << "(float t)\n";
-            out << "    {\n";
-            out << "        return _sampleSdfGradient(" << gradientOffset << "u, t);\n";
-            out << "    }\n";
-            gradientOffset++;
-        }
-        for (const auto& [grandchildName, evalId] : grandchildEvalIds)
-        {
-            out << "    float " << grandchildName << "(float3 p)\n";
-            out << "    {\n";
-            out << "        return _sdfChildEval_" << evalId << "(p);\n";
-            out << "    }\n";
-        }
-        out << FormulaSlangEmitter::emit(childSdf.getFormula());
-        out << "}\n";
-
-        for (const auto& [numName, numVal] : childSdf.getNumbers())
-        {
-            out << "#undef " << numName << "\n";
-        }
-
-        size_t myTransformIdx = transformOffset++;
-        out << "float _sdfChildEval_" << myNodeId << "(float3 pParent)\n";
-        out << "{\n";
-        out << "    float3 p = mul(sdfChildTransforms[" << myTransformIdx << "u], float4(pParent, 1.0)).xyz;\n";
-        out << "    float inp[3] = { p.x, p.y, p.z };\n";
-        out << "    float outp[1];\n";
-        out << "    _sdfNode_" << myNodeId << "::" << childSdf.getFormula().getName() << "(inp, outp);\n";
-        out << "    return outp[0];\n";
-        out << "}\n\n";
-
-        outEvalId = myNodeId;
-    }
-
-    std::string SdfRaycastRenderer::emitSlangInputs(const CADacomb::Sdf& sdf)
-    {
-        std::ostringstream out;
-        out << "[[vk::binding(2, 0)]] StructuredBuffer<float>    sdfNumbers;\n";
-        out << "[[vk::binding(3, 0)]] StructuredBuffer<uint4>    sdfGradientHeaders;\n";
-        out << "[[vk::binding(4, 0)]] StructuredBuffer<float4>   sdfGradientStops;\n";
-        out << "[[vk::binding(5, 0)]] StructuredBuffer<float4x4> sdfChildTransforms;\n\n";
-        out << R"SLANG(float _sampleSdfGradient(uint index, float t)
-{
-    uint4 header    = sdfGradientHeaders[index];
-    uint  offset    = header.x;
-    uint  count     = header.y;
-    uint  curveType = header.z;
-    if (count == 0u)
-    {
-        return 0.0;
-    }
-    float4 first = sdfGradientStops[offset];
-    if (count == 1u || t <= first.x)
-    {
-        return first.y;
-    }
-    float4 last = sdfGradientStops[offset + count - 1u];
-    if (t >= last.x)
-    {
-        return last.y;
-    }
-
-    uint idx = 0u;
-    for (uint i = 0u; i + 1u < count; i++)
-    {
-        if (t < sdfGradientStops[offset + i + 1u].x)
-        {
-            idx = i;
-            break;
-        }
-    }
-
-    float4 a    = sdfGradientStops[offset + idx];
-    float4 b    = sdfGradientStops[offset + idx + 1u];
-    float  span = max(b.x - a.x, 1e-7);
-    float  s    = (t - a.x) / span;
-
-    if (curveType == 0u)
-    {
-        return a.y;
-    }
-    if (curveType == 7u || curveType == 8u)
-    {
-        float s2 = s * s;
-        float s3 = s2 * s;
-        return (2.0 * s3 - 3.0 * s2 + 1.0) * a.y + (s3 - 2.0 * s2 + s) * span * a.z + (-2.0 * s3 + 3.0 * s2) * b.y + (s3 - s2) * span * b.z;
-    }
-
-    float e = s;
-    if (curveType == 2u)
-    {
-        e = s * s * (3.0 - 2.0 * s);
-    }
-    else if (curveType == 3u)
-    {
-        e = s * s * s * (s * (s * 6.0 - 15.0) + 10.0);
-    }
-    else if (curveType == 4u)
-    {
-        e = s * s * s;
-    }
-    else if (curveType == 5u)
-    {
-        float o = 1.0 - s;
-        e       = 1.0 - o * o * o;
-    }
-    else if (curveType == 6u)
-    {
-        float r = -2.0 * s + 2.0;
-        e       = s < 0.5 ? 4.0 * s * s * s : 1.0 - r * r * r * 0.5;
-    }
-    return lerp(a.y, b.y, e);
-}
-
-)SLANG";
-
-        size_t                                      numberOffset    = 0;
-        size_t                                      gradientOffset  = 0;
-        size_t                                      transformOffset = 0;
-        size_t                                      nodeCounter     = 0;
-        std::vector<std::pair<std::string, size_t>> childEvalIds;
-        childEvalIds.reserve(sdf.getChildren().size());
-        for (const auto& [childName, childEntry] : sdf.getChildren())
-        {
-            size_t evalId = 0;
-            emitSlangChildNode(out, *childEntry.first, numberOffset, gradientOffset, transformOffset, nodeCounter, evalId);
-            childEvalIds.emplace_back(childName, evalId);
-        }
-
-        for (const auto& [numName, numVal] : sdf.getNumbers())
-        {
-            out << "#define " << numName << " (sdfNumbers[" << numberOffset << "u])\n";
-            numberOffset++;
-        }
-        if (!sdf.getNumbers().empty())
-        {
-            out << "\n";
-        }
-
-        for (const auto& [gradName, gradVal] : sdf.getGradients())
-        {
-            out << "float " << gradName << "(float t)\n";
-            out << "{\n";
-            out << "    return _sampleSdfGradient(" << gradientOffset << "u, t);\n";
-            out << "}\n\n";
-            gradientOffset++;
-        }
-
-        for (const auto& [childName, evalId] : childEvalIds)
-        {
-            out << "float " << childName << "(float3 p)\n";
-            out << "{\n";
-            out << "    return _sdfChildEval_" << evalId << "(p);\n";
-            out << "}\n\n";
-        }
-
-        return out.str();
-    }
-
     std::string SdfRaycastRenderer::buildFragmentShaderSource(const CADacomb::Sdf& sdf)
     {
         std::ostringstream out;
-        out << emitSlangInputs(sdf);
-        out << FormulaSlangEmitter::emit(sdf.getFormula()) << "\n";
-        for (const auto& [numName, numVal] : sdf.getNumbers())
-        {
-            out << "#undef " << numName << "\n";
-        }
+        out << SdfSlangBuilder::emitSlangSdfModule(sdf, 2u);
         out << R"SLANG(
 struct SceneUniform
 {
@@ -351,11 +197,7 @@ struct FragmentOutput
 
 float sampleSdf(float3 p)
 {
-    float inp[3] = { p.x, p.y, p.z };
-    float outp[1];
-)SLANG";
-        out << "    " << sdf.getFormula().getName() << "(inp, outp);\n";
-        out << R"SLANG(    return outp[0] + (sdfNumbers[0] + float(sdfGradientHeaders[0].x) + sdfGradientStops[0].x + sdfChildTransforms[0][0][0]) * raycastParams.pad0;
+    return _sampleSdf(p, raycastParams.pad0);
 }
 
 float3 estimateNormal(float3 p, float eps)
@@ -419,7 +261,7 @@ FragmentOutput main(FragmentInput input)
     bool   hit            = false;
     float3 hitLocal       = float3(0.0);
     float  hitEps         = raycastParams.hitEpsilon;
-    float  omega          = 1.5;
+    float  omega          = 1.4;
     float  previousRadius = 0.0;
     float  stepLength     = 0.0;
 
@@ -474,10 +316,12 @@ FragmentOutput main(FragmentInput input)
 
     float4 clipPos = mul(scene.projectionMatrix, mul(scene.viewMatrix, float4(hitWorld, 1.0)));
 
+    float depthValue = clipPos.z / clipPos.w;
+
     FragmentOutput output;
     output.color  = float4(color, 1.0);
-    output.normal = float4(normalView * 0.5 + 0.5, 1.0);
-    output.depth  = clipPos.z / clipPos.w;
+    output.normal = float4(normalView * 0.5 + 0.5, depthValue);
+    output.depth  = depthValue;
     return output;
 }
 )SLANG";
@@ -493,18 +337,40 @@ FragmentOutput main(FragmentInput input)
         gradientHeadersBuffer = device.createBuffer(1, sizeof(glm::uvec4), false);
         gradientStopsBuffer   = device.createBuffer(1, sizeof(glm::vec4), false);
         childTransformsBuffer = device.createBuffer(1, sizeof(glm::mat4), false);
+        curveHeadersBuffer    = device.createBuffer(1, sizeof(SdfGpuCurveHeader), false);
+        curveSegmentsBuffer   = device.createBuffer(1, sizeof(SdfGpuCurveSegment), false);
+        gridHeadersBuffer     = device.createBuffer(1, sizeof(SdfGpuGridHeader), false);
+        gridCellsBuffer       = device.createBuffer(1, sizeof(SdfGpuGridCell), false);
+        gridIndicesBuffer     = device.createBuffer(1, sizeof(uint32_t), false);
         numbersCapacity       = 1;
         gradientHeaderCap     = 1;
         gradientStopCap       = 1;
         childTransformCap     = 1;
-        float      zero       = 0.0f;
-        glm::uvec4 zeroHeader(0u, 0u, 0u, 0u);
-        glm::vec4  zeroStop(0.0f, 0.0f, 0.0f, 0.0f);
-        glm::mat4  identity(1.0f);
+        curveHeaderCap        = 1;
+        curveSegmentCap       = 1;
+        gridHeaderCap         = 1;
+        gridCellCap           = 1;
+        gridIndexCap          = 1;
+
+        float              zero = 0.0f;
+        glm::uvec4         zeroHeader(0u, 0u, 0u, 0u);
+        glm::vec4          zeroStop(0.0f, 0.0f, 0.0f, 0.0f);
+        glm::mat4          identity(1.0f);
+        SdfGpuCurveHeader  zeroCurve;
+        SdfGpuCurveSegment zeroSeg;
+        SdfGpuGridHeader   zeroGridHeader;
+        SdfGpuGridCell     zeroGridCell;
+        uint32_t           zeroIndex = 0u;
+
         numbersBuffer->uploadToGPU(&zero, 1, 0);
         gradientHeadersBuffer->uploadToGPU(&zeroHeader, 1, 0);
         gradientStopsBuffer->uploadToGPU(&zeroStop, 1, 0);
         childTransformsBuffer->uploadToGPU(&identity, 1, 0);
+        curveHeadersBuffer->uploadToGPU(&zeroCurve, 1, 0);
+        curveSegmentsBuffer->uploadToGPU(&zeroSeg, 1, 0);
+        gridHeadersBuffer->uploadToGPU(&zeroGridHeader, 1, 0);
+        gridCellsBuffer->uploadToGPU(&zeroGridCell, 1, 0);
+        gridIndicesBuffer->uploadToGPU(&zeroIndex, 1, 0);
 
         const std::array<glm::vec3, 36> cubeVertices = {
             glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f),
@@ -528,51 +394,7 @@ FragmentOutput main(FragmentInput input)
 
         vertShader = device.createSlangShader(buildVertexShaderSource());
         drawCmd    = device.createGraphicCommand();
-    }
-
-    void SdfRaycastRenderer::collectInputsPostOrder(const CADacomb::Sdf&     sdf,
-                                                    std::vector<float>&      outNumbers,
-                                                    std::vector<glm::uvec4>& outGradientHeaders,
-                                                    std::vector<glm::vec4>&  outGradientStops,
-                                                    std::vector<glm::mat4>&  outChildTransforms)
-    {
-        for (const auto& [childName, childEntry] : sdf.getChildren())
-        {
-            collectInputsPostOrder(*childEntry.first, outNumbers, outGradientHeaders, outGradientStops, outChildTransforms);
-            outChildTransforms.push_back(glm::mat4(childEntry.second));
-        }
-
-        for (const auto& [numName, numVal] : sdf.getNumbers())
-        {
-            outNumbers.push_back(static_cast<float>(numVal));
-        }
-
-        for (const auto& [gradName, gradient] : sdf.getGradients())
-        {
-            const auto& stops   = gradient.getStops();
-            uint32_t    offset  = static_cast<uint32_t>(outGradientStops.size());
-            uint32_t    count   = static_cast<uint32_t>(stops.size());
-            uint32_t    curveId = static_cast<uint32_t>(gradient.getInterpolation());
-            outGradientHeaders.emplace_back(offset, count, curveId, 0u);
-
-            std::vector<double> positions;
-            std::vector<double> values;
-            positions.reserve(stops.size());
-            values.reserve(stops.size());
-            for (const auto& stop : stops)
-            {
-                positions.push_back(stop.getPosition());
-                values.push_back(stop.getValue());
-            }
-
-            bool needTangents = (stops.size() >= 2) && (gradient.getInterpolation() == CADacomb::Interpolation::InterpolationCurve::MonotoneCubic ||
-                                                        gradient.getInterpolation() == CADacomb::Interpolation::InterpolationCurve::CatmullRom);
-            for (size_t s = 0; s < stops.size(); s++)
-            {
-                float tangentVal = needTangents ? static_cast<float>(CADacomb::Interpolation::CurveInterpolator::tangent(positions, values, s, gradient.getInterpolation())) : 0.0f;
-                outGradientStops.emplace_back(static_cast<float>(positions[s]), static_cast<float>(values[s]), tangentVal, 0.0f);
-            }
-        }
+        pruneCmd   = device.createComputeCommand();
     }
 
     bool SdfRaycastRenderer::setSdf(const CADacomb::Sdf& sdf, std::string& outError)
@@ -600,17 +422,29 @@ FragmentOutput main(FragmentInput input)
                 }
                 invalidatePipeline();
                 fragShader.reset();
+                pruneShader.reset();
                 lastFragmentShaderSource = std::move(fragSource);
                 outError                 = "Failed to compile SDF Slang fragment shader.";
                 return false;
+            }
+
+            std::unique_ptr<Vulcant::VulcantShader> compiledPrune;
+            if (hasAnyCurveData(sdf))
+            {
+                compiledPrune = device.createSlangShader(SdfSlangBuilder::emitSlangGridPruneShader(sdf));
             }
 
             if (drawCmd)
             {
                 drawCmd->wait();
             }
+            if (pruneCmd)
+            {
+                pruneCmd->wait();
+            }
             invalidatePipeline();
             fragShader               = std::move(compiled);
+            pruneShader              = std::move(compiledPrune);
             lastFragmentShaderSource = std::move(fragSource);
             updateInputs(sdf);
             return true;
@@ -623,83 +457,53 @@ FragmentOutput main(FragmentInput input)
             }
             invalidatePipeline();
             fragShader.reset();
+            pruneShader.reset();
             lastFragmentShaderSource = std::move(fragSource);
             outError                 = e.what();
             return false;
         }
     }
 
-    void SdfRaycastRenderer::updateInputs(const CADacomb::Sdf& sdf)
+    void SdfRaycastRenderer::uploadGpuInputs(const SdfGpuInputs& gpuInputs)
     {
-        std::vector<float>      numbers;
-        std::vector<glm::uvec4> gradientHeaders;
-        std::vector<glm::vec4>  gradientStops;
-        std::vector<glm::mat4>  childTransforms;
-        collectInputsPostOrder(sdf, numbers, gradientHeaders, gradientStops, childTransforms);
-
-        if (numbers.empty())
-        {
-            numbers.push_back(0.0f);
-        }
-        if (gradientHeaders.empty())
-        {
-            gradientHeaders.emplace_back(0u, 0u, 0u, 0u);
-        }
-        if (gradientStops.empty())
-        {
-            gradientStops.emplace_back(0.0f, 0.0f, 0.0f, 0.0f);
-        }
-        if (childTransforms.empty())
-        {
-            childTransforms.emplace_back(1.0f);
-        }
-
         bool bufferRecreated = false;
-        if (numbers.size() != numbersCapacity || !numbersBuffer)
+        auto ensureBuffer    = [&](std::unique_ptr<Vulcant::VulcantBuffer>& buf, size_t& cap, size_t needed, size_t elemSize)
         {
-            if (drawCmd)
+            if (needed > cap || !buf)
             {
-                drawCmd->wait();
+                if (drawCmd)
+                {
+                    drawCmd->wait();
+                }
+                if (pruneCmd)
+                {
+                    pruneCmd->wait();
+                }
+                buf             = device.createBuffer(needed, elemSize, false);
+                cap             = needed;
+                bufferRecreated = true;
             }
-            numbersBuffer   = device.createBuffer(numbers.size(), sizeof(float), false);
-            numbersCapacity = numbers.size();
-            bufferRecreated = true;
-        }
-        if (gradientHeaders.size() != gradientHeaderCap || !gradientHeadersBuffer)
-        {
-            if (drawCmd)
-            {
-                drawCmd->wait();
-            }
-            gradientHeadersBuffer = device.createBuffer(gradientHeaders.size(), sizeof(glm::uvec4), false);
-            gradientHeaderCap     = gradientHeaders.size();
-            bufferRecreated       = true;
-        }
-        if (gradientStops.size() != gradientStopCap || !gradientStopsBuffer)
-        {
-            if (drawCmd)
-            {
-                drawCmd->wait();
-            }
-            gradientStopsBuffer = device.createBuffer(gradientStops.size(), sizeof(glm::vec4), false);
-            gradientStopCap     = gradientStops.size();
-            bufferRecreated     = true;
-        }
-        if (childTransforms.size() != childTransformCap || !childTransformsBuffer)
-        {
-            if (drawCmd)
-            {
-                drawCmd->wait();
-            }
-            childTransformsBuffer = device.createBuffer(childTransforms.size(), sizeof(glm::mat4), false);
-            childTransformCap     = childTransforms.size();
-            bufferRecreated       = true;
-        }
+        };
 
-        numbersBuffer->uploadToGPU(numbers.data(), numbers.size(), 0);
-        gradientHeadersBuffer->uploadToGPU(gradientHeaders.data(), gradientHeaders.size(), 0);
-        gradientStopsBuffer->uploadToGPU(gradientStops.data(), gradientStops.size(), 0);
-        childTransformsBuffer->uploadToGPU(childTransforms.data(), childTransforms.size(), 0);
+        ensureBuffer(numbersBuffer, numbersCapacity, gpuInputs.numbers.size(), sizeof(float));
+        ensureBuffer(gradientHeadersBuffer, gradientHeaderCap, gpuInputs.gradientHeaders.size(), sizeof(glm::uvec4));
+        ensureBuffer(gradientStopsBuffer, gradientStopCap, gpuInputs.gradientStops.size(), sizeof(glm::vec4));
+        ensureBuffer(childTransformsBuffer, childTransformCap, gpuInputs.childTransforms.size(), sizeof(glm::mat4));
+        ensureBuffer(curveHeadersBuffer, curveHeaderCap, gpuInputs.curveHeaders.size(), sizeof(SdfGpuCurveHeader));
+        ensureBuffer(curveSegmentsBuffer, curveSegmentCap, gpuInputs.curveSegments.size(), sizeof(SdfGpuCurveSegment));
+        ensureBuffer(gridHeadersBuffer, gridHeaderCap, gpuInputs.gridHeaders.size(), sizeof(SdfGpuGridHeader));
+        ensureBuffer(gridCellsBuffer, gridCellCap, gpuInputs.gridCells.size(), sizeof(SdfGpuGridCell));
+        ensureBuffer(gridIndicesBuffer, gridIndexCap, gpuInputs.gridIndices.size(), sizeof(uint32_t));
+
+        numbersBuffer->uploadToGPU(gpuInputs.numbers.data(), gpuInputs.numbers.size(), 0);
+        gradientHeadersBuffer->uploadToGPU(gpuInputs.gradientHeaders.data(), gpuInputs.gradientHeaders.size(), 0);
+        gradientStopsBuffer->uploadToGPU(gpuInputs.gradientStops.data(), gpuInputs.gradientStops.size(), 0);
+        childTransformsBuffer->uploadToGPU(gpuInputs.childTransforms.data(), gpuInputs.childTransforms.size(), 0);
+        curveHeadersBuffer->uploadToGPU(gpuInputs.curveHeaders.data(), gpuInputs.curveHeaders.size(), 0);
+        curveSegmentsBuffer->uploadToGPU(gpuInputs.curveSegments.data(), gpuInputs.curveSegments.size(), 0);
+        gridHeadersBuffer->uploadToGPU(gpuInputs.gridHeaders.data(), gpuInputs.gridHeaders.size(), 0);
+        gridCellsBuffer->uploadToGPU(gpuInputs.gridCells.data(), gpuInputs.gridCells.size(), 0);
+        gridIndicesBuffer->uploadToGPU(gpuInputs.gridIndices.data(), gpuInputs.gridIndices.size(), 0);
 
         if (bufferRecreated)
         {
@@ -707,9 +511,143 @@ FragmentOutput main(FragmentInput input)
         }
     }
 
+    void SdfRaycastRenderer::pruneCurveGridsOnGpu(SdfGpuInputs& gpuInputs)
+    {
+        if (!pruneShader || !pruneCmd || gpuInputs.cpuGrids.empty())
+        {
+            return;
+        }
+
+        std::vector<glm::uvec4> jobs;
+        for (size_t s = 0; s < gpuInputs.cpuGrids.size(); s++)
+        {
+            const CADacomb::SdfCurveGrid& grid = gpuInputs.cpuGrids[s];
+            if (grid.dim.x == 0u)
+            {
+                continue;
+            }
+            uint32_t curveBase = gpuInputs.curveSetCurveOffsets[s];
+            for (size_t cellIdx = 0; cellIdx < grid.cells.size(); cellIdx++)
+            {
+                const CADacomb::SdfCurveGridCell& c = grid.cells[cellIdx];
+                for (uint32_t k = 0u; k < c.curveCount; k++)
+                {
+                    uint32_t localCurveIdx = grid.curveIndices[c.listOffset + k];
+                    jobs.emplace_back(static_cast<uint32_t>(s), static_cast<uint32_t>(cellIdx), curveBase + localCurveIdx, 0u);
+                }
+            }
+        }
+
+        if (jobs.empty())
+        {
+            return;
+        }
+
+        constexpr uint32_t maxBatch = 262144u;
+        uint32_t           batchCap = static_cast<uint32_t>(std::min<size_t>(jobs.size(), maxBatch));
+
+        auto pruneParamsUbo = device.createUniform(1, sizeof(SdfPruneParamsGpu));
+        auto jobsBuffer     = device.createBuffer(batchCap, sizeof(glm::uvec4), false);
+        auto keepBuffer     = device.createBuffer(batchCap, sizeof(uint32_t), false);
+
+        std::vector<std::vector<std::shared_ptr<Vulcant::VulcantResource>>> sets;
+        sets.push_back({ pruneParamsUbo->asResource(),
+                         numbersBuffer->asResource(),
+                         gradientHeadersBuffer->asResource(),
+                         gradientStopsBuffer->asResource(),
+                         childTransformsBuffer->asResource(),
+                         curveHeadersBuffer->asResource(),
+                         curveSegmentsBuffer->asResource(),
+                         gridHeadersBuffer->asResource(),
+                         gridCellsBuffer->asResource(),
+                         gridIndicesBuffer->asResource(),
+                         jobsBuffer->asResource(),
+                         keepBuffer->asResource() });
+        auto pruneSet = device.createSet(sets, *pruneShader);
+
+        std::vector<uint32_t> keepFlags(jobs.size(), 1u);
+        size_t                processed = 0;
+        while (processed < jobs.size())
+        {
+            uint32_t          batchCount = static_cast<uint32_t>(std::min<size_t>(batchCap, jobs.size() - processed));
+            SdfPruneParamsGpu params;
+            params.jobCount    = batchCount;
+            params.safetyScale = 2.2f;
+            pruneParamsUbo->uploadToGPU(&params, 1, 0);
+            jobsBuffer->uploadToGPU(jobs.data() + processed, batchCount, 0);
+
+            uint32_t groupsX = (batchCount + 63u) / 64u;
+            pruneCmd->wait();
+            pruneCmd->startRecord();
+            pruneCmd->add(glm::ivec3(static_cast<int>(groupsX), 1, 1), *pruneSet, *pruneShader);
+            pruneCmd->addBarrier(*keepBuffer);
+            pruneCmd->endRecord();
+            pruneCmd->runSync();
+
+            keepBuffer->downloadFromGPU(keepFlags.data() + processed, batchCount, 0);
+            processed += batchCount;
+        }
+
+        size_t flagCursor = 0;
+        for (size_t s = 0; s < gpuInputs.cpuGrids.size(); s++)
+        {
+            CADacomb::SdfCurveGrid& grid = gpuInputs.cpuGrids[s];
+            if (grid.dim.x == 0u)
+            {
+                continue;
+            }
+            std::vector<uint32_t> newIndices;
+            newIndices.reserve(grid.curveIndices.size());
+            for (CADacomb::SdfCurveGridCell& c : grid.cells)
+            {
+                uint32_t oldOffset = c.listOffset;
+                uint32_t oldCount  = c.curveCount;
+                c.listOffset       = static_cast<uint32_t>(newIndices.size());
+                uint32_t newCount  = 0u;
+                for (uint32_t k = 0u; k < oldCount; k++)
+                {
+                    if (keepFlags[flagCursor++] != 0u)
+                    {
+                        newIndices.push_back(grid.curveIndices[oldOffset + k]);
+                        newCount++;
+                    }
+                }
+                c.curveCount = newCount;
+            }
+            grid.curveIndices = std::move(newIndices);
+            CADacomb::SdfCurveData::recomputeEmptyDistances(grid);
+        }
+
+        SdfSlangBuilder::rebuildGridBuffersFromCpuGrids(gpuInputs);
+    }
+
+    void SdfRaycastRenderer::updateInputs(const CADacomb::Sdf& sdf)
+    {
+        SdfGpuInputs gpuInputs;
+        SdfSlangBuilder::collectInputs(sdf, gpuInputs, 24u);
+
+        uploadGpuInputs(gpuInputs);
+        if (pruneShader && !gpuInputs.cpuGrids.empty())
+        {
+            pruneCurveGridsOnGpu(gpuInputs);
+            uploadGpuInputs(gpuInputs);
+        }
+
+        activeGridIndexCount = 0;
+        for (const CADacomb::SdfCurveGrid& grid : gpuInputs.cpuGrids)
+        {
+            activeGridIndexCount += grid.curveIndices.size();
+        }
+    }
+
     bool SdfRaycastRenderer::isReady() const
     {
         return vertShader != nullptr && fragShader != nullptr;
+    }
+
+    size_t SdfRaycastRenderer::getActiveGridIndexCount() const
+    {
+        return activeGridIndexCount;
     }
 
     void SdfRaycastRenderer::invalidatePipeline()
@@ -741,7 +679,12 @@ FragmentOutput main(FragmentInput input)
                              numbersBuffer->asResource(),
                              gradientHeadersBuffer->asResource(),
                              gradientStopsBuffer->asResource(),
-                             childTransformsBuffer->asResource() });
+                             childTransformsBuffer->asResource(),
+                             curveHeadersBuffer->asResource(),
+                             curveSegmentsBuffer->asResource(),
+                             gridHeadersBuffer->asResource(),
+                             gridCellsBuffer->asResource(),
+                             gridIndicesBuffer->asResource() });
             descriptorSet = device.createSet(sets, *fragShader);
         }
     }
@@ -776,8 +719,11 @@ FragmentOutput main(FragmentInput input)
             lastResolution  = targetRes;
             lastColorTarget = &colorTarget;
             lastFlipWinding = flipWinding;
-            invalidatePipeline();
-            drawCmd = device.createGraphicCommand();
+            if (drawCmd)
+            {
+                drawCmd->wait();
+            }
+            pipeline.reset();
         }
 
         ensurePipeline(colorTarget, normalTarget, depthTarget);
@@ -814,64 +760,62 @@ FragmentOutput main(FragmentInput input)
 
 namespace CADacomb::Render
 {
+    namespace
+    {
+        Vulcant::Toolkit::SceneData makeTestSceneData(const glm::vec3& camPos, uint32_t res)
+        {
+            glm::mat4 view = glm::lookAt(camPos, glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+            glm::mat4 proj = glm::perspective(glm::radians(45.0f), 1.0f, 0.05f, 100.0f);
+            proj[1][1] *= -1.0f;
+            Vulcant::Toolkit::SceneData s{};
+            s.viewMatrix          = view;
+            s.projectionMatrix    = proj;
+            s.invProjectionMatrix = glm::inverse(proj);
+            s.invViewMatrix       = glm::inverse(view);
+            s.cameraPos           = glm::vec4(camPos, 1.0f);
+            s.resolution          = glm::vec2(static_cast<float>(res), static_cast<float>(res));
+            s.nearPlane           = 0.05f;
+            s.farPlane            = 100.0f;
+            return s;
+        }
+
+        void clearTestTargets(Vulcant::VulcantDevice& device, Vulcant::VulcantImage& color, Vulcant::VulcantImage& normal, Vulcant::VulcantImage& depth)
+        {
+            auto clearVert = device.createSlangShader("[shader(\"vertex\")] float4 main(uint id : SV_VertexID) : SV_Position { return float4(0.0, 0.0, 0.0, 1.0); }");
+            auto clearFrag = device.createSlangShader("struct O { float4 c : SV_Target0; float4 n : SV_Target1; }; [shader(\"fragment\")] O main() { O o; o.c = float4(0.0); o.n = float4(0.0, 0.0, 0.0, 1.0); return o; }");
+            Vulcant::VulcantRasterizationConfig cfg;
+            cfg.setClear(true);
+            auto pipe = device.createVulcanGraphicPipeline({ clearFrag.get(), clearVert.get() }, { &color, &normal }, &depth, nullptr, cfg);
+            auto cmd  = device.createGraphicCommand();
+            cmd->startRecord();
+            cmd->setClearColor(glm::vec4(0.0f));
+            cmd->beginRendering(*pipe);
+            cmd->endRendering();
+            cmd->endRecord();
+            cmd->runAsync();
+            cmd->wait();
+        }
+    }
+
     TEST_CASE("SdfRaycastRenderer/RendersSphereFromOutsideAndInsideAABB")
     {
         Vulcant::VulcantV::VulcantVDevice device({}, false);
         SdfRaycastRenderer                renderer(device);
-
-        CADacomb::Sdf sdf;
-        std::string   error;
+        CADacomb::Sdf                     sdf;
+        std::string                       error;
         REQUIRE(renderer.setSdf(sdf, error));
         CHECK(error.empty());
         REQUIRE(renderer.isReady());
 
-        constexpr uint32_t res = 32u;
+        constexpr uint32_t res          = 32u;
         auto               colorTarget  = device.createImage(res, res, 1, Vulcant::VulcantImageFormat::R8G8B8A8_UNORM);
         auto               normalTarget = device.createImage(res, res, 1, Vulcant::VulcantImageFormat::R8G8B8A8_UNORM);
         auto               depthTarget  = device.createImage(res, res, 1, Vulcant::VulcantImageFormat::D32_SFLOAT);
 
-        // Clear pipeline to initialize color, normal, and depth (depth = 1.0) before each render.
-        auto clearVert = device.createSlangShader(R"SLANG(
-[shader("vertex")]
-float4 main(uint id : SV_VertexID) : SV_Position { return float4(0.0, 0.0, 0.0, 1.0); }
-)SLANG");
-        auto clearFrag = device.createSlangShader(R"SLANG(
-struct Out { float4 c : SV_Target0; float4 n : SV_Target1; };
-[shader("fragment")]
-Out main() { Out o; o.c = float4(0.0); o.n = float4(0.0); return o; }
-)SLANG");
-        Vulcant::VulcantRasterizationConfig clearConfig;
-        clearConfig.setClear(true);
-        auto clearPipeline = device.createVulcanGraphicPipeline({ clearFrag.get(), clearVert.get() }, { colorTarget.get(), normalTarget.get() }, depthTarget.get(), nullptr, clearConfig);
-        auto clearCmd      = device.createGraphicCommand();
-
         auto renderAndCheckCenter = [&](const glm::vec3& camPos, const glm::dmat4& modelMat, bool expectCornerMiss)
         {
-            clearCmd->wait();
-            clearCmd->startRecord();
-            clearCmd->setClearColor(glm::vec4(0.0f, 0.0f, 0.0f, 0.0f));
-            clearCmd->beginRendering(*clearPipeline);
-            clearCmd->endRendering();
-            clearCmd->endRecord();
-            clearCmd->runAsync();
-            clearCmd->wait();
-
-            glm::mat4 view = glm::lookAt(camPos, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-            glm::mat4 proj = glm::perspective(glm::radians(45.0f), 1.0f, 0.05f, 100.0f);
-            proj[1][1] *= -1.0f;
-
-            Vulcant::Toolkit::SceneData sceneData{};
-            sceneData.viewMatrix          = view;
-            sceneData.projectionMatrix    = proj;
-            sceneData.invProjectionMatrix = glm::inverse(proj);
-            sceneData.invViewMatrix       = glm::inverse(view);
-            sceneData.cameraPos           = glm::vec4(camPos, 1.0f);
-            sceneData.resolution          = glm::vec2(static_cast<float>(res), static_cast<float>(res));
-            sceneData.nearPlane           = 0.05f;
-            sceneData.farPlane            = 100.0f;
-
-            renderer.render(*colorTarget, *normalTarget, *depthTarget, sceneData, sdf.getAABB(), modelMat, glm::vec3(0.8f, 0.8f, 0.8f));
-
+            clearTestTargets(device, *colorTarget, *normalTarget, *depthTarget);
+            renderer.render(*colorTarget, *normalTarget, *depthTarget, makeTestSceneData(camPos, res), sdf.getAABB(), modelMat, glm::vec3(0.8f));
             std::vector<uint8_t> pixels    = colorTarget->readPixelsRgba8();
             size_t               centerIdx = (static_cast<size_t>(res / 2u) * res + (res / 2u)) * 4u;
             CHECK(pixels[centerIdx + 3u] == 255u);
@@ -882,12 +826,117 @@ Out main() { Out o; o.c = float4(0.0); o.n = float4(0.0); return o; }
             }
         };
 
-        // Outside AABB
         renderAndCheckCenter(glm::vec3(0.0f, 0.0f, 3.0f), glm::dmat4(1.0), true);
-        // Inside AABB (outside sphere)
         renderAndCheckCenter(glm::vec3(0.0f, 0.0f, 0.85f), glm::dmat4(1.0), false);
-        // Mirrored transform (negative determinant)
         renderAndCheckCenter(glm::vec3(0.0f, 0.0f, 3.0f), glm::scale(glm::dmat4(1.0), glm::dvec3(-1.0, 1.0, 1.0)), true);
+    }
+
+    TEST_CASE("SdfRaycastRenderer/RendersCurveSdfWithGpuGridPruning")
+    {
+        Vulcant::VulcantV::VulcantVDevice device({}, false);
+        SdfRaycastRenderer                renderer(device);
+
+        CADacomb::SdfCurveData curveData;
+        curveData.setPadding(1.5);
+        curveData.setSmoothBlend(0.0);
+        curveData.setUserExpression("float d = 10.0;\nif (curveIndex < 0.5)\n{\n    d = curveDistance - 0.3;\n}\noutput[0] = d;");
+
+        CADacomb::SdfCurveEntry c0;
+        c0.length      = 1.0;
+        c0.globalStart = 0.0;
+        c0.frames      = { { glm::dvec3(0.0, -0.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 0.0 },
+                           { glm::dvec3(0.0, 0.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 1.0 } };
+        CADacomb::SdfCurveEntry c1;
+        c1.length      = 1.0;
+        c1.globalStart = 1.0;
+        c1.frames      = { { glm::dvec3(0.0, 0.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 0.0 },
+                           { glm::dvec3(0.0, 1.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 1.0 } };
+        curveData.setCurves({ c0, c1 });
+        curveData.setTotalLength(2.0);
+
+        CADacomb::SdfCurveGrid unprunedGrid = curveData.buildCullingGrid(24u);
+
+        CADacomb::Formula formula;
+        formula.setName("curveSdfFormula");
+        formula.setInputCount(3);
+        formula.setOutputCount(1);
+        CADacomb::Sdf sdf(formula, CADacomb::AABB3(glm::dvec3(-2.0), glm::dvec3(2.0, 3.0, 2.0)));
+        sdf.setCurveData(curveData);
+
+        std::string error;
+        REQUIRE(renderer.setSdf(sdf, error));
+        CHECK(error.empty());
+        REQUIRE(renderer.isReady());
+        CHECK(renderer.getActiveGridIndexCount() > 0u);
+        CHECK(renderer.getActiveGridIndexCount() < unprunedGrid.curveIndices.size() / 2u);
+
+        constexpr uint32_t res          = 32u;
+        auto               colorTarget  = device.createImage(res, res, 1, Vulcant::VulcantImageFormat::R8G8B8A8_UNORM);
+        auto               normalTarget = device.createImage(res, res, 1, Vulcant::VulcantImageFormat::R8G8B8A8_UNORM);
+        auto               depthTarget  = device.createImage(res, res, 1, Vulcant::VulcantImageFormat::D32_SFLOAT);
+        clearTestTargets(device, *colorTarget, *normalTarget, *depthTarget);
+
+        renderer.render(*colorTarget, *normalTarget, *depthTarget, makeTestSceneData(glm::vec3(0.0f, 0.0f, 3.0f), res), sdf.getAABB(), glm::dmat4(1.0), glm::vec3(0.8f));
+        std::vector<uint8_t> pixels    = colorTarget->readPixelsRgba8();
+        size_t               centerIdx = (static_cast<size_t>(res / 2u) * res + (res / 2u)) * 4u;
+        CHECK(pixels[centerIdx + 3u] == 255u);
+        CHECK(pixels[centerIdx + 0u] > 0u);
+        CHECK(pixels[3u] == 0u);
+    }
+
+    TEST_CASE("SdfRaycastRenderer/UpscaleCompositeFromLowResTarget")
+    {
+        Vulcant::VulcantV::VulcantVDevice device({}, false);
+        SdfRaycastRenderer                renderer(device);
+        CADacomb::Sdf                     sdf;
+        std::string                       error;
+        REQUIRE(renderer.setSdf(sdf, error));
+
+        constexpr uint32_t lowRes     = 16u;
+        constexpr uint32_t mainRes    = 32u;
+        auto               lowColor   = device.createImage(lowRes, lowRes, 1, Vulcant::VulcantImageFormat::R32G32B32A32_SFLOAT);
+        auto               lowNormal  = device.createImage(lowRes, lowRes, 1, Vulcant::VulcantImageFormat::R32G32B32A32_SFLOAT);
+        auto               lowDepth   = device.createImage(lowRes, lowRes, 1, Vulcant::VulcantImageFormat::D32_SFLOAT);
+        auto               mainColor  = device.createImage(mainRes, mainRes, 1, Vulcant::VulcantImageFormat::R8G8B8A8_UNORM);
+        auto               mainNormal = device.createImage(mainRes, mainRes, 1, Vulcant::VulcantImageFormat::R8G8B8A8_UNORM);
+        auto               mainDepth  = device.createImage(mainRes, mainRes, 1, Vulcant::VulcantImageFormat::D32_SFLOAT);
+        lowColor->setUsage(Vulcant::VulcantImageUsage::SampleOnly);
+        lowNormal->setUsage(Vulcant::VulcantImageUsage::SampleOnly);
+
+        clearTestTargets(device, *lowColor, *lowNormal, *lowDepth);
+        clearTestTargets(device, *mainColor, *mainNormal, *mainDepth);
+        renderer.render(*lowColor, *lowNormal, *lowDepth, makeTestSceneData(glm::vec3(0.0f, 0.0f, 3.0f), lowRes), sdf.getAABB(), glm::dmat4(1.0), glm::vec3(0.8f));
+
+        auto compVert = device.createSlangShader("struct VI { float3 p : POSITION; }; struct VO { float4 pos : SV_Position; float2 uv : TEXCOORD0; }; [shader(\"vertex\")] VO main(VI i) { VO o; o.pos = float4(i.p.xy, 0.0, 1.0); o.uv = i.p.xy * 0.5 + 0.5; return o; }");
+        auto compFrag = device.createSlangShader("[[vk::binding(0,0)]] Sampler2D lc; [[vk::binding(1,0)]] Sampler2D ln; struct FI { float4 pos : SV_Position; float2 uv : TEXCOORD0; }; struct FO { float4 c : SV_Target0; float4 n : SV_Target1; float d : SV_Depth; }; [shader(\"fragment\")] FO main(FI i) { float4 c = lc.SampleLevel(i.uv, 0.0); float4 n = ln.SampleLevel(i.uv, 0.0); if (c.a < 0.5) { discard; } FO o; o.c = float4(c.rgb, 1.0); o.n = float4(n.rgb, 1.0); o.d = n.a; return o; }");
+        Vulcant::VulcantRasterizationConfig compCfg;
+        compCfg.setCullMode(Vulcant::VulcantCullMode::None);
+        compCfg.setClear(false);
+        auto compPipe = device.createVulcanGraphicPipeline({ compFrag.get(), compVert.get() }, { mainColor.get(), mainNormal.get() }, mainDepth.get(), nullptr, compCfg);
+        auto compSet  = device.createSet({ { lowColor->asResource(), lowNormal->asResource() } }, *compFrag);
+
+        const std::array<glm::vec3, 3> tri = { glm::vec3(-1.0f, -1.0f, 0.0f), glm::vec3(3.0f, -1.0f, 0.0f), glm::vec3(-1.0f, 3.0f, 0.0f) };
+        auto                           vb  = device.createVertexBuffer(tri.size(), sizeof(glm::vec3), false);
+        vb->uploadToGPU(tri.data(), tri.size(), 0);
+        auto     ib      = device.createIndirectBuffer(1, sizeof(uint32_t) * 4);
+        uint32_t draw[4] = { 3u, 1u, 0u, 0u };
+        ib->uploadToGPU(draw, 1);
+
+        auto cmd = device.createGraphicCommand();
+        cmd->startRecord();
+        cmd->beginRendering(*compPipe);
+        cmd->setViewportAndScissor(glm::uvec2(mainRes, mainRes));
+        cmd->drawIndirect(*ib, compSet.get(), vb.get());
+        cmd->endRendering();
+        cmd->endRecord();
+        cmd->runAsync();
+        cmd->wait();
+
+        std::vector<uint8_t> pixels    = mainColor->readPixelsRgba8();
+        size_t               centerIdx = (static_cast<size_t>(mainRes / 2u) * mainRes + (mainRes / 2u)) * 4u;
+        CHECK(pixels[centerIdx + 3u] == 255u);
+        CHECK(pixels[centerIdx + 0u] > 0u);
+        CHECK(pixels[3u] == 0u);
     }
 }
 #endif
