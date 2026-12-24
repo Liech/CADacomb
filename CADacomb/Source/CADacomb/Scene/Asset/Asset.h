@@ -1,10 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Core/Binary/Storage/ResourceStore.h"
-#include "CADacomb/Scene/SceneGraph/Port/Port.h"
-#include "CADacomb/Scene/SceneGraph/PortConnection.h"
-#include "CADacomb/Scene/SceneGraph/SceneGraph.h"
-#include "CADacomb/Scene/SceneGraph/SceneNode.h"
 #include "CADacomb/Core/Util/GUID.h"
 
 #include <glm/glm.hpp>
@@ -12,6 +7,19 @@
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
+
+namespace CADacomb
+{
+    class ResourceStore;
+}
+
+namespace CADacomb::SceneGraph
+{
+    class Port;
+    class PortConnection;
+    class SceneGraph;
+    class SceneNode;
+}
 
 namespace CADacomb::Scene
 {

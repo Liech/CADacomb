@@ -4,7 +4,6 @@
 #include "CADacomb/Simulation/Physics/Jolt/Filter/BroadPhaseLayerInterfaceJ.h"
 #include "CADacomb/Simulation/Physics/Jolt/Filter/ObjectLayerPairFilterJ.h"
 #include "CADacomb/Simulation/Physics/Jolt/Filter/ObjectVsBroadPhaseLayerFilterJ.h"
-#include "CADacomb/Simulation/Physics/Jolt/JointJ.h"
 
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
@@ -14,6 +13,11 @@
 #include <memory>
 #include <mutex>
 #include <vector>
+
+namespace CADacomb::Physics
+{
+    class JointJ;
+}
 
 namespace CADacomb::Physics
 {

@@ -1,8 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
-#include "CADacomb/Scene/SceneGraph/PortConnection.h"
-#include "CADacomb/Scene/SceneGraph/SceneNode.h"
 #include "CADacomb/Core/Util/GUID.h"
 
 #include <cstddef>
@@ -13,6 +10,10 @@
 
 namespace CADacomb::SceneGraph
 {
+    class PortConnection;
+    class PortFactory;
+    class SceneNode;
+
     // Forest of SceneNodes connected via compatible Ports where Attach connections drive world poses.
     class SceneGraph
     {

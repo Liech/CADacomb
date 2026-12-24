@@ -1,8 +1,12 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
 #include <memory>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class Shape;
+}
 
 namespace CADacomb::CAD
 {

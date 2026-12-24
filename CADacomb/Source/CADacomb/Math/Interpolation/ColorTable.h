@@ -1,11 +1,15 @@
 ﻿#pragma once
 
 #include "CADacomb/Math/Interpolation/Color.h"
-#include "CADacomb/Math/Interpolation/ColorGradient.h"
 
 #include <cstddef>
 #include <nlohmann/json.hpp>
 #include <vector>
+
+namespace CADacomb::Interpolation
+{
+    class ColorGradient;
+}
 
 namespace CADacomb::Interpolation
 {

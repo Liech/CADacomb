@@ -1,9 +1,13 @@
 ﻿#pragma once
 
-#include "Face.h"
 #include "Shape.h"
 #include <memory>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class Face;
+}
 
 namespace CADacomb::CAD
 {

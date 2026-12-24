@@ -1,8 +1,12 @@
 ﻿#pragma once
 
-#include "CADacomb/Math/Formula/Formula.h"
 
 #include <string>
+
+namespace CADacomb
+{
+    class Formula;
+}
 
 namespace CADacomb::Render
 {

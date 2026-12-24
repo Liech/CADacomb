@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Scene/SceneGraph/Port/Port.h"
-
 #include <functional>
 #include <memory>
 #include <nlohmann/json.hpp>
@@ -10,6 +8,8 @@
 
 namespace CADacomb::SceneGraph
 {
+    class Port;
+
     // Factory creating concrete Port instances by class name, pre-populated with built-in ports.
     class PortFactory
     {

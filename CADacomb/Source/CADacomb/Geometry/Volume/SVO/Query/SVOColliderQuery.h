@@ -1,11 +1,15 @@
 ﻿#pragma once
 
-#include "CADacomb/Core/Util/AABB3.h"
 #include "CADacomb/Geometry/Volume/SVO/SVO.h"
 
 #include <cstdint>
 #include <functional>
 #include <glm/glm.hpp>
+
+namespace CADacomb
+{
+    class AABB3;
+}
 
 namespace CADacomb
 {

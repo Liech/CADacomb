@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorSubpath.h"
 
 #include <algorithm>
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
 
 namespace CADacomb::VectorGraphics
 {

@@ -1,10 +1,18 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "TessellationOptions.h"
 #include <memory>
 #include <vector>
+
+namespace CADacomb
+{
+    class Triangulation;
+}
+
+namespace CADacomb::CAD
+{
+    class Shape;
+}
 
 namespace CADacomb::CAD
 {

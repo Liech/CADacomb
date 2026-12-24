@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Simulation/Physics/Jolt/SoftBody/SoftBodyBuilderJ.h"
 
 #include <algorithm>
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include <array>
 #include <cmath>
 #include <map>

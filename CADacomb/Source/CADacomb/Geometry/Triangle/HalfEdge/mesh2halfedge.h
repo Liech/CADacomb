@@ -1,8 +1,12 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "HalfEdge.h"
 #include <memory>
+
+namespace CADacomb
+{
+    class Triangulation;
+}
 
 namespace CADacomb
 {

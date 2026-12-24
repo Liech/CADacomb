@@ -159,6 +159,7 @@ namespace CADacomb
 
 #ifdef ISTESTPROJECT
 #include <catch2/catch_test_macros.hpp>
+#include "CADacomb/Core/Util/AABB3.h"
 #include <glm/gtc/matrix_transform.hpp>
 
 TEST_CASE("SVOColliderQuery/PrunesEmptyAndNonOverlappingBranches")

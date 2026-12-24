@@ -3,6 +3,7 @@
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/Port.h"
 
 #include <stdexcept>
 

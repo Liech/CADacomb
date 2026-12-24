@@ -1,11 +1,15 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/VectorGraphics/Data/VectorStyle.h"
-#include "CADacomb/Geometry/VectorGraphics/Svg/SvgXmlNode.h"
 
 #include <glm/glm.hpp>
 #include <map>
 #include <string>
+
+namespace CADacomb::VectorGraphics
+{
+    class SvgXmlNode;
+    class VectorStyle;
+}
 
 namespace CADacomb::VectorGraphics
 {

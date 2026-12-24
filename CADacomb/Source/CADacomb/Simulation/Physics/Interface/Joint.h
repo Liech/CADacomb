@@ -1,16 +1,17 @@
 ﻿#pragma once
 
-#include "CADacomb/Simulation/Physics/Joint/HardLimit.h"
 #include "CADacomb/Simulation/Physics/Joint/JointAxis.h"
-#include "CADacomb/Simulation/Physics/Joint/JointAxisFeedback.h"
-#include "CADacomb/Simulation/Physics/Joint/JointBreakConfig.h"
-#include "CADacomb/Simulation/Physics/Joint/JointMotor.h"
 #include "CADacomb/Simulation/Physics/Joint/JointPreset.h"
 #include "CADacomb/Simulation/Physics/Joint/JointSwingType.h"
-#include "CADacomb/Simulation/Physics/Joint/SoftLimit.h"
 
 namespace CADacomb::Physics
 {
+    struct HardLimit;
+    struct JointAxisFeedback;
+    struct JointBreakConfig;
+    struct JointMotor;
+    struct SoftLimit;
+
     // Abstract interface for a generic 6-DOF joint with live per-axis hard/soft limits, motors, friction, breaking, and directional force feedback.
     class Joint
     {

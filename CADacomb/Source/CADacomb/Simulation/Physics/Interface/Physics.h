@@ -1,19 +1,26 @@
 ﻿#pragma once
 
-#include "CADacomb/Simulation/Physics/Interface/Joint.h"
-#include "CADacomb/Simulation/Physics/Interface/RigidBody.h"
-#include "CADacomb/Simulation/Physics/Interface/SoftBody.h"
 #include "CADacomb/Simulation/Physics/Joint/JointPreset.h"
 #include "CADacomb/Simulation/Physics/SoftBodyMode.h"
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
-#include "CADacomb/Core/Util/AABB3.h"
-#include "CADacomb/Geometry/Volume/SVO/SVO.h"
 
 #include <glm/glm.hpp>
 #include <memory>
 
+namespace CADacomb
+{
+    class AABB3;
+    class Triangulation;
+
+    template<typename T>
+    class SVO;
+}
+
 namespace CADacomb::Physics
 {
+    class Joint;
+    class RigidBody;
+    class SoftBody;
+
     // Abstract physics engine interface and instancing hub for rigid bodies, soft bodies, and simulation stepping.
     class Physics
     {

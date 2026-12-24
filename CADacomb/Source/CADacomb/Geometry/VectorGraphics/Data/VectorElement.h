@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorElementType.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorStyle.h"
 
@@ -8,6 +7,11 @@
 #include <glm/glm.hpp>
 #include <memory>
 #include <string>
+
+namespace CADacomb::VectorGraphics
+{
+    class VectorBounds;
+}
 
 namespace CADacomb::VectorGraphics
 {

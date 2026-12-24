@@ -1,11 +1,15 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 #include <cstddef>
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>
+
+namespace CADacomb
+{
+    class Triangulation;
+}
 
 namespace CADacomb
 {

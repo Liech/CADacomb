@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Geometry/Triangle/MeshSimplifier.h"
 
 #include "CADacomb/Geometry/Triangle/EdgeCollapseCandidate.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Geometry/Triangle/SimplificationTriangle.h"
 #include "CADacomb/Core/Util/ProgressBar.h"
 

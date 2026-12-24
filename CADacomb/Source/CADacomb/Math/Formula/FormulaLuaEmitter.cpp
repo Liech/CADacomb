@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Math/Formula/FormulaLuaEmitter.h"
 
 #include "CADacomb/Math/Formula/SlangToLuaTranspiler.h"
+#include "CADacomb/Math/Formula/Formula.h"
 
 #include <sstream>
 

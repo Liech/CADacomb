@@ -1,14 +1,26 @@
 ﻿#pragma once
 
 #include "CADacomb/Simulation/Animation/KeyframeAnimation/AnimationClip.h"
-#include "CADacomb/Simulation/Animation/Skeleton/Skeleton.h"
-#include "CADacomb/Simulation/Animation/Skinning/TriangulationSkinning.h"
-#include "CADacomb/Texture/Mapping/TriangulationUVs.h"
-#include "CADacomb/Texture/Texture.h"
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 #include <memory>
 #include <vector>
+
+namespace CADacomb
+{
+    class Triangulation;
+
+    namespace Animation
+    {
+        class Skeleton;
+        class TriangulationSkinning;
+    }
+
+    namespace Texture
+    {
+        class Texture;
+        class TriangulationUVs;
+    }
+}
 
 namespace CADacomb::IO
 {

@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Geometry/VectorGraphics/Svg/SvgXmlParser.h"
 
 #include <cctype>
+#include "CADacomb/Geometry/VectorGraphics/Svg/SvgXmlNode.h"
 
 namespace CADacomb::VectorGraphics
 {

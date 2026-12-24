@@ -1,5 +1,7 @@
 ﻿#include "SplineSampler.h"
 #include <cassert>
+#include "CADacomb/Geometry/CAD/Interface/Topology/Edge.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Wire.h"
 
 #include <algorithm>
 #include <cassert>

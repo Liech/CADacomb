@@ -1,13 +1,13 @@
 ﻿#pragma once
 
-#include "CurveBuilder.h"
-#include "ShapeBuilder.h"
-#include "ShapeOperations.h"
-#include "StepIO.h"
-#include "Tessellator.h"
-
 namespace CADacomb::CAD
 {
+    class CurveBuilder;
+    class ShapeBuilder;
+    class ShapeOperations;
+    class StepIO;
+    class Tessellator;
+
     // Facade providing access to CAD kernel subsystems for building, operating on, tessellating, and serializing B-Rep shapes.
     class Kernel
     {

@@ -1,10 +1,14 @@
 ﻿#pragma once
 
 #include "CADacomb/Geometry/CAD/Interface/Types/ShapeType.h"
-#include "CADacomb/Core/Util/AABB3.h"
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>
+
+namespace CADacomb
+{
+    class AABB3;
+}
 
 namespace CADacomb::CAD
 {

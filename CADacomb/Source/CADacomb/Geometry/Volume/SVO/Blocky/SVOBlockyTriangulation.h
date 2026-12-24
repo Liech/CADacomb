@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Geometry/Volume/SVO/SVO.h"
 #include "CADacomb/Geometry/Volume/SVO/Query/SVODualTraversal.h"
 #include "SVOBlockyOptions.h"
@@ -9,6 +8,11 @@
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>
+
+namespace CADacomb
+{
+    class Triangulation;
+}
 
 namespace CADacomb
 {

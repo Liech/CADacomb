@@ -1,11 +1,15 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/SoftBody/SoftBodySharedSettings.h>
 #include <glm/glm.hpp>
 #include <vector>
+
+namespace CADacomb
+{
+    class Triangulation;
+}
 
 namespace CADacomb::Physics
 {

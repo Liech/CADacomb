@@ -1,6 +1,7 @@
 ﻿#include "SVOVoxelizer.h"
 
 #include "CADacomb/Core/Util/ProgressBar.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 #include <algorithm>
 #include <cmath>

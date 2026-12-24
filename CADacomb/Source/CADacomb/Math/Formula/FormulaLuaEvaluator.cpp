@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Math/Formula/FormulaLuaEvaluator.h"
 
 #include "CADacomb/Math/Formula/FormulaLuaEmitter.h"
+#include "CADacomb/Math/Formula/Formula.h"
 
 #include <exception>
 

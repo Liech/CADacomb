@@ -1,21 +1,32 @@
 ﻿#pragma once
 
-#include "CADacomb/Core/Binary/Storage/ResourceStore.h"
-#include "CADacomb/Scene/Asset/Asset.h"
-#include "CADacomb/Scene/Asset/AssetFactory.h"
-#include "CADacomb/Scene/Asset/UndoSnapshot.h"
-#include "CADacomb/Scene/SceneGraph/Port/Port.h"
-#include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
-#include "CADacomb/Scene/SceneGraph/PortConnection.h"
-#include "CADacomb/Scene/SceneGraph/SceneGraph.h"
 #include "CADacomb/Core/Util/GUID.h"
 
+#include <glm/glm.hpp>
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <vector>
 
+namespace CADacomb
+{
+    class ResourceStore;
+}
+
+namespace CADacomb::SceneGraph
+{
+    class Port;
+    class PortConnection;
+    class PortFactory;
+    class SceneGraph;
+    class SceneNode;
+}
+
 namespace CADacomb::Scene
 {
+    class Asset;
+    class AssetFactory;
+    class UndoSnapshot;
+
     // Coordinates SceneGraph nodes and Assets with matching GUIDs, dispatching lifecycle and port updates.
     class AssetRegistry
     {

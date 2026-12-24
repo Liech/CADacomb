@@ -1,6 +1,8 @@
 ﻿#include "CADacomb/Geometry/Volume/MagicaVox/VoxIO.h"
 
 #include "CADacomb/Geometry/Volume/MergeStrategy/MostPrevalentExceptMergeStrategy.h"
+#include "CADacomb/Math/Interpolation/ColorTable.h"
+#include "CADacomb/Geometry/Volume/MagicaVox/VoxSceneData.h"
 
 #define OGT_VOX_IMPLEMENTATION
 #include <ogt_vox.h>

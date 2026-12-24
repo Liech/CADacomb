@@ -1,10 +1,14 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorSegment.h"
 
 #include <glm/glm.hpp>
 #include <vector>
+
+namespace CADacomb::VectorGraphics
+{
+    class VectorBounds;
+}
 
 namespace CADacomb::VectorGraphics
 {

@@ -1,14 +1,22 @@
 ﻿#pragma once
 
-#include "CADacomb/Core/Util/AABB3.h"
-#include "CADacomb/Geometry/SDF/Sdf.h"
 #include "CADacombRender/SDFCompute/SdfSlangBuilder.h"
 #include "CADacombRender/SDFRaycast/SdfRaycastParams.h"
-#include "Vulcant/Toolkit/SceneData.h"
 
 #include <glm/glm.hpp>
 #include <memory>
 #include <string>
+
+namespace CADacomb
+{
+    class AABB3;
+    class Sdf;
+}
+
+namespace Vulcant::Toolkit
+{
+    struct SceneData;
+}
 
 namespace Vulcant
 {

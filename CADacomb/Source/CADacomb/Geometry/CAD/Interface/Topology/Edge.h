@@ -3,8 +3,12 @@
 #include "CADacomb/Geometry/CAD/Interface/Types/CurveType.h"
 #include "CADacomb/Geometry/CAD/Interface/Types/Orientation.h"
 #include "Shape.h"
-#include "Vertex.h"
 #include <memory>
+
+namespace CADacomb::CAD
+{
+    class Vertex;
+}
 
 namespace CADacomb::CAD
 {

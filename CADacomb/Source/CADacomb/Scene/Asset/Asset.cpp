@@ -1,10 +1,10 @@
 ﻿#include "Asset.h"
-#include <cassert>
 
 #include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
-#include <cassert>
-
+#include "CADacomb/Scene/SceneGraph/PortConnection.h"
+#include "CADacomb/Scene/SceneGraph/SceneGraph.h"
+#include "CADacomb/Scene/SceneGraph/SceneNode.h"
 #include <cassert>
 #include <stdexcept>
 

@@ -1,12 +1,16 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorPath.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorGraphics.h"
-#include "CADacomb/Geometry/VectorGraphics/Data/VectorStyle.h"
-#include "CADacomb/Geometry/VectorGraphics/Svg/SvgXmlNode.h"
 
 #include <memory>
 #include <string>
+
+namespace CADacomb::VectorGraphics
+{
+    class SvgXmlNode;
+    class VectorPath;
+    class VectorStyle;
+}
 
 namespace CADacomb::VectorGraphics
 {

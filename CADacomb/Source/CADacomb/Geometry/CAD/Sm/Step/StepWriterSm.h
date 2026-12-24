@@ -1,8 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
-#include "CADacomb/Geometry/CAD/Step/StepEntityBuffer.h"
-#include "CADacomb/Geometry/CAD/Step/StepSurfaceNormalInfo.h"
 #include "value.h"
 #include <SmTArray.h>
 #include <glm/glm.hpp>
@@ -12,6 +9,13 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class Shape;
+    class StepEntityBuffer;
+    class StepSurfaceNormalInfo;
+}
 
 class SmBrep;
 class SmEdge;

@@ -1,6 +1,8 @@
 ﻿#include "CADacomb/Geometry/SDF/SdfToTriangulationConverter.h"
 
 #include "CADacomb/Geometry/SDF/CpuSdfToTriangulationConverter.h"
+#include "CADacomb/Geometry/SDF/Sdf.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 #include <utility>
 

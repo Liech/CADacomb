@@ -1,10 +1,14 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/CAD/Interface/Topology/Edge.h"
-#include "CADacomb/Geometry/CAD/Interface/Topology/Wire.h"
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class Edge;
+    class Wire;
+}
 
 namespace CADacomb::CAD
 {

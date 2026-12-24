@@ -1,6 +1,7 @@
 ﻿#include "CADacombRender/SVORaycast/TetraProxy/SVOTetraCageBuilder.h"
 
 #include <algorithm>
+#include "CADacomb/Core/Util/AABB3.h"
 #include <array>
 #include <unordered_map>
 

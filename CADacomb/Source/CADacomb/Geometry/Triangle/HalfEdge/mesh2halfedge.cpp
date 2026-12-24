@@ -1,6 +1,7 @@
 ﻿#include "mesh2halfedge.h"
 
 #include "CADacomb/Core/Util/ProgressBar.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 #include <set>
 

@@ -1,9 +1,13 @@
 ﻿#pragma once
 
 #include "Shape.h"
-#include "Solid.h"
 #include <memory>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class Solid;
+}
 
 namespace CADacomb::CAD
 {

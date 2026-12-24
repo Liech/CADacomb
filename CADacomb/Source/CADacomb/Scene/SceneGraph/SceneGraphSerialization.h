@@ -1,16 +1,15 @@
 ﻿#pragma once
 
-#include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
-#include "CADacomb/Scene/SceneGraph/PortConnection.h"
-#include "CADacomb/Scene/SceneGraph/SceneNode.h"
-
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <vector>
 
 namespace CADacomb::SceneGraph
 {
+    class PortConnection;
+    class PortFactory;
     class SceneGraph;
+    class SceneNode;
 
     // Serializes and deserializes SceneGraph nodes and port connections to and from JSON.
     class SceneGraphSerialization

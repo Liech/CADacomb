@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Math/Interpolation/ColorTable.h"
 
 #include <algorithm>
+#include "CADacomb/Math/Interpolation/ColorGradient.h"
 
 namespace CADacomb::Interpolation
 {

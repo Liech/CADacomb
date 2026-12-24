@@ -1,10 +1,14 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorPath.h"
 
 #include <glm/glm.hpp>
 #include <string>
 #include <vector>
+
+namespace CADacomb::VectorGraphics
+{
+    class VectorPath;
+}
 
 namespace CADacomb::VectorGraphics
 {

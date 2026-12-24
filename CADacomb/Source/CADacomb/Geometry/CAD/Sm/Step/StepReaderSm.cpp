@@ -1,6 +1,9 @@
 ﻿#include "StepReaderSm.h"
 
 #include "CADacomb/Geometry/CAD/Sm/Topology/SolidSm.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
+#include "CADacomb/Geometry/CAD/Step/StepArgument.h"
+#include "CADacomb/Geometry/CAD/Step/StepDocument.h"
 #include "CADacomb/Geometry/CAD/Step/StepArgumentType.h"
 #include "CADacomb/Geometry/CAD/Step/StepParser.h"
 #include "CADacomb/Core/Util/ProgressBar.h"

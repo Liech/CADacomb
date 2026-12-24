@@ -1,9 +1,13 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/VectorGraphics/Svg/SvgXmlNode.h"
 
 #include <memory>
 #include <string>
+
+namespace CADacomb::VectorGraphics
+{
+    class SvgXmlNode;
+}
 
 namespace CADacomb::VectorGraphics
 {

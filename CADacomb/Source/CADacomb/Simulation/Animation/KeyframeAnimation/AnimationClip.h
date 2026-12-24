@@ -1,10 +1,14 @@
 ﻿#pragma once
 
 #include "CADacomb/Simulation/Animation/KeyframeAnimation/Track/JointTrack.h"
-#include "CADacomb/Simulation/Animation/Skeleton/SkeletonPose.h"
 
 #include <string>
 #include <vector>
+
+namespace CADacomb::Animation
+{
+    class SkeletonPose;
+}
 
 namespace CADacomb::Animation
 {

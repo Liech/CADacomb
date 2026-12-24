@@ -1,6 +1,8 @@
 ﻿#include "CADacomb/Core/IO/FbxReader.h"
 
 #include <algorithm>
+#include "CADacomb/Core/IO/FbxSceneData.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include <filesystem>
 #include <ufbx.h>
 #include <unordered_set>

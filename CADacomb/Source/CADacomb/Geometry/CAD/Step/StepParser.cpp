@@ -1,6 +1,7 @@
 ﻿#include "StepParser.h"
 
 #include <cctype>
+#include "StepDocument.h"
 #include <map>
 #include <stdexcept>
 

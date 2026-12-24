@@ -3,9 +3,13 @@
 #include "CADacomb/Geometry/CAD/Interface/Types/Orientation.h"
 #include "CADacomb/Geometry/CAD/Interface/Types/SurfaceType.h"
 #include "Shape.h"
-#include "Wire.h"
 #include <memory>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class Wire;
+}
 
 namespace CADacomb::CAD
 {

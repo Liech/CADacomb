@@ -1,5 +1,14 @@
 ﻿#include "AssetRegistry.h"
-#include <cassert>
+
+#include "CADacomb/Core/Binary/Storage/ResourceStore.h"
+#include "CADacomb/Scene/Asset/Asset.h"
+#include "CADacomb/Scene/Asset/AssetFactory.h"
+#include "CADacomb/Scene/Asset/UndoSnapshot.h"
+#include "CADacomb/Scene/SceneGraph/Port/Port.h"
+#include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
+#include "CADacomb/Scene/SceneGraph/PortConnection.h"
+#include "CADacomb/Scene/SceneGraph/SceneGraph.h"
+#include "CADacomb/Scene/SceneGraph/SceneNode.h"
 
 #include <algorithm>
 #include <cassert>

@@ -1,12 +1,16 @@
 ﻿#pragma once
 
-#include "CADacomb/Math/Formula/Formula.h"
 #include "Polyglot/Lua/LuaEngine.h"
 #include "Polyglot/Node.h"
 
 #include <memory>
 #include <string>
 #include <vector>
+
+namespace CADacomb
+{
+    class Formula;
+}
 
 namespace CADacomb
 {

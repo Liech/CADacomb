@@ -1,18 +1,32 @@
 ﻿#pragma once
 
-#include "CADacomb/Math/Interpolation/ColorTable.h"
-#include "CADacomb/Core/Util/AABB3.h"
-#include "CADacomb/Geometry/Volume/SVO/SVO.h"
 #include "CADacombRender/SVORaycast/Pipeline/SVORaycastParams.h"
 #include "CADacombRender/SVORaycast/TetraProxy/GPUTetraVertex.h"
 #include "CADacombRender/SVORaycast/TetraProxy/GPUTetrahedron.h"
 #include "CADacombRender/SVORaycast/TetraProxy/TetraSurfaceVertex.h"
-#include "Vulcant/Toolkit/SceneData.h"
 
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>
+
+namespace CADacomb
+{
+    class AABB3;
+
+    template<typename T>
+    class SVO;
+
+    namespace Interpolation
+    {
+        class ColorTable;
+    }
+}
+
+namespace Vulcant::Toolkit
+{
+    struct SceneData;
+}
 
 namespace Vulcant
 {

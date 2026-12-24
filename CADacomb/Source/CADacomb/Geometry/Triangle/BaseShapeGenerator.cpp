@@ -648,6 +648,7 @@ namespace CADacomb
 
 #ifdef ISTESTPROJECT
 #include "CADacomb/Geometry/CAD/Conversion/ClusterToCadConverter.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Geometry/CAD/Conversion/NaiveMeshToCadConverter.h"
 #include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
 #include "CADacomb/Geometry/CAD/Sm/Kernel/KernelSm.h"

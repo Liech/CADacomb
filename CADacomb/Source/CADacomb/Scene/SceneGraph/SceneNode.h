@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Scene/SceneGraph/Port/Port.h"
-#include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
 #include "CADacomb/Core/Util/GUID.h"
 
 #include <memory>
@@ -10,6 +8,9 @@
 
 namespace CADacomb::SceneGraph
 {
+    class Port;
+    class PortFactory;
+
     // Node inside a SceneGraph owning a set of connectable Ports.
     class SceneNode
     {

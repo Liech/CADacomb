@@ -1,10 +1,14 @@
 ﻿#pragma once
 
 #include "CADacomb/Geometry/CAD/Curve/SplineSampler.h"
-#include "CADacomb/Math/Interpolation/Gradient.h"
 
 #include <cstddef>
 #include <vector>
+
+namespace CADacomb::Interpolation
+{
+    class Gradient;
+}
 
 namespace CADacomb::CAD
 {

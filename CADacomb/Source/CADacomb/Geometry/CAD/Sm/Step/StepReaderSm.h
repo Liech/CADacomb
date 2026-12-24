@@ -1,14 +1,18 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
-#include "CADacomb/Geometry/CAD/Step/StepArgument.h"
-#include "CADacomb/Geometry/CAD/Step/StepDocument.h"
 #include "value.h"
 #include <glm/glm.hpp>
 #include <istream>
 #include <memory>
 #include <string>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class Shape;
+    class StepArgument;
+    class StepDocument;
+}
 
 class SmBrep;
 

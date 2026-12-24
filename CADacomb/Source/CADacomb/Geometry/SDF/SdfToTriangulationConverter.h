@@ -1,12 +1,16 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/SDF/Sdf.h"
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
+
+namespace CADacomb
+{
+    class Sdf;
+    class Triangulation;
+}
 
 namespace CADacomb
 {

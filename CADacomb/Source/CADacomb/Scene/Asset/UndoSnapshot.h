@@ -1,10 +1,13 @@
 ﻿#pragma once
 
-#include "CADacomb/Core/Binary/Storage/MemoryResourceStore.h"
-
 #include <cstddef>
 #include <memory>
 #include <nlohmann/json.hpp>
+
+namespace CADacomb
+{
+    class MemoryResourceStore;
+}
 
 namespace CADacomb::Scene
 {

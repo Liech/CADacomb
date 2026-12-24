@@ -1,8 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Core/Binary/Storage/ResourceStore.h"
-#include "CADacomb/Scene/Asset/Asset.h"
-
 #include <functional>
 #include <memory>
 #include <nlohmann/json.hpp>
@@ -10,8 +7,15 @@
 #include <unordered_map>
 #include <vector>
 
+namespace CADacomb
+{
+    class ResourceStore;
+}
+
 namespace CADacomb::Scene
 {
+    class Asset;
+
     // Factory creating concrete Asset instances by registered type string.
     class AssetFactory
     {

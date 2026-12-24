@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Simulation/Animation/KeyframeAnimation/Track/JointTrack.h"
 
 #include <algorithm>
+#include "CADacomb/Simulation/Animation/Transform.h"
 
 namespace CADacomb::Animation
 {

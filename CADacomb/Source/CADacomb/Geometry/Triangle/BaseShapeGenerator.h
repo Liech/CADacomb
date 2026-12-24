@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 namespace CADacomb
 {

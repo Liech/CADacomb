@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Geometry/VectorGraphics/Svg/SvgPathParser.h"
 
 #include <algorithm>
+#include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorPath.h"
 #include <cctype>
 #include <cmath>
 #include <exception>

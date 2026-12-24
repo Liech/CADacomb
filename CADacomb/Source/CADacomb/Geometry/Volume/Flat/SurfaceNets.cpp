@@ -1,6 +1,8 @@
 ﻿#include "SurfaceNets.h"
 
 #include <algorithm>
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
+#include "CADacomb/Geometry/Volume/Flat/BinaryVolume.h"
 #include <cmath>
 
 namespace CADacomb

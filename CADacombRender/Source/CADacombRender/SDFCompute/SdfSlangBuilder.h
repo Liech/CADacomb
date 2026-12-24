@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/SDF/Sdf.h"
 #include "CADacomb/Geometry/SDF/SdfCurveData.h"
 
 #include <cstddef>
@@ -10,6 +9,11 @@
 #include <sstream>
 #include <string>
 #include <vector>
+
+namespace CADacomb
+{
+    class Sdf;
+}
 
 namespace CADacomb::Render
 {

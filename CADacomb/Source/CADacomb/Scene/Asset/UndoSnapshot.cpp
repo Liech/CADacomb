@@ -1,5 +1,7 @@
 ﻿#include "UndoSnapshot.h"
 
+#include "CADacomb/Core/Binary/Storage/MemoryResourceStore.h"
+
 #include <utility>
 
 namespace CADacomb::Scene

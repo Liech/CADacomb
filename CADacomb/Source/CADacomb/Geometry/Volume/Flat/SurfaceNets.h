@@ -1,10 +1,14 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
-#include "CADacomb/Geometry/Volume/Flat/BinaryVolume.h"
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>
+
+namespace CADacomb
+{
+    class BinaryVolume;
+    class Triangulation;
+}
 
 namespace CADacomb
 {

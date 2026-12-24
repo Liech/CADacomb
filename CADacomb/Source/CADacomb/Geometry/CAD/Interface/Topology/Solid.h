@@ -1,11 +1,15 @@
 ﻿#pragma once
 
 #include "Shape.h"
-#include "Shell.h"
 #include <glm/glm.hpp>
 #include <memory>
 #include <string>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class Shell;
+}
 
 namespace CADacomb::CAD
 {

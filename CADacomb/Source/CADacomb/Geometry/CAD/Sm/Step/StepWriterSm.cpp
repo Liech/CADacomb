@@ -1,6 +1,9 @@
 ﻿#include "StepWriterSm.h"
 
 #include "CADacomb/Geometry/CAD/Sm/Topology/BrepTransformSm.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
+#include "CADacomb/Geometry/CAD/Step/StepEntityBuffer.h"
+#include "CADacomb/Geometry/CAD/Step/StepSurfaceNormalInfo.h"
 #include "CADacomb/Geometry/CAD/Sm/Topology/CompSolidSm.h"
 #include "CADacomb/Geometry/CAD/Sm/Topology/CompoundSm.h"
 #include "CADacomb/Geometry/CAD/Sm/Topology/SolidSm.h"

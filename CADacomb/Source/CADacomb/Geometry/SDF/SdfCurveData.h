@@ -1,12 +1,16 @@
 ﻿#pragma once
 
-#include "CADacomb/Math/Formula/Formula.h"
 
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
+
+namespace CADacomb
+{
+    class Formula;
+}
 
 namespace CADacomb
 {

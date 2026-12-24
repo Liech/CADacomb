@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Geometry/SDF/SdfToSVOConverter.h"
 
 #include "CADacomb/Geometry/SDF/CpuSdfToSVOConverter.h"
+#include "CADacomb/Geometry/SDF/Sdf.h"
 
 #include <utility>
 

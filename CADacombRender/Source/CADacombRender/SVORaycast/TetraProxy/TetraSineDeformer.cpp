@@ -1,6 +1,7 @@
 ﻿#include "CADacombRender/SVORaycast/TetraProxy/TetraSineDeformer.h"
 
 #include <cmath>
+#include "CADacomb/Core/Util/AABB3.h"
 
 namespace CADacomb::Render
 {

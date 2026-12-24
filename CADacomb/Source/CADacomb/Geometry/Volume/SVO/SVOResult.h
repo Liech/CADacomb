@@ -1,8 +1,12 @@
 ﻿#pragma once
 
-#include "AnySVO.h"
 #include <glm/glm.hpp>
 #include <memory>
+
+namespace CADacomb
+{
+    class AnySVO;
+}
 
 namespace CADacomb
 {

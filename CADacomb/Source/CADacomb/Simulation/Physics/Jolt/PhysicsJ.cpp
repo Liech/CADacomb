@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Simulation/Physics/Jolt/PhysicsJ.h"
 
 #include "CADacomb/Simulation/Physics/Jolt/RigidBodyJ.h"
+#include "CADacomb/Simulation/Physics/Jolt/JointJ.h"
 #include "CADacomb/Simulation/Physics/Jolt/SVOShapeJ.h"
 #include "CADacomb/Simulation/Physics/Jolt/SoftBody/BalloonSoftBodyBuilderJ.h"
 #include "CADacomb/Simulation/Physics/Jolt/SoftBody/InternalStrutsSoftBodyBuilderJ.h"

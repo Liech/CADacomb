@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Geometry/SDF/SdfCurveData.h"
 
 #include <algorithm>
+#include "CADacomb/Math/Formula/Formula.h"
 #include <cassert>
 #include <cmath>
 #include <iomanip>

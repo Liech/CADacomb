@@ -1,11 +1,15 @@
 ﻿#pragma once
 
 #include "StepArgument.h"
-#include "StepDocument.h"
 #include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class StepDocument;
+}
 
 namespace CADacomb::CAD
 {

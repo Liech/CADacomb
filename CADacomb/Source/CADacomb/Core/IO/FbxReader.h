@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Core/IO/FbxSceneData.h"
-#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -11,6 +9,16 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+namespace CADacomb
+{
+    class Triangulation;
+}
+
+namespace CADacomb::IO
+{
+    class FbxSceneData;
+}
 
 struct ufbx_matrix;
 struct ufbx_node;

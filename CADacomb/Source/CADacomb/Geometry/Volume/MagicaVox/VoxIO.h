@@ -1,12 +1,20 @@
 ﻿#pragma once
 
-#include "CADacomb/Math/Interpolation/ColorTable.h"
 #include "CADacomb/Geometry/Volume/SVO/SVO.h"
-#include "CADacomb/Geometry/Volume/MagicaVox/VoxSceneData.h"
 
 #include <cstdint>
 #include <string>
 #include <vector>
+
+namespace CADacomb
+{
+    class VoxSceneData;
+}
+
+namespace CADacomb::Interpolation
+{
+    class ColorTable;
+}
 
 namespace CADacomb
 {

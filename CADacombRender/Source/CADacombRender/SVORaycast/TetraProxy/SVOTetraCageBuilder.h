@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include "CADacomb/Core/Util/AABB3.h"
 #include "CADacomb/Geometry/Volume/SVO/SVO.h"
 #include "CADacombRender/SVORaycast/TetraProxy/GPUTetraVertex.h"
 #include "CADacombRender/SVORaycast/TetraProxy/GPUTetrahedron.h"
@@ -8,6 +7,11 @@
 
 #include <cstdint>
 #include <vector>
+
+namespace CADacomb
+{
+    class AABB3;
+}
 
 namespace CADacomb::Render
 {

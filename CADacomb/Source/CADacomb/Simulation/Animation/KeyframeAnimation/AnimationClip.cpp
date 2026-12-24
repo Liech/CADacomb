@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Simulation/Animation/KeyframeAnimation/AnimationClip.h"
 
 #include "CADacomb/Simulation/Animation/Skeleton/Skeleton.h"
+#include "CADacomb/Simulation/Animation/Skeleton/SkeletonPose.h"
 
 #include <algorithm>
 #include <cmath>

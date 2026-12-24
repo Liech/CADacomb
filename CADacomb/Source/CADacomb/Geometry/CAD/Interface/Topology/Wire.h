@@ -1,9 +1,13 @@
 ﻿#pragma once
 
-#include "Edge.h"
 #include "Shape.h"
 #include <memory>
 #include <vector>
+
+namespace CADacomb::CAD
+{
+    class Edge;
+}
 
 namespace CADacomb::CAD
 {

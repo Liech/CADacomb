@@ -1,6 +1,9 @@
 ﻿#include "CADacomb/Geometry/VectorGraphics/Svg/SvgReader.h"
 
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorGroup.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorPath.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorStyle.h"
+#include "CADacomb/Geometry/VectorGraphics/Svg/SvgXmlNode.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorText.h"
 #include "CADacomb/Geometry/VectorGraphics/Svg/SvgPathParser.h"
 #include "CADacomb/Geometry/VectorGraphics/Svg/SvgStyleParser.h"

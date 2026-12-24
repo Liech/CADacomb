@@ -79,6 +79,8 @@ namespace CADacomb::VectorGraphics
 
 #ifdef ISTESTPROJECT
 #include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorPath.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorElement.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorText.h"
 #include <catch2/catch_test_macros.hpp>
 

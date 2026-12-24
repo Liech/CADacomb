@@ -2,9 +2,13 @@
 
 #include "CADacomb/Simulation/Animation/KeyframeAnimation/Track/QuatTrack.h"
 #include "CADacomb/Simulation/Animation/KeyframeAnimation/Track/Vec3Track.h"
-#include "CADacomb/Simulation/Animation/Transform.h"
 
 #include <string>
+
+namespace CADacomb::Animation
+{
+    class Transform;
+}
 
 namespace CADacomb::Animation
 {

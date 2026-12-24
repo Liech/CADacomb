@@ -103,6 +103,7 @@ namespace CADacomb
 
 #ifdef ISTESTPROJECT
 #include <catch2/catch_approx.hpp>
+#include "CADacomb/Core/Util/AABB3.h"
 #include <catch2/catch_test_macros.hpp>
 
 TEST_CASE("SVOMassProperties/FullCubeMatchesAnalyticalBoxInertia")
