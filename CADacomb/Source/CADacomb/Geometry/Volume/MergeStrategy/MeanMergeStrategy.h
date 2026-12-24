@@ -2,6 +2,7 @@
 
 #include "MergeStrategy.h"
 #include <array>
+#include <cstddef>
 
 namespace CADacomb
 {
@@ -38,7 +39,7 @@ namespace CADacomb
     T MeanMergeStrategy<T>::merge(const std::array<T, 8>& inputs) const
     {
         T sum = inputs[0];
-        for (size_t i = 1; i < 8; i++)
+        for (std::size_t i = 1; i < 8; i++)
         {
             sum += inputs[i];
         }

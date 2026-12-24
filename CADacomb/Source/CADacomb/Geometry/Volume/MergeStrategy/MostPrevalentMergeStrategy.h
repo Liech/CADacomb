@@ -2,6 +2,7 @@
 
 #include "MergeStrategy.h"
 #include <array>
+#include <cstddef>
 
 namespace CADacomb
 {
@@ -40,10 +41,10 @@ namespace CADacomb
         static_assert(requires(T a, T b) { a < b; } && requires(T a, T b) { a == b; });
         T   mostPrevalent = inputs[0];
         int maxCount      = 0;
-        for (size_t i = 0; i < 8; i++)
+        for (std::size_t i = 0; i < 8; i++)
         {
             int count = 0;
-            for (size_t j = 0; j < 8; j++)
+            for (std::size_t j = 0; j < 8; j++)
             {
                 if (inputs[i] == inputs[j])
                 {

@@ -190,7 +190,11 @@ namespace CADacomb
     template<typename T>
     std::string SVO<T>::getType()
     {
+#if defined(__cpp_rtti) || defined(_CPPRTTI)
         return typeid(T).name();
+#else
+        return "unknown";
+#endif
     }
 
     template<typename T>
