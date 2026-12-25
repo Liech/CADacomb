@@ -1,5 +1,6 @@
 ﻿#include "AssetRegistry.h"
 
+#include "CADacomb/Core/Binary/Storage/MemoryResourceStore.h"
 #include "CADacomb/Core/Binary/Storage/ResourceStore.h"
 #include "CADacomb/Scene/Asset/Asset.h"
 #include "CADacomb/Scene/Asset/AssetFactory.h"

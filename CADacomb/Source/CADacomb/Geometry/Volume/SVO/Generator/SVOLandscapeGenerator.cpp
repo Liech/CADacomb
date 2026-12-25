@@ -1,6 +1,7 @@
 ﻿#include "SVOLandscapeGenerator.h"
 
 #include <algorithm>
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include <cmath>
 
 namespace CADacomb

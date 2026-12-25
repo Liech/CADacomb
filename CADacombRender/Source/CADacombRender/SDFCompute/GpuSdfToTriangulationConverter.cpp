@@ -1,6 +1,8 @@
 ﻿#include "CADacombRender/SDFCompute/GpuSdfToTriangulationConverter.h"
 
 #include "CADacomb/Core/Util/ProgressBar.h"
+#include "CADacomb/Geometry/SDF/Sdf.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Geometry/Volume/Flat/SurfaceNets.h"
 #include "CADacombRender/SDFCompute/SdfComputeParams.h"
 #include "CADacombRender/SDFCompute/SdfSlangBuilder.h"

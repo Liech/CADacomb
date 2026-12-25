@@ -1,8 +1,11 @@
 ﻿#pragma once
 
+#include <cstddef>
 
 namespace CADacomb
 {
+    class Triangulation;
+
     class BaseShapeGenerator
     {
       public:

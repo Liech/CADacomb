@@ -1,5 +1,7 @@
 ﻿#include "SVOResult.h"
 
+#include "CADacomb/Geometry/Volume/SVO/AnySVO.h"
+
 namespace CADacomb
 {
     SVOResult::SVOResult() {}

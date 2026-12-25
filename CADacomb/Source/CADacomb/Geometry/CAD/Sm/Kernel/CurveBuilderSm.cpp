@@ -1,6 +1,7 @@
 ﻿#include "CurveBuilderSm.h"
 
 #include "CADacomb/Geometry/CAD/Sm/Topology/EdgeSm.h"
+#include "CADacomb/Core/Util/AABB3.h"
 #include "CADacomb/Geometry/CAD/Sm/Topology/WireSm.h"
 #include "SmPyError.h"
 #include "ext_shared.h"

@@ -1,6 +1,10 @@
 ﻿#include "CADacombRender/SVORaycast/TetraProxy/SVOTetraRaycastRenderer.h"
 
+#include "CADacomb/Core/Util/AABB3.h"
+#include "CADacomb/Geometry/Volume/SVO/SVO.h"
+#include "CADacomb/Math/Interpolation/ColorTable.h"
 #include "CADacombRender/SVORaycast/Storage/GPUSVONode.h"
+#include "Vulcant/Toolkit/SceneData.h"
 #include "CADacombRender/SVORaycast/TetraProxy/SVOTetraCageBuilder.h"
 #include "CADacombRender/SVORaycast/TetraProxy/TetraSineDeformer.h"
 #include "SVORaycast/TetraProxy/SVORaycast_Tetra_frag.h"

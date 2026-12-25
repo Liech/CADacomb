@@ -1,6 +1,7 @@
 ﻿#include "ShellSm.h"
 
 #include "BrepTransformSm.h"
+#include "CADacomb/Core/Util/AABB3.h"
 #include "FaceSm.h"
 #include "SmPyError.h"
 #include <SmFaceuse.h>

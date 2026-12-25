@@ -1,6 +1,9 @@
 ﻿#include "CADacomb/Geometry/SDF/CpuSdfToTriangulationConverter.h"
 
 #include "CADacomb/Core/Util/ProgressBar.h"
+#include "CADacomb/Geometry/SDF/Sdf.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
+#include "CADacomb/Math/Formula/Formula.h"
 #include "CADacomb/Geometry/Volume/Flat/SurfaceNets.h"
 #include "CADacomb/Math/Formula/FormulaLuaEvaluator.h"
 

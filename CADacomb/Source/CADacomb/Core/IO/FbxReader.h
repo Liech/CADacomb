@@ -13,6 +13,17 @@
 namespace CADacomb
 {
     class Triangulation;
+
+    namespace Animation
+    {
+        class Skeleton;
+        struct Transform;
+    }
+
+    namespace Texture
+    {
+        class Texture;
+    }
 }
 
 namespace CADacomb::IO

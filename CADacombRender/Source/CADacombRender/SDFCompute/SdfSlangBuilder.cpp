@@ -1,5 +1,6 @@
 ﻿#include "CADacombRender/SDFCompute/SdfSlangBuilder.h"
 
+#include "CADacomb/Geometry/SDF/Sdf.h"
 #include "CADacomb/Math/Interpolation/CurveInterpolator.h"
 #include "CADacombRender/Formula/FormulaSlangEmitter.h"
 

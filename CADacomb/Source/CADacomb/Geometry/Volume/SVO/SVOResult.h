@@ -22,7 +22,7 @@ namespace CADacomb
         SVOResult(const SVOResult&)            = delete;
         SVOResult& operator=(const SVOResult&) = delete;
 
-        std::unique_ptr<AnySVO> tree           = nullptr;
+        std::unique_ptr<AnySVO> tree;
         glm::dmat4              transformation = glm::dmat4(1.0);
     };
 }

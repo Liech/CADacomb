@@ -1,6 +1,12 @@
 ﻿#include "CADacomb/Simulation/Physics/Jolt/JointJ.h"
 
 #include "CADacomb/Simulation/Physics/Jolt/RigidBodyJ.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
+#include "CADacomb/Simulation/Physics/Joint/HardLimit.h"
+#include "CADacomb/Simulation/Physics/Joint/JointAxisFeedback.h"
+#include "CADacomb/Simulation/Physics/Joint/JointBreakConfig.h"
+#include "CADacomb/Simulation/Physics/Joint/JointMotor.h"
+#include "CADacomb/Simulation/Physics/Joint/SoftLimit.h"
 
 #include <algorithm>
 #include <cfloat>

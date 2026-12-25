@@ -1,6 +1,9 @@
 ﻿#include "ClusterToCadConverter.h"
 
 #include "CADacomb/Geometry/CAD/Conversion/Boundary/BoundaryChainRefiner.h"
+#include "CADacomb/Core/Util/AABB3.h"
+#include "CADacomb/Geometry/CAD/Interface/Kernel/ShapeBuilder.h"
+#include "CADacomb/Geometry/CAD/Interface/Kernel/ShapeOperations.h"
 #include "CADacomb/Geometry/CAD/Conversion/Boundary/ClusterBoundaryGraph.h"
 #include "CADacomb/Geometry/CAD/Conversion/SurfaceFit/ConeSurfaceFit.h"
 #include "CADacomb/Geometry/CAD/Conversion/SurfaceFit/CylinderSurfaceFit.h"

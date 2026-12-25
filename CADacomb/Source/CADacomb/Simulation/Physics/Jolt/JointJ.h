@@ -1,6 +1,11 @@
 ﻿#pragma once
 
 #include "CADacomb/Simulation/Physics/Interface/Joint.h"
+#include "CADacomb/Simulation/Physics/Joint/HardLimit.h"
+#include "CADacomb/Simulation/Physics/Joint/JointAxisFeedback.h"
+#include "CADacomb/Simulation/Physics/Joint/JointBreakConfig.h"
+#include "CADacomb/Simulation/Physics/Joint/JointMotor.h"
+#include "CADacomb/Simulation/Physics/Joint/SoftLimit.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/Body.h>

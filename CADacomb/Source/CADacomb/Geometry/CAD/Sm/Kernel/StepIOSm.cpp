@@ -1,6 +1,7 @@
 ﻿#include "StepIOSm.h"
 
 #include "CADacomb/Geometry/CAD/Sm/Step/StepReaderSm.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
 #include "CADacomb/Geometry/CAD/Sm/Step/StepWriterSm.h"
 
 namespace CADacomb::CAD

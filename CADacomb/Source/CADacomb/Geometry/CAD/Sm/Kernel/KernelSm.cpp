@@ -1,6 +1,15 @@
 ﻿#include "KernelSm.h"
 
 #include "SmPyError.h"
+#include "CADacomb/Core/Util/AABB3.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Edge.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Face.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Shell.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Solid.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Vertex.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Wire.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 
 namespace CADacomb::CAD
 {

@@ -9,6 +9,7 @@ namespace CADacomb
 
 #ifdef ISTESTPROJECT
 #include "CADacomb/Geometry/Volume/MergeStrategy/MostPrevalentExceptMergeStrategy.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Geometry/Volume/MergeStrategy/MostPrevalentMergeStrategy.h"
 #include <catch2/catch_test_macros.hpp>
 

@@ -1,5 +1,7 @@
 ﻿#include "CADacomb/Geometry/VectorGraphics/Data/VectorText.h"
 
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
+
 namespace CADacomb::VectorGraphics
 {
     VectorText::VectorText() {}
@@ -80,6 +82,7 @@ namespace CADacomb::VectorGraphics
 
 #ifdef ISTESTPROJECT
 #include <catch2/catch_test_macros.hpp>
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
 
 TEST_CASE("VectorText/AccessorsAndClone")
 {

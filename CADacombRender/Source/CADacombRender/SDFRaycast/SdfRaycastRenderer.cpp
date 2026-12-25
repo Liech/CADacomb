@@ -1,6 +1,9 @@
 ﻿#include "CADacombRender/SDFRaycast/SdfRaycastRenderer.h"
 
+#include "CADacomb/Core/Util/AABB3.h"
+#include "CADacomb/Geometry/SDF/Sdf.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"
+#include "Vulcant/Toolkit/SceneData.h"
 #include "Vulcant/Interface/Graphic/VulcantFrontFace.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicCommand.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicPipeline.h"

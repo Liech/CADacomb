@@ -1,5 +1,8 @@
 ﻿#include "CADacomb/Geometry/VectorGraphics/Data/VectorGraphics.h"
 
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorElement.h"
+
 namespace CADacomb::VectorGraphics
 {
     VectorGraphics::VectorGraphics() {}

@@ -1,6 +1,7 @@
 ﻿#include "EdgeSm.h"
 
 #include "BrepTransformSm.h"
+#include "CADacomb/Core/Util/AABB3.h"
 #include "SmPyError.h"
 #include "VertexSm.h"
 #include <SmBSplineCurve.h>

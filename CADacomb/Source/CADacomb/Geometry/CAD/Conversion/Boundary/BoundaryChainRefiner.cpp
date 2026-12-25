@@ -1,6 +1,7 @@
 ﻿#include "BoundaryChainRefiner.h"
 
 #include "CADacomb/Geometry/CAD/Conversion/SurfaceFit/ConeSurfaceFit.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Geometry/CAD/Conversion/SurfaceFit/CylinderSurfaceFit.h"
 #include "CADacomb/Geometry/CAD/Conversion/SurfaceFit/PlanarSurfaceFit.h"
 #include "CADacomb/Geometry/CAD/Conversion/SurfaceFit/SphereSurfaceFit.h"

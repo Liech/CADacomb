@@ -1,5 +1,7 @@
 ﻿#include "BaseShapeGenerator.h"
 
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
+
 namespace CADacomb
 {
     Triangulation BaseShapeGenerator::cube()
@@ -648,6 +650,7 @@ namespace CADacomb
 
 #ifdef ISTESTPROJECT
 #include "CADacomb/Geometry/CAD/Conversion/ClusterToCadConverter.h"
+#include "CADacomb/Core/Util/AABB3.h"
 #include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Geometry/CAD/Conversion/NaiveMeshToCadConverter.h"
 #include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"

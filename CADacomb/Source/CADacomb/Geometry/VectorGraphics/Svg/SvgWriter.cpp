@@ -1,6 +1,8 @@
 ﻿#include "CADacomb/Geometry/VectorGraphics/Svg/SvgWriter.h"
 
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorGroup.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorPath.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorText.h"
 

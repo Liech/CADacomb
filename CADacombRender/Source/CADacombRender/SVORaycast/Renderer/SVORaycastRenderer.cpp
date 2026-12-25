@@ -1,6 +1,10 @@
 ﻿#include "CADacombRender/SVORaycast/Renderer/SVORaycastRenderer.h"
 
+#include "CADacomb/Core/Util/AABB3.h"
+#include "CADacomb/Geometry/Volume/SVO/SVO.h"
+#include "CADacomb/Math/Interpolation/ColorTable.h"
 #include "CADacombRender/SVORaycast/Storage/GPUSVONode.h"
+#include "Vulcant/Toolkit/SceneData.h"
 #include "SVORaycast/Raytracing/Beam/SVORaycast_Beam_comp.h"
 #include "SVORaycast/Renderer/SVORaycast_Default_frag.h"
 #include "SVORaycast/Renderer/SVORaycast_vert.h"

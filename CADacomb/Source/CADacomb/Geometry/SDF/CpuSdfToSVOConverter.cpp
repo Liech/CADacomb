@@ -1,6 +1,8 @@
 ﻿#include "CADacomb/Geometry/SDF/CpuSdfToSVOConverter.h"
 
 #include "CADacomb/Geometry/Volume/MergeStrategy/MostPrevalentExceptMergeStrategy.h"
+#include "CADacomb/Geometry/SDF/Sdf.h"
+#include "CADacomb/Math/Formula/Formula.h"
 #include "CADacomb/Math/Formula/FormulaLuaEvaluator.h"
 
 #include <algorithm>

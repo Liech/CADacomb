@@ -8,13 +8,9 @@
 #include <memory>
 #include <vector>
 
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Geometry/Volume/MergeStrategy/MostPrevalentMergeStrategy.h"
 #include "CADacomb/Geometry/Volume/SVO/SVO.h"
-
-namespace CADacomb
-{
-    class Triangulation;
-}
 
 namespace CADacomb
 {

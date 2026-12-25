@@ -1,6 +1,7 @@
 ﻿#include "TessellatorSm.h"
 
 #include "CADacomb/Geometry/CAD/Sm/Topology/SolidSm.h"
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "SmPyError.h"
 #include "ext_shared.h"
 #include "tessellate.h"

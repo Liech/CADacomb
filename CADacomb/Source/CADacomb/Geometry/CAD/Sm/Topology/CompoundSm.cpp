@@ -1,6 +1,7 @@
 ﻿#include "CompoundSm.h"
 
 #include "BrepTransformSm.h"
+#include "CADacomb/Core/Util/AABB3.h"
 #include "SolidSm.h"
 #include <algorithm>
 

@@ -1,6 +1,7 @@
 ﻿#include "FaceSm.h"
 
 #include "BrepTransformSm.h"
+#include "CADacomb/Core/Util/AABB3.h"
 #include "SmPyError.h"
 #include "WireSm.h"
 #include "measure.h"

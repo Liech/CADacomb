@@ -1,5 +1,7 @@
 ﻿#include "SceneNode.h"
 #include <cassert>
+#include "CADacomb/Scene/SceneGraph/Port/Port.h"
+#include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
 
 #include <algorithm>
 #include <cassert>

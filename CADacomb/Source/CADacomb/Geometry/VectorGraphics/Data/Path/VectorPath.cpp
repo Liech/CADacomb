@@ -1,5 +1,7 @@
 ﻿#include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorPath.h"
 
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
+
 namespace CADacomb::VectorGraphics
 {
     VectorPath::VectorPath() {}
@@ -65,6 +67,7 @@ namespace CADacomb::VectorGraphics
 
 #ifdef ISTESTPROJECT
 #include <catch2/catch_approx.hpp>
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
 #include <catch2/catch_test_macros.hpp>
 
 TEST_CASE("VectorPath/BoundsAndClone")

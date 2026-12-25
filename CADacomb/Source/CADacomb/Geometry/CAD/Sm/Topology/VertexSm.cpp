@@ -1,6 +1,7 @@
 ﻿#include "VertexSm.h"
 
 #include "BrepTransformSm.h"
+#include "CADacomb/Core/Util/AABB3.h"
 #include <SmVertex.h>
 
 namespace CADacomb::CAD

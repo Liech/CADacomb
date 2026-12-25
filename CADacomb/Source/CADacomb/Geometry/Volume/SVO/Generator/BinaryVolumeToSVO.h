@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "CADacomb/Geometry/Volume/Flat/BinaryVolume.h"
 #include "CADacomb/Geometry/Volume/MergeStrategy/MeanMergeStrategy.h"
 #include "CADacomb/Geometry/Volume/MergeStrategy/MostPrevalentMergeStrategy.h"
 #include "CADacomb/Geometry/Volume/SVO/SVO.h"
@@ -11,11 +12,6 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <memory>
-
-namespace CADacomb
-{
-    class BinaryVolume;
-}
 
 namespace CADacomb
 {

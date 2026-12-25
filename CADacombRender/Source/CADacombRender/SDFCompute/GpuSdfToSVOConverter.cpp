@@ -1,6 +1,7 @@
 ﻿#include "CADacombRender/SDFCompute/GpuSdfToSVOConverter.h"
 
 #include "CADacomb/Core/Util/ProgressBar.h"
+#include "CADacomb/Geometry/SDF/Sdf.h"
 #include "CADacomb/Geometry/Volume/MergeStrategy/MostPrevalentExceptMergeStrategy.h"
 #include "CADacombRender/SDFCompute/SdfComputeParams.h"
 #include "CADacombRender/SDFCompute/SdfSlangBuilder.h"

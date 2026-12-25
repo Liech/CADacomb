@@ -1,5 +1,7 @@
 ﻿#include "CADacomb/Geometry/VectorGraphics/Data/VectorGroup.h"
 
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
+
 namespace CADacomb::VectorGraphics
 {
     VectorGroup::VectorGroup() {}
@@ -63,6 +65,7 @@ namespace CADacomb::VectorGraphics
 
 #ifdef ISTESTPROJECT
 #include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorPath.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 

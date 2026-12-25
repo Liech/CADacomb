@@ -1,6 +1,10 @@
 ﻿#include "CADacomb/Core/IO/FbxReader.h"
 
 #include <algorithm>
+#include "CADacomb/Simulation/Animation/Skeleton/Skeleton.h"
+#include "CADacomb/Simulation/Animation/Skinning/TriangulationSkinning.h"
+#include "CADacomb/Texture/Mapping/TriangulationUVs.h"
+#include "CADacomb/Texture/Texture.h"
 #include "CADacomb/Core/IO/FbxSceneData.h"
 #include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include <filesystem>

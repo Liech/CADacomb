@@ -1,5 +1,8 @@
 ﻿#include "CADacomb/Scene/SceneGraph/SceneGraphSerialization.h"
 #include <cassert>
+#include "CADacomb/Scene/SceneGraph/Port/PortFactory.h"
+#include "CADacomb/Scene/SceneGraph/PortConnection.h"
+#include "CADacomb/Scene/SceneGraph/SceneNode.h"
 
 #include "CADacomb/Scene/SceneGraph/SceneGraph.h"
 #include "CADacomb/Core/Util/GUID.h"

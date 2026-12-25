@@ -8,6 +8,7 @@
 namespace CADacomb::VectorGraphics
 {
     class VectorPath;
+    class VectorSubpath;
 }
 
 namespace CADacomb::VectorGraphics

@@ -1,6 +1,9 @@
 ﻿#include "NaiveMeshToCadConverter.h"
 
 #include "CADacomb/Geometry/CAD/Interface/Kernel/Kernel.h"
+#include "CADacomb/Core/Util/AABB3.h"
+#include "CADacomb/Geometry/CAD/Interface/Kernel/ShapeBuilder.h"
+#include "CADacomb/Geometry/CAD/Interface/Kernel/ShapeOperations.h"
 #include "CADacomb/Geometry/CAD/Interface/Topology/Shape.h"
 #include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Core/Util/ProgressBar.h"

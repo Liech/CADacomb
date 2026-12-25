@@ -1,5 +1,7 @@
 ﻿#include "CADacomb/Geometry/Volume/SVO/Query/SVOMassProperties.h"
 
+#include "CADacomb/Core/Util/AABB3.h"
+
 namespace CADacomb
 {
     SVOMassProperties::SVOMassProperties() {}
@@ -103,6 +105,7 @@ namespace CADacomb
 
 #ifdef ISTESTPROJECT
 #include <catch2/catch_approx.hpp>
+#include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Core/Util/AABB3.h"
 #include <catch2/catch_test_macros.hpp>
 

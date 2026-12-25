@@ -1,6 +1,7 @@
 ﻿#include "CADacomb/Simulation/Physics/Jolt/SoftBody/VolumetricSoftBodyBuilderJ.h"
 
 #include "CADacomb/Geometry/Volume/Flat/Voxelizer.h"
+#include "CADacomb/Geometry/Volume/Flat/BinaryVolume.h"
 
 #include <algorithm>
 #include <array>
