@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cassert>
 #include <stdexcept>
+#include <unordered_set>
 #include <utility>
 
 namespace CADacomb::SceneGraph
@@ -28,6 +29,52 @@ namespace CADacomb::SceneGraph
     const Scene::AssetRegistry& SceneGraph::getAssets() const
     {
         return *assets;
+    }
+
+    std::vector<GUID> SceneGraph::getAssets(const GUID& rootId, bool stopOnRoadblocks) const
+    {
+        std::vector<GUID> result;
+        if (!assets->hasAsset(rootId))
+        {
+            return result;
+        }
+
+        std::unordered_set<std::string> visited;
+        visited.insert(rootId.toString());
+
+        std::vector<GUID> queue;
+        queue.push_back(rootId);
+
+        for (size_t i = 0; i < queue.size(); i++)
+        {
+            const GUID currentId = queue[i];
+            for (const std::shared_ptr<PortConnection>& connection : connections)
+            {
+                if (connection->getMode() != ConnectionMode::Attach || connection->getParentNodeId() != currentId)
+                {
+                    continue;
+                }
+
+                if (stopOnRoadblocks && currentId != rootId)
+                {
+                    std::shared_ptr<const Port> parentPort = findPort(connection->getParentNodeId(), connection->getParentPortId());
+                    std::shared_ptr<const Port> childPort  = findPort(connection->getChildNodeId(), connection->getChildPortId());
+                    if ((parentPort != nullptr && parentPort->isRoadblock()) || (childPort != nullptr && childPort->isRoadblock()))
+                    {
+                        continue;
+                    }
+                }
+
+                const GUID& childId = connection->getChildNodeId();
+                if (visited.insert(childId.toString()).second)
+                {
+                    result.push_back(childId);
+                    queue.push_back(childId);
+                }
+            }
+        }
+
+        return result;
     }
 
     GUID SceneGraph::getPortOwner(const GUID& portId) const
@@ -415,7 +462,7 @@ std::string GraphTestAsset::getType() const
 class GraphMockFixedPort : public CADacomb::SceneGraph::Port
 {
   public:
-    GraphMockFixedPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxAttachments, size_t maxLinks, const glm::dmat4& localTransform);
+    GraphMockFixedPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxAttachments, size_t maxLinks, const glm::dmat4& localTransform, bool roadblock = false);
     virtual ~GraphMockFixedPort();
 
     std::string                      getClassName() const override;
@@ -424,6 +471,7 @@ class GraphMockFixedPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
+    bool                             isRoadblock() const override;
     glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 
   private:
@@ -432,14 +480,16 @@ class GraphMockFixedPort : public CADacomb::SceneGraph::Port
     size_t                           maxAttachments;
     size_t                           maxLinks;
     glm::dmat4                       localTransform;
+    bool                             roadblock;
 };
 
-GraphMockFixedPort::GraphMockFixedPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxAttachments, size_t maxLinks, const glm::dmat4& localTransform)
+GraphMockFixedPort::GraphMockFixedPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxAttachments, size_t maxLinks, const glm::dmat4& localTransform, bool roadblock)
   : type(type)
   , gender(gender)
   , maxAttachments(maxAttachments)
   , maxLinks(maxLinks)
   , localTransform(localTransform)
+  , roadblock(roadblock)
 {
 }
 
@@ -475,6 +525,11 @@ size_t GraphMockFixedPort::getMaxLinks() const
     return maxLinks;
 }
 
+bool GraphMockFixedPort::isRoadblock() const
+{
+    return roadblock;
+}
+
 glm::dmat4 GraphMockFixedPort::portToMatrix(const std::vector<double>&) const
 {
     return localTransform;
@@ -492,6 +547,7 @@ class GraphMockAxisPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
+    bool                             isRoadblock() const override;
     glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 
   private:
@@ -541,6 +597,11 @@ size_t GraphMockAxisPort::getMaxAttachments() const
 size_t GraphMockAxisPort::getMaxLinks() const
 {
     return maxLinks;
+}
+
+bool GraphMockAxisPort::isRoadblock() const
+{
+    return false;
 }
 
 glm::dmat4 GraphMockAxisPort::portToMatrix(const std::vector<double>& parameters) const
@@ -725,5 +786,80 @@ TEST_CASE("SceneGraph/QueriesDisconnectAndJsonRoundTrip")
 
     CHECK(loaded.disconnectOwner(child->getId()) == 1);
     CHECK(loaded.getConnections().empty());
+}
+
+TEST_CASE("SceneGraph/GetAssetsStopsOnRoadblocks")
+{
+    auto                            graph    = std::make_shared<CADacomb::SceneGraph::SceneGraph>();
+    CADacomb::Scene::AssetRegistry& registry = graph->getAssets();
+
+    auto makeAsset = [&registry, &graph]()
+    {
+        auto asset = std::make_shared<GraphTestAsset>();
+        asset->addPort(std::make_shared<CADacomb::SceneGraph::OriginPort>());
+        asset->addPort(std::make_shared<CADacomb::SceneGraph::BasePort>());
+        asset->setSceneGraph(graph);
+        registry.addAsset(asset);
+        return asset;
+    };
+
+    auto root = std::make_shared<CADacomb::Scene::RootAsset>();
+    root->setSceneGraph(graph);
+    registry.addAsset(root);
+
+    auto normalChild     = makeAsset();
+    auto baker           = makeAsset();
+    auto visibleChild    = makeAsset();
+    auto hiddenChild     = makeAsset();
+    auto nestedBaker     = makeAsset();
+    auto deepHiddenChild = makeAsset();
+
+    auto bakeInputPort = std::make_shared<GraphMockFixedPort>("Base", CADacomb::SceneGraph::PortGender::Female, 10, 0, glm::dmat4(1.0), true);
+    baker->addPort(bakeInputPort);
+
+    auto nestedBakeInputPort = std::make_shared<GraphMockFixedPort>("Base", CADacomb::SceneGraph::PortGender::Female, 10, 0, glm::dmat4(1.0), true);
+    nestedBaker->addPort(nestedBakeInputPort);
+
+    auto attach = [&graph](const CADacomb::GUID& parentId, const CADacomb::GUID& parentPortId, const CADacomb::GUID& childId, const CADacomb::GUID& childPortId)
+    {
+        CADacomb::SceneGraph::PortConnection conn;
+        conn.setParentNodeId(parentId);
+        conn.setParentPortId(parentPortId);
+        conn.setChildNodeId(childId);
+        conn.setChildPortId(childPortId);
+        REQUIRE(graph->connect(conn));
+    };
+
+    attach(root->getId(), root->getPorts()[0]->getId(), normalChild->getId(), normalChild->getPorts()[0]->getId());
+    attach(root->getId(), root->getPorts()[0]->getId(), baker->getId(), baker->getPorts()[0]->getId());
+    attach(baker->getId(), baker->getPorts()[1]->getId(), visibleChild->getId(), visibleChild->getPorts()[0]->getId());
+    attach(baker->getId(), bakeInputPort->getId(), hiddenChild->getId(), hiddenChild->getPorts()[0]->getId());
+    attach(hiddenChild->getId(), hiddenChild->getPorts()[1]->getId(), nestedBaker->getId(), nestedBaker->getPorts()[0]->getId());
+    attach(nestedBaker->getId(), nestedBakeInputPort->getId(), deepHiddenChild->getId(), deepHiddenChild->getPorts()[0]->getId());
+
+    std::vector<CADacomb::GUID> stoppedFromRoot = graph->getAssets(root->getId(), true);
+    CHECK(stoppedFromRoot.size() == 3);
+    CHECK(std::find(stoppedFromRoot.begin(), stoppedFromRoot.end(), root->getId()) == stoppedFromRoot.end());
+    CHECK(std::find(stoppedFromRoot.begin(), stoppedFromRoot.end(), normalChild->getId()) != stoppedFromRoot.end());
+    CHECK(std::find(stoppedFromRoot.begin(), stoppedFromRoot.end(), baker->getId()) != stoppedFromRoot.end());
+    CHECK(std::find(stoppedFromRoot.begin(), stoppedFromRoot.end(), visibleChild->getId()) != stoppedFromRoot.end());
+
+    std::vector<CADacomb::GUID> allFromRoot = graph->getAssets(root->getId(), false);
+    CHECK(allFromRoot.size() == 6);
+    CHECK(std::find(allFromRoot.begin(), allFromRoot.end(), root->getId()) == allFromRoot.end());
+
+    std::vector<CADacomb::GUID> stoppedFromBaker = graph->getAssets(baker->getId(), true);
+    CHECK(stoppedFromBaker.size() == 3);
+    CHECK(std::find(stoppedFromBaker.begin(), stoppedFromBaker.end(), baker->getId()) == stoppedFromBaker.end());
+    CHECK(std::find(stoppedFromBaker.begin(), stoppedFromBaker.end(), visibleChild->getId()) != stoppedFromBaker.end());
+    CHECK(std::find(stoppedFromBaker.begin(), stoppedFromBaker.end(), hiddenChild->getId()) != stoppedFromBaker.end());
+    CHECK(std::find(stoppedFromBaker.begin(), stoppedFromBaker.end(), nestedBaker->getId()) != stoppedFromBaker.end());
+
+    std::vector<CADacomb::GUID> allFromBaker = graph->getAssets(baker->getId(), false);
+    CHECK(allFromBaker.size() == 4);
+    CHECK(std::find(allFromBaker.begin(), allFromBaker.end(), deepHiddenChild->getId()) != allFromBaker.end());
+
+    CHECK(graph->getAssets(CADacomb::GUID::random(), true).empty());
+    CHECK(graph->getAssets(bakeInputPort->getId(), true).empty());
 }
 #endif

@@ -25,6 +25,7 @@ namespace CADacomb::SceneGraph
         virtual size_t      getMaxAttachments() const = 0;
         virtual size_t      getMaxLinks() const       = 0;
         virtual size_t      getMaxConnections() const;
+        virtual bool        isRoadblock() const = 0;
 
         virtual std::vector<double> getDefaultParameters() const;
         virtual glm::dmat4          portToMatrix(const std::vector<double>& parameters) const = 0;

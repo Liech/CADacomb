@@ -42,6 +42,11 @@ namespace CADacomb::SceneGraph
         return std::numeric_limits<size_t>::max();
     }
 
+    bool BasePort::isRoadblock() const
+    {
+        return false;
+    }
+
     glm::dmat4 BasePort::portToMatrix(const std::vector<double>& parameters) const
     {
         if (!parameters.empty())

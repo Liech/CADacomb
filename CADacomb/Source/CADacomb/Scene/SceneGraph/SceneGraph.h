@@ -28,6 +28,7 @@ namespace CADacomb::SceneGraph
 
         Scene::AssetRegistry&       getAssets();
         const Scene::AssetRegistry& getAssets() const;
+        std::vector<GUID>           getAssets(const GUID& rootId, bool stopOnRoadblocks) const;
         GUID                        getPortOwner(const GUID& portId) const;
 
         bool                                                canConnect(const PortConnection& connection) const;

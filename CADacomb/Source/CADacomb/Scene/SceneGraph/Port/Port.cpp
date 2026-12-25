@@ -112,6 +112,7 @@ class MockCompatibilityPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
+    bool                             isRoadblock() const override;
     glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 
   private:
@@ -155,6 +156,11 @@ size_t MockCompatibilityPort::getMaxAttachments() const
 size_t MockCompatibilityPort::getMaxLinks() const
 {
     return 1;
+}
+
+bool MockCompatibilityPort::isRoadblock() const
+{
+    return false;
 }
 
 glm::dmat4 MockCompatibilityPort::portToMatrix(const std::vector<double>&) const
