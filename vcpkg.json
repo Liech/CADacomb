@@ -18,7 +18,16 @@
     "render": {
       "description": "CADacomb rendering helper with Vulcant",
       "dependencies": [
-        "vulcant"
+        "vulcant",
+        {
+          "name": "vulkan-loader",
+          "features": [
+            "xcb",
+            "xlib",
+            "wayland"
+          ],
+          "platform": "linux"
+        }
       ]
     }
   }
