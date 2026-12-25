@@ -24,12 +24,13 @@ namespace CADacomb::SceneGraph
         virtual PortGender  getGender() const         = 0;
         virtual size_t      getMaxAttachments() const = 0;
         virtual size_t      getMaxLinks() const       = 0;
+        virtual size_t      getMaxConnections() const;
 
         virtual std::vector<double> getDefaultParameters() const;
         virtual glm::dmat4          portToMatrix(const std::vector<double>& parameters) const = 0;
         virtual std::vector<double> matrixToPort(const glm::dmat4& matrix) const;
 
-        bool isCompatibleWith(const Port& other) const;
+        virtual bool isCompatibleWith(const Port& other) const;
 
         virtual nlohmann::json toJson() const;
         virtual void           fromJson(const nlohmann::json& json);

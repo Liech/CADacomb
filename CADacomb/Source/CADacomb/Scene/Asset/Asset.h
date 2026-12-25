@@ -16,14 +16,12 @@ namespace CADacomb
 namespace CADacomb::SceneGraph
 {
     class Port;
-    class PortConnection;
     class SceneGraph;
-    class SceneNode;
 }
 
 namespace CADacomb::Scene
 {
-    // Abstract scene asset coupled 1:1 via GUID to a SceneNode while querying transforms from SceneGraph.
+    // Abstract scene asset owning its Ports while querying world transforms from SceneGraph.
     class Asset
     {
       public:
@@ -32,13 +30,13 @@ namespace CADacomb::Scene
 
         virtual std::string getType() const = 0;
 
-        virtual std::vector<std::unique_ptr<SceneGraph::Port>> createPorts() const;
-        virtual bool                                           canConnect(const SceneGraph::PortConnection& connection, const Asset& otherAsset) const;
-        virtual void                                           onConnect(const SceneGraph::PortConnection& connection);
-        virtual void                                           onDisconnect(const SceneGraph::PortConnection& connection);
+        void                                                  addPort(std::shared_ptr<SceneGraph::Port> port);
+        bool                                                  removePort(const GUID& portId);
+        std::weak_ptr<SceneGraph::Port>                       getPort(const GUID& portId);
+        std::weak_ptr<const SceneGraph::Port>                 getPort(const GUID& portId) const;
+        const std::vector<std::shared_ptr<SceneGraph::Port>>& getPorts() const;
 
-        glm::dmat4                                 getWorldTransform() const;
-        std::weak_ptr<const SceneGraph::SceneNode> getSceneNode() const;
+        glm::dmat4 getWorldTransform() const;
 
         virtual nlohmann::json toJson(ResourceStore& resourceStore) const;
         virtual void           fromJson(const nlohmann::json& json, const ResourceStore& resourceStore);
@@ -51,8 +49,9 @@ namespace CADacomb::Scene
         std::weak_ptr<const SceneGraph::SceneGraph> getSceneGraph() const;
 
       private:
-        GUID                                        id;
-        std::string                                 name = "Asset";
-        std::weak_ptr<const SceneGraph::SceneGraph> sceneGraph;
+        GUID                                           id;
+        std::string                                    name = "Asset";
+        std::vector<std::shared_ptr<SceneGraph::Port>> ports;
+        std::weak_ptr<const SceneGraph::SceneGraph>    sceneGraph;
     };
 }

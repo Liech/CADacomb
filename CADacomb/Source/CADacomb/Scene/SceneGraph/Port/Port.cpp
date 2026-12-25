@@ -1,7 +1,7 @@
 ﻿#include "Port.h"
-#include <cassert>
 
 #include <cassert>
+#include <limits>
 #include <stdexcept>
 
 namespace CADacomb::SceneGraph
@@ -12,6 +12,11 @@ namespace CADacomb::SceneGraph
     }
 
     Port::~Port() {}
+
+    size_t Port::getMaxConnections() const
+    {
+        return std::numeric_limits<size_t>::max();
+    }
 
     std::vector<double> Port::getDefaultParameters() const
     {

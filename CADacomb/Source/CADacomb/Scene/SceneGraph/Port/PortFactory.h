@@ -17,6 +17,8 @@ namespace CADacomb::SceneGraph
         PortFactory();
         virtual ~PortFactory();
 
+        static PortFactory& instance();
+
         void                  registerPort(const std::string& className, const std::function<std::unique_ptr<Port>()>& creator);
         bool                  isRegistered(const std::string& className) const;
         std::unique_ptr<Port> create(const std::string& className) const;

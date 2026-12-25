@@ -8,48 +8,56 @@
 #include <nlohmann/json.hpp>
 #include <vector>
 
+namespace CADacomb::Scene
+{
+    class AssetRegistry;
+}
+
 namespace CADacomb::SceneGraph
 {
+    enum class ConnectionMode;
+    class Port;
     class PortConnection;
-    class PortFactory;
-    class SceneNode;
 
-    // Forest of SceneNodes connected via compatible Ports where Attach connections drive world poses.
+    // Stores PortConnections between Assets in its AssetRegistry, validates topology, and computes world transforms.
     class SceneGraph
     {
       public:
         SceneGraph();
         virtual ~SceneGraph();
 
-        void                                           addNode(std::unique_ptr<SceneNode> node);
-        bool                                           removeNode(const GUID& nodeId);
-        std::weak_ptr<SceneNode>                       getRootNode();
-        std::weak_ptr<const SceneNode>                 getRootNode() const;
-        std::weak_ptr<SceneNode>                       getNode(const GUID& nodeId);
-        std::weak_ptr<const SceneNode>                 getNode(const GUID& nodeId) const;
-        std::weak_ptr<const SceneNode>                 getPortOwner(const GUID& portId) const;
-        const std::vector<std::shared_ptr<SceneNode>>& getNodes() const;
+        Scene::AssetRegistry&       getAssets();
+        const Scene::AssetRegistry& getAssets() const;
+        GUID                        getPortOwner(const GUID& portId) const;
 
         bool                                                canConnect(const PortConnection& connection) const;
         bool                                                connect(const PortConnection& connection);
         bool                                                disconnect(const GUID& connectionId);
+        size_t                                              disconnectPort(const GUID& ownerId, const GUID& portId);
+        size_t                                              disconnectOwner(const GUID& ownerId);
+        void                                                clear();
+        bool                                                updateConnectionParameters(const GUID& connectionId, const std::vector<double>& parentParameters, const std::vector<double>& childParameters);
+        bool                                                updateConnectionLocalOffset(const GUID& connectionId, const glm::dmat4& localOffset);
+        bool                                                isAncestor(const GUID& potentialAncestorId, const GUID& nodeId) const;
+        size_t                                              getConnectionCount(const GUID& ownerId, const GUID& portId, ConnectionMode mode) const;
         std::weak_ptr<PortConnection>                       getConnection(const GUID& connectionId);
         std::weak_ptr<const PortConnection>                 getConnection(const GUID& connectionId) const;
         const std::vector<std::shared_ptr<PortConnection>>& getConnections() const;
-        std::weak_ptr<const PortConnection>                 getParentAttachment(const GUID& childNodeId) const;
-        std::vector<std::weak_ptr<const PortConnection>>    getChildAttachments(const GUID& parentNodeId) const;
-        std::vector<std::weak_ptr<const PortConnection>>    getConnections(const GUID& nodeId) const;
-        std::vector<std::weak_ptr<const PortConnection>>    getConnections(const GUID& nodeId, const GUID& portId) const;
+        std::weak_ptr<const PortConnection>                 getParentAttachment(const GUID& childId) const;
+        std::vector<std::weak_ptr<const PortConnection>>    getChildAttachments(const GUID& parentId) const;
+        std::vector<std::weak_ptr<const PortConnection>>    getConnections(const GUID& ownerId) const;
+        std::vector<std::weak_ptr<const PortConnection>>    getConnections(const GUID& ownerId, const GUID& portId) const;
 
-        glm::dmat4 getWorldTransform(const GUID& nodeId) const;
-        glm::dmat4 getPortWorldTransform(const GUID& nodeId, const GUID& portId, const std::vector<double>& parameters) const;
+        glm::dmat4 getWorldTransform(const GUID& ownerId) const;
+        glm::dmat4 getPortWorldTransform(const GUID& ownerId, const GUID& portId, const std::vector<double>& parameters) const;
 
         nlohmann::json toJson() const;
-        void           fromJson(const nlohmann::json& json, const PortFactory& portFactory);
+        void           fromJson(const nlohmann::json& json);
 
       private:
-        std::shared_ptr<SceneNode>                   rootNode;
-        std::vector<std::shared_ptr<SceneNode>>      nodes;
+        std::shared_ptr<const Port> findPort(const GUID& ownerId, const GUID& portId) const;
+
+        std::unique_ptr<Scene::AssetRegistry>        assets;
         std::vector<std::shared_ptr<PortConnection>> connections;
     };
 }

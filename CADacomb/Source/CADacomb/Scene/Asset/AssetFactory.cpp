@@ -2,15 +2,25 @@
 
 #include "CADacomb/Core/Binary/Storage/ResourceStore.h"
 #include "CADacomb/Scene/Asset/Asset.h"
+#include "CADacomb/Scene/Asset/RootAsset.h"
 
 #include <algorithm>
 #include <stdexcept>
 
 namespace CADacomb::Scene
 {
-    AssetFactory::AssetFactory() {}
+    AssetFactory::AssetFactory()
+    {
+        registerAsset("Root", []() { return std::make_unique<RootAsset>(); });
+    }
 
     AssetFactory::~AssetFactory() {}
+
+    AssetFactory& AssetFactory::instance()
+    {
+        static AssetFactory inst;
+        return inst;
+    }
 
     void AssetFactory::registerAsset(const std::string& assetType, const std::function<std::unique_ptr<Asset>()>& creator)
     {
@@ -56,6 +66,9 @@ namespace CADacomb::Scene
 
 #ifdef ISTESTPROJECT
 #include "CADacomb/Core/Binary/Storage/MemoryResourceStore.h"
+#include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
+#include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/Port.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -68,7 +81,16 @@ class SampleFactoryAsset : public CADacomb::Scene::Asset
     std::string getType() const override;
 };
 
-SampleFactoryAsset::SampleFactoryAsset() {}
+SampleFactoryAsset::SampleFactoryAsset()
+{
+    auto originPort = std::make_shared<CADacomb::SceneGraph::OriginPort>();
+    originPort->setName("Origin");
+    addPort(originPort);
+
+    auto childrenPort = std::make_shared<CADacomb::SceneGraph::BasePort>();
+    childrenPort->setName("Children");
+    addPort(childrenPort);
+}
 
 SampleFactoryAsset::~SampleFactoryAsset() {}
 
@@ -79,7 +101,12 @@ std::string SampleFactoryAsset::getType() const
 
 TEST_CASE("AssetFactory/RegisterCreateAndJsonRoundTrip")
 {
+    CADacomb::Scene::AssetFactory& singleton = CADacomb::Scene::AssetFactory::instance();
+    CHECK(&singleton == &CADacomb::Scene::AssetFactory::instance());
+    CHECK(singleton.isRegistered("Root"));
+
     CADacomb::Scene::AssetFactory factory;
+    CHECK(factory.isRegistered("Root"));
     CHECK_FALSE(factory.isRegistered("SampleAsset"));
     CHECK_THROWS_AS(factory.create("SampleAsset"), std::runtime_error);
 
@@ -98,5 +125,8 @@ TEST_CASE("AssetFactory/RegisterCreateAndJsonRoundTrip")
     CHECK(loaded->getType() == "SampleAsset");
     CHECK(loaded->getId() == customId);
     CHECK(loaded->getName() == "PartA");
+    REQUIRE(loaded->getPorts().size() == 2);
+    CHECK(loaded->getPorts()[0]->getId() == original.getPorts()[0]->getId());
+    CHECK(loaded->getPorts()[1]->getId() == original.getPorts()[1]->getId());
 }
 #endif

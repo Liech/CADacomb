@@ -18,6 +18,12 @@ namespace CADacomb::SceneGraph
 
     PortFactory::~PortFactory() {}
 
+    PortFactory& PortFactory::instance()
+    {
+        static PortFactory inst;
+        return inst;
+    }
+
     void PortFactory::registerPort(const std::string& className, const std::function<std::unique_ptr<Port>()>& creator)
     {
         creators[className] = creator;
@@ -108,6 +114,12 @@ glm::dmat4 CustomFactoryPort::portToMatrix(const std::vector<double>&) const
 
 TEST_CASE("PortFactory/BuiltInPortsAndJsonRoundTrip")
 {
+    CADacomb::SceneGraph::PortFactory& singleton = CADacomb::SceneGraph::PortFactory::instance();
+    CHECK(&singleton == &CADacomb::SceneGraph::PortFactory::instance());
+    CHECK(singleton.isRegistered("OriginPort"));
+    CHECK(singleton.isRegistered("BasePort"));
+    CHECK(singleton.isRegistered("FixedPort"));
+
     CADacomb::SceneGraph::PortFactory factory;
     CHECK(factory.isRegistered("OriginPort"));
     CHECK(factory.isRegistered("BasePort"));
