@@ -212,7 +212,7 @@ TEST_CASE("AssetRegistry/JsonRoundTrip")
     REQUIRE(loadedPart != nullptr);
     CHECK(loadedPart->getName() == "Bracket");
     CHECK(loadedPart->getPayload() == data);
-    REQUIRE(loadedPart->getPorts().size() == 3);
-    CHECK(loadedPart->getPorts()[2]->portToMatrix({}) == offset);
+    REQUIRE(loadedPart->getPorts().size() == 1);
+    CHECK(loadedPart->getPorts()[0]->portToMatrix({}) == offset);
 }
 #endif

@@ -434,7 +434,9 @@ namespace CADacomb::SceneGraph
 
 #ifdef ISTESTPROJECT
 #include "CADacomb/Scene/Asset/RootAsset.h"
+#include "CADacomb/Scene/SceneGraph/Port/BasePort.h"
 #include "CADacomb/Scene/SceneGraph/Port/FixedPort.h"
+#include "CADacomb/Scene/SceneGraph/Port/OriginPort.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -632,6 +634,7 @@ TEST_CASE("SceneGraph/WorldTransformParametricChainAndLivePortUpdates")
     registry.addAsset(child);
 
     auto grandChild = std::make_shared<GraphTestAsset>();
+    grandChild->addPort(std::make_shared<CADacomb::SceneGraph::OriginPort>());
     grandChild->setSceneGraph(graph);
     registry.addAsset(grandChild);
 
@@ -685,13 +688,17 @@ TEST_CASE("SceneGraph/ValidationCapacityCyclesAndLinks")
     auto pNeut = std::make_shared<GraphMockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
     auto bNeut = std::make_shared<GraphMockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
     auto bFem  = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, 1, glm::dmat4(1.0));
-    auto cMale = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, 1, glm::dmat4(1.0));
+    auto cMale   = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, 1, glm::dmat4(1.0));
+    auto cBase   = std::make_shared<CADacomb::SceneGraph::BasePort>();
+    auto aOrigin = std::make_shared<CADacomb::SceneGraph::OriginPort>();
+    nodeA->addPort(aOrigin);
     nodeA->addPort(pMale);
     nodeA->addPort(pFem);
     nodeA->addPort(pNeut);
     nodeB->addPort(bFem);
     nodeB->addPort(bNeut);
     nodeC->addPort(cMale);
+    nodeC->addPort(cBase);
     registry.addAsset(nodeA);
     registry.addAsset(nodeB);
     registry.addAsset(nodeC);
@@ -721,9 +728,9 @@ TEST_CASE("SceneGraph/ValidationCapacityCyclesAndLinks")
     // Cycle rejection via Base ports (C -> A while A -> C)
     CADacomb::SceneGraph::PortConnection cycle;
     cycle.setParentNodeId(nodeC->getId());
-    cycle.setParentPortId(nodeC->getPorts()[1]->getId());
+    cycle.setParentPortId(cBase->getId());
     cycle.setChildNodeId(nodeA->getId());
-    cycle.setChildPortId(nodeA->getPorts()[0]->getId());
+    cycle.setChildPortId(aOrigin->getId());
     CHECK_FALSE(graph->canConnect(cycle));
 
     // Link-only ports reject Attach but allow cyclic Links
@@ -753,6 +760,7 @@ TEST_CASE("SceneGraph/QueriesDisconnectAndJsonRoundTrip")
 
     auto root  = std::make_shared<CADacomb::Scene::RootAsset>();
     auto child = std::make_shared<GraphTestAsset>();
+    child->addPort(std::make_shared<CADacomb::SceneGraph::OriginPort>());
     root->setSceneGraph(graph);
     child->setSceneGraph(graph);
     registry.addAsset(root);

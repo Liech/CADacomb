@@ -112,7 +112,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
             auto numbersBuffer         = device.createBuffer(gpuInputs.numbers.size(), sizeof(float), false);
             auto gradientHeadersBuffer = device.createBuffer(gpuInputs.gradientHeaders.size(), sizeof(glm::uvec4), false);
             auto gradientStopsBuffer   = device.createBuffer(gpuInputs.gradientStops.size(), sizeof(glm::vec4), false);
-            auto childTransformsBuffer = device.createBuffer(gpuInputs.childTransforms.size(), sizeof(glm::mat4), false);
+            auto childTransformsBuffer = device.createBuffer(gpuInputs.childTransforms.size(), sizeof(SdfGpuChildData), false);
             auto curveHeadersBuffer    = device.createBuffer(gpuInputs.curveHeaders.size(), sizeof(SdfGpuCurveHeader), false);
             auto curveSegmentsBuffer   = device.createBuffer(gpuInputs.curveSegments.size(), sizeof(SdfGpuCurveSegment), false);
             auto gridHeadersBuffer     = device.createBuffer(gpuInputs.gridHeaders.size(), sizeof(SdfGpuGridHeader), false);

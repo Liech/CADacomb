@@ -15,7 +15,7 @@
 
 namespace CADacomb
 {
-    // Signed Distance Field defined by a 3D-to-1D Formula, local AABB bounds, and optional named scalar, gradient, and child SDF inputs.
+    // Signed Distance Field defined by a 3D-to-1D Formula, local AABB bounds, smoothness, and optional scalar, gradient, and CSG child SDF bins.
     class Sdf
     {
       public:
@@ -33,9 +33,17 @@ namespace CADacomb
         const AABB3& getAABB() const;
         void         setAABB(const AABB3& aabb);
 
+        double getSmoothness() const;
+        void   setSmoothness(double smoothness);
+
+        bool isEnabled() const;
+        void setEnabled(bool enabled);
+
         void addNumber(const std::string& rawName, double value);
         void addGradient(const std::string& rawName, const Interpolation::Gradient& gradient);
         void addChild(const std::string& rawName, const Sdf& child, const glm::dmat4& relInvTransform);
+        void subtractChild(const std::string& rawName, const Sdf& child, const glm::dmat4& relInvTransform);
+        void intersectChild(const std::string& rawName, const Sdf& child, const glm::dmat4& relInvTransform);
 
         bool                hasCurveData() const;
         const SdfCurveData& getCurveData() const;
@@ -44,7 +52,9 @@ namespace CADacomb
 
         const std::map<std::string, double>&                                      getNumbers() const;
         const std::map<std::string, Interpolation::Gradient>&                     getGradients() const;
-        const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& getChildren() const;
+        const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& getAddChildren() const;
+        const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& getSubtractChildren() const;
+        const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& getIntersectChildren() const;
 
         Formula toStandaloneFormula() const;
 
@@ -55,13 +65,23 @@ namespace CADacomb
         static std::string sanitizeIdentifier(const std::string& rawName);
         std::string        makeUniqueIdentifier(const std::string& rawName) const;
         static std::string emitGradientFunction(const std::string& name, const Interpolation::Gradient& gradient);
+        static std::string emitCsgHelpers();
+        static std::string emitChildBinCombineLines(const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& bin,
+                                                    const char*                                                               fnName,
+                                                    const std::string&                                                        distVar,
+                                                    const std::string&                                                        posExpr,
+                                                    const std::string&                                                        indent);
         static std::string emitChildFunction(const std::string& name, const Sdf& child, const glm::dmat4& relInvTransform);
 
         Formula                                                            formula;
         AABB3                                                              aabb;
+        double                                                             smoothness = 0.0;
+        bool                                                               enabled    = true;
         std::map<std::string, double>                                      numbers;
         std::map<std::string, Interpolation::Gradient>                     gradients;
-        std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>> children;
+        std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>> addChildren;
+        std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>> subtractChildren;
+        std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>> intersectChildren;
         bool                                                               curveDataEnabled = false;
         SdfCurveData                                                       curveData;
     };

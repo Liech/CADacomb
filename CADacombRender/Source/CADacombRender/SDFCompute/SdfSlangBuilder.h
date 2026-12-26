@@ -53,13 +53,20 @@ namespace CADacomb::Render
         uint32_t pad        = 0u;
     };
 
-    // Collected GPU input buffers for a CADacomb::Sdf tree (numbers, gradients, child transforms, and curve grids).
+    // GPU-packed per-child transform and CSG parameters matching SdfGpuChildData in Slang.
+    struct SdfGpuChildData
+    {
+        glm::mat4 invTransform = glm::mat4(1.0f);
+        glm::vec4 params       = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f); // x=enabled, y=smoothness, z=op (0=Add,1=Sub,2=Int), w=0
+    };
+
+    // Collected GPU input buffers for a CADacomb::Sdf tree (numbers, gradients, child transforms/CSG params, and curve grids).
     struct SdfGpuInputs
     {
         std::vector<float>                  numbers;
         std::vector<glm::uvec4>             gradientHeaders;
         std::vector<glm::vec4>              gradientStops;
-        std::vector<glm::mat4>              childTransforms;
+        std::vector<SdfGpuChildData>        childTransforms;
         std::vector<SdfGpuCurveHeader>      curveHeaders;
         std::vector<SdfGpuCurveSegment>     curveSegments;
         std::vector<SdfGpuGridHeader>       gridHeaders;
@@ -94,6 +101,7 @@ namespace CADacomb::Render
                                        size_t&              curveSetOffset,
                                        size_t&              nodeCounter,
                                        size_t&              outEvalId,
+                                       size_t&              outTransformIdx,
                                        std::vector<size_t>& outCurveSetNodeIds);
         static void collectInputsPostOrder(const CADacomb::Sdf& sdf, SdfGpuInputs& outInputs, uint32_t gridMaxDim);
 

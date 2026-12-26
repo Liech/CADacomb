@@ -79,14 +79,18 @@ namespace CADacomb::Render
         {
             return true;
         }
-        for (const auto& [childName, childEntry] : sdf.getChildren())
+        auto binHasCurveData = [](const std::map<std::string, std::pair<std::shared_ptr<CADacomb::Sdf>, glm::dmat4>>& bin) -> bool
         {
-            if (hasAnyCurveData(*childEntry.first))
+            for (const auto& [childName, childEntry] : bin)
             {
-                return true;
+                if (childEntry.first && hasAnyCurveData(*childEntry.first))
+                {
+                    return true;
+                }
             }
-        }
-        return false;
+            return false;
+        };
+        return binHasCurveData(sdf.getAddChildren()) || binHasCurveData(sdf.getSubtractChildren()) || binHasCurveData(sdf.getIntersectChildren());
     }
 
     std::string SdfRaycastRenderer::buildVertexShaderSource()
@@ -339,7 +343,7 @@ FragmentOutput main(FragmentInput input)
         numbersBuffer         = device.createBuffer(1, sizeof(float), false);
         gradientHeadersBuffer = device.createBuffer(1, sizeof(glm::uvec4), false);
         gradientStopsBuffer   = device.createBuffer(1, sizeof(glm::vec4), false);
-        childTransformsBuffer = device.createBuffer(1, sizeof(glm::mat4), false);
+        childTransformsBuffer = device.createBuffer(1, sizeof(SdfGpuChildData), false);
         curveHeadersBuffer    = device.createBuffer(1, sizeof(SdfGpuCurveHeader), false);
         curveSegmentsBuffer   = device.createBuffer(1, sizeof(SdfGpuCurveSegment), false);
         gridHeadersBuffer     = device.createBuffer(1, sizeof(SdfGpuGridHeader), false);
@@ -358,7 +362,7 @@ FragmentOutput main(FragmentInput input)
         float              zero = 0.0f;
         glm::uvec4         zeroHeader(0u, 0u, 0u, 0u);
         glm::vec4          zeroStop(0.0f, 0.0f, 0.0f, 0.0f);
-        glm::mat4          identity(1.0f);
+        SdfGpuChildData    defaultChild;
         SdfGpuCurveHeader  zeroCurve;
         SdfGpuCurveSegment zeroSeg;
         SdfGpuGridHeader   zeroGridHeader;
@@ -368,7 +372,7 @@ FragmentOutput main(FragmentInput input)
         numbersBuffer->uploadToGPU(&zero, 1, 0);
         gradientHeadersBuffer->uploadToGPU(&zeroHeader, 1, 0);
         gradientStopsBuffer->uploadToGPU(&zeroStop, 1, 0);
-        childTransformsBuffer->uploadToGPU(&identity, 1, 0);
+        childTransformsBuffer->uploadToGPU(&defaultChild, 1, 0);
         curveHeadersBuffer->uploadToGPU(&zeroCurve, 1, 0);
         curveSegmentsBuffer->uploadToGPU(&zeroSeg, 1, 0);
         gridHeadersBuffer->uploadToGPU(&zeroGridHeader, 1, 0);
@@ -491,7 +495,7 @@ FragmentOutput main(FragmentInput input)
         ensureBuffer(numbersBuffer, numbersCapacity, gpuInputs.numbers.size(), sizeof(float));
         ensureBuffer(gradientHeadersBuffer, gradientHeaderCap, gpuInputs.gradientHeaders.size(), sizeof(glm::uvec4));
         ensureBuffer(gradientStopsBuffer, gradientStopCap, gpuInputs.gradientStops.size(), sizeof(glm::vec4));
-        ensureBuffer(childTransformsBuffer, childTransformCap, gpuInputs.childTransforms.size(), sizeof(glm::mat4));
+        ensureBuffer(childTransformsBuffer, childTransformCap, gpuInputs.childTransforms.size(), sizeof(SdfGpuChildData));
         ensureBuffer(curveHeadersBuffer, curveHeaderCap, gpuInputs.curveHeaders.size(), sizeof(SdfGpuCurveHeader));
         ensureBuffer(curveSegmentsBuffer, curveSegmentCap, gpuInputs.curveSegments.size(), sizeof(SdfGpuCurveSegment));
         ensureBuffer(gridHeadersBuffer, gridHeaderCap, gpuInputs.gridHeaders.size(), sizeof(SdfGpuGridHeader));

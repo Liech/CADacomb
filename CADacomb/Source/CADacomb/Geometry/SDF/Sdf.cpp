@@ -66,6 +66,26 @@ namespace CADacomb
         aabb = newAabb;
     }
 
+    double Sdf::getSmoothness() const
+    {
+        return smoothness;
+    }
+
+    void Sdf::setSmoothness(double newSmoothness)
+    {
+        smoothness = newSmoothness > 0.0 ? newSmoothness : 0.0;
+    }
+
+    bool Sdf::isEnabled() const
+    {
+        return enabled;
+    }
+
+    void Sdf::setEnabled(bool newEnabled)
+    {
+        enabled = newEnabled;
+    }
+
     void Sdf::addNumber(const std::string& rawName, double value)
     {
         numbers.emplace(makeUniqueIdentifier(rawName), value);
@@ -78,7 +98,17 @@ namespace CADacomb
 
     void Sdf::addChild(const std::string& rawName, const Sdf& child, const glm::dmat4& relInvTransform)
     {
-        children.emplace(makeUniqueIdentifier(rawName), std::make_pair(std::make_shared<Sdf>(child), relInvTransform));
+        addChildren.emplace(makeUniqueIdentifier(rawName), std::make_pair(std::make_shared<Sdf>(child), relInvTransform));
+    }
+
+    void Sdf::subtractChild(const std::string& rawName, const Sdf& child, const glm::dmat4& relInvTransform)
+    {
+        subtractChildren.emplace(makeUniqueIdentifier(rawName), std::make_pair(std::make_shared<Sdf>(child), relInvTransform));
+    }
+
+    void Sdf::intersectChild(const std::string& rawName, const Sdf& child, const glm::dmat4& relInvTransform)
+    {
+        intersectChildren.emplace(makeUniqueIdentifier(rawName), std::make_pair(std::make_shared<Sdf>(child), relInvTransform));
     }
 
     const std::map<std::string, double>& Sdf::getNumbers() const
@@ -91,9 +121,19 @@ namespace CADacomb
         return gradients;
     }
 
-    const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& Sdf::getChildren() const
+    const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& Sdf::getAddChildren() const
     {
-        return children;
+        return addChildren;
+    }
+
+    const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& Sdf::getSubtractChildren() const
+    {
+        return subtractChildren;
+    }
+
+    const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& Sdf::getIntersectChildren() const
+    {
+        return intersectChildren;
     }
 
     bool Sdf::hasCurveData() const
@@ -220,15 +260,76 @@ namespace CADacomb
         return out.str();
     }
 
+    std::string Sdf::emitCsgHelpers()
+    {
+        return "float _sdfCsgAdd(float a, float b, float k)\n"
+               "{\n"
+               "    if (k <= 0.0)\n"
+               "    {\n"
+               "        return min(a, b);\n"
+               "    }\n"
+               "    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);\n"
+               "    return lerp(b, a, h) - k * h * (1.0 - h);\n"
+               "}\n\n"
+               "float _sdfCsgSubtract(float a, float b, float k)\n"
+               "{\n"
+               "    if (k <= 0.0)\n"
+               "    {\n"
+               "        return max(a, -b);\n"
+               "    }\n"
+               "    float h = clamp(0.5 - 0.5 * (a + b) / k, 0.0, 1.0);\n"
+               "    return lerp(a, -b, h) + k * h * (1.0 - h);\n"
+               "}\n\n"
+               "float _sdfCsgIntersect(float a, float b, float k)\n"
+               "{\n"
+               "    if (k <= 0.0)\n"
+               "    {\n"
+               "        return max(a, b);\n"
+               "    }\n"
+               "    float h = clamp(0.5 - 0.5 * (b - a) / k, 0.0, 1.0);\n"
+               "    return lerp(b, a, h) + k * h * (1.0 - h);\n"
+               "}\n";
+    }
+
+    std::string Sdf::emitChildBinCombineLines(const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& bin,
+                                              const char*                                                               fnName,
+                                              const std::string&                                                        distVar,
+                                              const std::string&                                                        posExpr,
+                                              const std::string&                                                        indent)
+    {
+        std::ostringstream out;
+        out << std::fixed << std::setprecision(7);
+
+        for (const auto& [childName, entry] : bin)
+        {
+            if (!entry.first || !entry.first->isEnabled())
+            {
+                continue;
+            }
+            out << indent << distVar << " = " << fnName << "(" << distVar << ", " << childName << "(" << posExpr << "), " << entry.first->getSmoothness() << ");\n";
+        }
+        return out.str();
+    }
+
     std::string Sdf::emitChildFunction(const std::string& name, const Sdf& child, const glm::dmat4& relInvTransform)
     {
         std::ostringstream out;
         out << std::fixed << std::setprecision(7);
 
-        for (const auto& [childName, childEntry] : child.children)
+        auto emitBinFunctions = [&out](const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& bin)
         {
-            out << emitChildFunction(childName, *childEntry.first, childEntry.second) << "\n";
-        }
+            for (const auto& [childName, childEntry] : bin)
+            {
+                if (childEntry.first && childEntry.first->isEnabled())
+                {
+                    out << emitChildFunction(childName, *childEntry.first, childEntry.second) << "\n";
+                }
+            }
+        };
+        emitBinFunctions(child.addChildren);
+        emitBinFunctions(child.subtractChildren);
+        emitBinFunctions(child.intersectChildren);
+
         for (const auto& [gradName, grad] : child.gradients)
         {
             out << emitGradientFunction(gradName, grad) << "\n";
@@ -275,6 +376,9 @@ namespace CADacomb
         {
             out << "    " << line << "\n";
         }
+        out << emitChildBinCombineLines(child.addChildren, "_sdfCsgAdd", "_childOut", "_pChild", "    ");
+        out << emitChildBinCombineLines(child.subtractChildren, "_sdfCsgSubtract", "_childOut", "_pChild", "    ");
+        out << emitChildBinCombineLines(child.intersectChildren, "_sdfCsgIntersect", "_childOut", "_pChild", "    ");
         out << "    return _childOut;\n";
         out << "}\n";
         return out.str();
@@ -283,13 +387,19 @@ namespace CADacomb
     Formula Sdf::toStandaloneFormula() const
     {
         Formula baseFormula = curveDataEnabled ? curveData.emitStandaloneFormula(formula.getName(), "root") : formula;
-        if (numbers.empty() && gradients.empty() && children.empty())
+        bool    hasChildren = !addChildren.empty() || !subtractChildren.empty() || !intersectChildren.empty();
+        if (numbers.empty() && gradients.empty() && !hasChildren)
         {
             return baseFormula;
         }
 
         std::ostringstream out;
         out << std::fixed << std::setprecision(7);
+
+        if (hasChildren)
+        {
+            out << emitCsgHelpers() << "\n";
+        }
 
         for (const auto& [numName, numVal] : numbers)
         {
@@ -301,10 +411,19 @@ namespace CADacomb
             out << "\n" << emitGradientFunction(gradName, grad);
         }
 
-        for (const auto& [childName, childEntry] : children)
+        auto emitBinFunctions = [&out](const std::map<std::string, std::pair<std::shared_ptr<Sdf>, glm::dmat4>>& bin)
         {
-            out << "\n" << emitChildFunction(childName, *childEntry.first, childEntry.second);
-        }
+            for (const auto& [childName, childEntry] : bin)
+            {
+                if (childEntry.first && childEntry.first->isEnabled())
+                {
+                    out << "\n" << emitChildFunction(childName, *childEntry.first, childEntry.second);
+                }
+            }
+        };
+        emitBinFunctions(addChildren);
+        emitBinFunctions(subtractChildren);
+        emitBinFunctions(intersectChildren);
 
         if (!baseFormula.getHelper().empty())
         {
@@ -313,6 +432,13 @@ namespace CADacomb
 
         Formula standalone = baseFormula;
         standalone.setHelper(out.str());
+        std::string combineLines = emitChildBinCombineLines(addChildren, "_sdfCsgAdd", "output[0]", "float3(input[0], input[1], input[2])", "")
+                                 + emitChildBinCombineLines(subtractChildren, "_sdfCsgSubtract", "output[0]", "float3(input[0], input[1], input[2])", "")
+                                 + emitChildBinCombineLines(intersectChildren, "_sdfCsgIntersect", "output[0]", "float3(input[0], input[1], input[2])", "");
+        if (!combineLines.empty())
+        {
+            standalone.setExpression(baseFormula.getExpression() + "\n" + combineLines);
+        }
         return standalone;
     }
 
@@ -349,7 +475,8 @@ namespace CADacomb
         std::string candidate = base;
         size_t      suffix    = 2;
 
-        while (numbers.count(candidate) > 0 || gradients.count(candidate) > 0 || children.count(candidate) > 0)
+        while (numbers.count(candidate) > 0 || gradients.count(candidate) > 0 || addChildren.count(candidate) > 0 || subtractChildren.count(candidate) > 0
+               || intersectChildren.count(candidate) > 0)
         {
             candidate = base + "_" + std::to_string(suffix);
             suffix++;
@@ -360,10 +487,11 @@ namespace CADacomb
     nlohmann::json Sdf::toJson() const
     {
         nlohmann::json json;
-        json["Version"]   = 1;
-        json["Formula"]   = formula.toJson();
-        json["BoundsMin"] = { aabb.getMin().x, aabb.getMin().y, aabb.getMin().z };
-        json["BoundsMax"] = { aabb.getMax().x, aabb.getMax().y, aabb.getMax().z };
+        json["Version"]    = 1;
+        json["Formula"]    = formula.toJson();
+        json["BoundsMin"]  = { aabb.getMin().x, aabb.getMin().y, aabb.getMin().z };
+        json["BoundsMax"]  = { aabb.getMax().x, aabb.getMax().y, aabb.getMax().z };
+        json["Smoothness"] = smoothness;
         return json;
     }
 
@@ -376,7 +504,9 @@ namespace CADacomb
         const nlohmann::json& maxJson       = json.at("BoundsMax");
         AABB3                 parsedBounds(glm::dvec3(minJson.at(0).get<double>(), minJson.at(1).get<double>(), minJson.at(2).get<double>()),
                                            glm::dvec3(maxJson.at(0).get<double>(), maxJson.at(1).get<double>(), maxJson.at(2).get<double>()));
-        return Sdf(parsedFormula, parsedBounds);
+        Sdf                   parsed(parsedFormula, parsedBounds);
+        parsed.setSmoothness(json.at("Smoothness").get<double>());
+        return parsed;
     }
 }
 
@@ -416,23 +546,32 @@ TEST_CASE("Sdf/StandaloneFormulaEvaluatesNumbersExactGradientsAndChildren")
 
     CADacomb::Sdf childA("float3 p = float3(input[0], input[1], input[2]);\noutput[0] = length(p) - Radius;", CADacomb::AABB3(glm::dvec3(-1.0), glm::dvec3(1.0)));
     childA.addNumber("Radius", 0.5);
+    childA.setEnabled(false);
 
     CADacomb::Sdf childB("float3 p = float3(input[0], input[1], input[2]);\noutput[0] = length(p) - Radius;", CADacomb::AABB3(glm::dvec3(-1.0), glm::dvec3(1.0)));
     childB.addNumber("Radius", 0.25);
 
-    CADacomb::Sdf parent("float3 p = float3(input[0], input[1], input[2]);\noutput[0] = min(Sphere_A(p), Sphere_B(p)) + stepProf(p.y) * 0.0 + cubicProf(0.25) - cubicProf(0.25);",
+    CADacomb::Sdf cutout("float3 p = float3(input[0], input[1], input[2]);\noutput[0] = length(p) - 0.2;", CADacomb::AABB3(glm::dvec3(-1.0), glm::dvec3(1.0)));
+
+    CADacomb::Sdf parent("float3 p = float3(input[0], input[1], input[2]);\noutput[0] = length(p) - 0.5 + stepProf(p.y) * 0.0 + cubicProf(0.25) - cubicProf(0.25);",
                          CADacomb::AABB3(glm::dvec3(-3.0), glm::dvec3(3.0)));
     parent.addGradient("stepProf", stepGrad);
     parent.addGradient("cubicProf", cubicGrad);
-    parent.addChild("Sphere A", childA, glm::dmat4(1.0));
     parent.addChild("Sphere B", childB, glm::translate(glm::dmat4(1.0), glm::dvec3(-2.0, 0.0, 0.0)));
+    parent.subtractChild("Cutout", cutout, glm::dmat4(1.0));
+    parent.addChild("Hidden", childA, glm::translate(glm::dmat4(1.0), glm::dvec3(-5.0, 0.0, 0.0)));
 
     CADacomb::FormulaLuaEvaluator evaluator;
     std::string                   err;
     REQUIRE(evaluator.compile(parent.toStandaloneFormula(), err));
-    CHECK(evaluator.evaluateSingle3D(0.0, 0.0, 0.0) == Catch::Approx(-0.5));
+    // Origin is carved out by cutout (radius 0.2 => -(-0.2) = +0.2)
+    CHECK(evaluator.evaluateSingle3D(0.0, 0.0, 0.0) == Catch::Approx(0.2));
+    // Sphere B at x=2 has radius 0.25
     CHECK(evaluator.evaluateSingle3D(2.0, 0.0, 0.0) == Catch::Approx(-0.25));
+    // Midpoint between parent and Sphere B
     CHECK(evaluator.evaluateSingle3D(1.0, 0.0, 0.0) == Catch::Approx(0.5));
+    // Hidden child at x=5 must not affect result (distance from Sphere B at x=2 is 3.0 - 0.25 = 2.75)
+    CHECK(evaluator.evaluateSingle3D(5.0, 0.0, 0.0) == Catch::Approx(2.75));
 
     CADacomb::Sdf gradCheck("output[0] = stepProf(input[0]) + cubicProf(input[1]);", CADacomb::AABB3(glm::dvec3(-2.0), glm::dvec3(2.0)));
     gradCheck.addGradient("stepProf", stepGrad);

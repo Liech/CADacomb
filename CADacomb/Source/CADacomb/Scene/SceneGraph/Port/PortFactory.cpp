@@ -70,6 +70,7 @@ class CustomFactoryPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
+    bool                             isRoadblock() const override;
     glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 };
 
@@ -105,6 +106,11 @@ size_t CustomFactoryPort::getMaxAttachments() const
 size_t CustomFactoryPort::getMaxLinks() const
 {
     return 1;
+}
+
+bool CustomFactoryPort::isRoadblock() const
+{
+    return false;
 }
 
 glm::dmat4 CustomFactoryPort::portToMatrix(const std::vector<double>&) const

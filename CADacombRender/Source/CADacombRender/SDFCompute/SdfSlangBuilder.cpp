@@ -206,16 +206,30 @@ namespace CADacomb::Render
                                              size_t&              curveSetOffset,
                                              size_t&              nodeCounter,
                                              size_t&              outEvalId,
+                                             size_t&              outTransformIdx,
                                              std::vector<size_t>& outCurveSetNodeIds)
     {
-        std::vector<std::pair<std::string, size_t>> grandchildEvalIds;
-        grandchildEvalIds.reserve(childSdf.getChildren().size());
-        for (const auto& [grandchildName, grandchildEntry] : childSdf.getChildren())
+        std::vector<std::pair<size_t, size_t>> addRefs;
+        std::vector<std::pair<size_t, size_t>> subRefs;
+        std::vector<std::pair<size_t, size_t>> intRefs;
+        auto emitBin = [&](const std::map<std::string, std::pair<std::shared_ptr<CADacomb::Sdf>, glm::dmat4>>& bin, std::vector<std::pair<size_t, size_t>>& refs)
         {
-            size_t evalId = 0;
-            emitSlangChildNode(out, *grandchildEntry.first, numberOffset, gradientOffset, transformOffset, curveSetOffset, nodeCounter, evalId, outCurveSetNodeIds);
-            grandchildEvalIds.emplace_back(grandchildName, evalId);
-        }
+            refs.reserve(bin.size());
+            for (const auto& [grandchildName, grandchildEntry] : bin)
+            {
+                if (!grandchildEntry.first)
+                {
+                    continue;
+                }
+                size_t evalId       = 0;
+                size_t transformIdx = 0;
+                emitSlangChildNode(out, *grandchildEntry.first, numberOffset, gradientOffset, transformOffset, curveSetOffset, nodeCounter, evalId, transformIdx, outCurveSetNodeIds);
+                refs.emplace_back(evalId, transformIdx);
+            }
+        };
+        emitBin(childSdf.getAddChildren(), addRefs);
+        emitBin(childSdf.getSubtractChildren(), subRefs);
+        emitBin(childSdf.getIntersectChildren(), intRefs);
 
         size_t myNodeId = nodeCounter++;
 
@@ -233,13 +247,6 @@ namespace CADacomb::Render
             out << "        return _sampleSdfGradient(" << gradientOffset << "u, t);\n";
             out << "    }\n";
             gradientOffset++;
-        }
-        for (const auto& [grandchildName, evalId] : grandchildEvalIds)
-        {
-            out << "    float " << grandchildName << "(float3 p)\n";
-            out << "    {\n";
-            out << "        return _sdfChildEval_" << evalId << "(p);\n";
-            out << "    }\n";
         }
         if (childSdf.hasCurveData())
         {
@@ -261,20 +268,40 @@ namespace CADacomb::Render
         size_t myTransformIdx = transformOffset++;
         out << "float _sdfChildEval_" << myNodeId << "(float3 pParent)\n";
         out << "{\n";
-        out << "    float3 p = mul(sdfChildTransforms[" << myTransformIdx << "u], float4(pParent, 1.0)).xyz;\n";
+        out << "    float3 p = mul(sdfChildTransforms[" << myTransformIdx << "u].invTransform, float4(pParent, 1.0)).xyz;\n";
         out << "    float inp[3] = { p.x, p.y, p.z };\n";
         out << "    float outp[1];\n";
         out << "    _sdfNode_" << myNodeId << "::" << childSdf.getFormula().getName() << "(inp, outp);\n";
+        auto emitCombineCalls = [&out](const std::vector<std::pair<size_t, size_t>>& refs)
+        {
+            for (const auto& [evalId, transformIdx] : refs)
+            {
+                out << "    if (sdfChildTransforms[" << transformIdx << "u].params.x >= 0.5)\n";
+                out << "    {\n";
+                out << "        outp[0] = _sdfCsgCombine(outp[0], _sdfChildEval_" << evalId << "(p), sdfChildTransforms[" << transformIdx << "u].params);\n";
+                out << "    }\n";
+            }
+        };
+        emitCombineCalls(addRefs);
+        emitCombineCalls(subRefs);
+        emitCombineCalls(intRefs);
         out << "    return outp[0];\n";
         out << "}\n\n";
 
-        outEvalId = myNodeId;
+        outEvalId       = myNodeId;
+        outTransformIdx = myTransformIdx;
     }
 
     std::string SdfSlangBuilder::emitSlangSdfModule(const CADacomb::Sdf& sdf, uint32_t bindingStart)
     {
         std::ostringstream out;
-        out << R"SLANG(struct SdfGpuCurveHeader
+        out << R"SLANG(struct SdfGpuChildData
+{
+    float4x4 invTransform;
+    float4   params;
+};
+
+struct SdfGpuCurveHeader
 {
     uint4  meta;
     float4 lengths;
@@ -311,7 +338,7 @@ struct SdfGpuGridCell
         out << "[[vk::binding(" << (bindingStart + 0u) << ", 0)]] StructuredBuffer<float>              sdfNumbers;\n";
         out << "[[vk::binding(" << (bindingStart + 1u) << ", 0)]] StructuredBuffer<uint4>              sdfGradientHeaders;\n";
         out << "[[vk::binding(" << (bindingStart + 2u) << ", 0)]] StructuredBuffer<float4>             sdfGradientStops;\n";
-        out << "[[vk::binding(" << (bindingStart + 3u) << ", 0)]] StructuredBuffer<float4x4>           sdfChildTransforms;\n";
+        out << "[[vk::binding(" << (bindingStart + 3u) << ", 0)]] StructuredBuffer<SdfGpuChildData>    sdfChildTransforms;\n";
         out << "[[vk::binding(" << (bindingStart + 4u) << ", 0)]] StructuredBuffer<SdfGpuCurveHeader>  sdfCurveHeaders;\n";
         out << "[[vk::binding(" << (bindingStart + 5u) << ", 0)]] StructuredBuffer<SdfGpuCurveSegment> sdfCurveSegments;\n";
         out << "[[vk::binding(" << (bindingStart + 6u) << ", 0)]] StructuredBuffer<SdfGpuGridHeader>   sdfCurveGridHeaders;\n";
@@ -391,22 +418,68 @@ struct SdfGpuGridCell
     return lerp(a.y, b.y, e);
 }
 
+float _sdfCsgCombine(float a, float b, float4 params)
+{
+    if (params.x < 0.5)
+    {
+        return a;
+    }
+    float k = params.y;
+    if (params.z < 0.5)
+    {
+        if (k <= 0.0)
+        {
+            return min(a, b);
+        }
+        float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+        return lerp(b, a, h) - k * h * (1.0 - h);
+    }
+    if (params.z < 1.5)
+    {
+        if (k <= 0.0)
+        {
+            return max(a, -b);
+        }
+        float h = clamp(0.5 - 0.5 * (a + b) / k, 0.0, 1.0);
+        return lerp(a, -b, h) + k * h * (1.0 - h);
+    }
+    if (k <= 0.0)
+    {
+        return max(a, b);
+    }
+    float h = clamp(0.5 - 0.5 * (b - a) / k, 0.0, 1.0);
+    return lerp(b, a, h) + k * h * (1.0 - h);
+}
+
 )SLANG";
 
-        size_t                                      numberOffset    = 0;
-        size_t                                      gradientOffset  = 0;
-        size_t                                      transformOffset = 0;
-        size_t                                      curveSetOffset  = 0;
-        size_t                                      nodeCounter     = 0;
-        std::vector<size_t>                         curveSetNodeIds;
-        std::vector<std::pair<std::string, size_t>> childEvalIds;
-        childEvalIds.reserve(sdf.getChildren().size());
-        for (const auto& [childName, childEntry] : sdf.getChildren())
+        size_t                                 numberOffset    = 0;
+        size_t                                 gradientOffset  = 0;
+        size_t                                 transformOffset = 0;
+        size_t                                 curveSetOffset  = 0;
+        size_t                                 nodeCounter     = 0;
+        std::vector<size_t>                    curveSetNodeIds;
+        std::vector<std::pair<size_t, size_t>> addRefs;
+        std::vector<std::pair<size_t, size_t>> subRefs;
+        std::vector<std::pair<size_t, size_t>> intRefs;
+        auto emitRootBin = [&](const std::map<std::string, std::pair<std::shared_ptr<CADacomb::Sdf>, glm::dmat4>>& bin, std::vector<std::pair<size_t, size_t>>& refs)
         {
-            size_t evalId = 0;
-            emitSlangChildNode(out, *childEntry.first, numberOffset, gradientOffset, transformOffset, curveSetOffset, nodeCounter, evalId, curveSetNodeIds);
-            childEvalIds.emplace_back(childName, evalId);
-        }
+            refs.reserve(bin.size());
+            for (const auto& [childName, childEntry] : bin)
+            {
+                if (!childEntry.first)
+                {
+                    continue;
+                }
+                size_t evalId       = 0;
+                size_t transformIdx = 0;
+                emitSlangChildNode(out, *childEntry.first, numberOffset, gradientOffset, transformOffset, curveSetOffset, nodeCounter, evalId, transformIdx, curveSetNodeIds);
+                refs.emplace_back(evalId, transformIdx);
+            }
+        };
+        emitRootBin(sdf.getAddChildren(), addRefs);
+        emitRootBin(sdf.getSubtractChildren(), subRefs);
+        emitRootBin(sdf.getIntersectChildren(), intRefs);
 
         for (const auto& [numName, numVal] : sdf.getNumbers())
         {
@@ -425,14 +498,6 @@ struct SdfGpuGridCell
             out << "    return _sampleSdfGradient(" << gradientOffset << "u, t);\n";
             out << "}\n\n";
             gradientOffset++;
-        }
-
-        for (const auto& [childName, evalId] : childEvalIds)
-        {
-            out << "float " << childName << "(float3 p)\n";
-            out << "{\n";
-            out << "    return _sdfChildEval_" << evalId << "(p);\n";
-            out << "}\n\n";
         }
 
         bool rootHasCurveSet = sdf.hasCurveData();
@@ -467,7 +532,20 @@ struct SdfGpuGridCell
         out << "    float inp[3] = { p.x, p.y, p.z };\n";
         out << "    float outp[1];\n";
         out << "    " << sdf.getFormula().getName() << "(inp, outp);\n";
-        out << "    float keepAlive = sdfNumbers[0] + float(sdfGradientHeaders[0].x) + sdfGradientStops[0].x + sdfChildTransforms[0][0][0]\n";
+        auto emitRootCombineCalls = [&out](const std::vector<std::pair<size_t, size_t>>& refs)
+        {
+            for (const auto& [evalId, transformIdx] : refs)
+            {
+                out << "    if (sdfChildTransforms[" << transformIdx << "u].params.x >= 0.5)\n";
+                out << "    {\n";
+                out << "        outp[0] = _sdfCsgCombine(outp[0], _sdfChildEval_" << evalId << "(p), sdfChildTransforms[" << transformIdx << "u].params);\n";
+                out << "    }\n";
+            }
+        };
+        emitRootCombineCalls(addRefs);
+        emitRootCombineCalls(subRefs);
+        emitRootCombineCalls(intRefs);
+        out << "    float keepAlive = sdfNumbers[0] + float(sdfGradientHeaders[0].x) + sdfGradientStops[0].x + sdfChildTransforms[0].invTransform[0][0]\n";
         out << "                    + float(sdfCurveHeaders[0].meta.x) + sdfCurveSegments[0].pointA_invBaDot.x + sdfCurveGridHeaders[0].gridMin.x\n";
         out << "                    + float(sdfCurveGridCells[0].listOffset) + float(sdfCurveGridIndices[0]);\n";
         out << "    return outp[0] + keepAlive * keepAliveZero;\n";
@@ -521,7 +599,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 cellCenter = cellMin + cellSize * 0.5;
 
     float d         = _evalCurveSetSingle(setIdx, cIdx, cellCenter);
-    float keepAlive = (sdfNumbers[0] + float(sdfGradientHeaders[0].x) + sdfGradientStops[0].x + sdfChildTransforms[0][0][0]
+    float keepAlive = (sdfNumbers[0] + float(sdfGradientHeaders[0].x) + sdfGradientStops[0].x + sdfChildTransforms[0].invTransform[0][0]
                      + float(sdfCurveHeaders[0].meta.x) + sdfCurveSegments[0].pointA_invBaDot.x + sdfCurveGridHeaders[0].gridMin.x
                      + float(sdfCurveGridCells[0].listOffset) + float(sdfCurveGridIndices[0])) * pruneParams.pad0;
     float halfDiag  = gh.gridMin.w;
@@ -554,11 +632,24 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 
     void SdfSlangBuilder::collectInputsPostOrder(const CADacomb::Sdf& sdf, SdfGpuInputs& outInputs, uint32_t gridMaxDim)
     {
-        for (const auto& [childName, childEntry] : sdf.getChildren())
+        auto collectBin = [&](const std::map<std::string, std::pair<std::shared_ptr<CADacomb::Sdf>, glm::dmat4>>& bin, float opCode)
         {
-            collectInputsPostOrder(*childEntry.first, outInputs, gridMaxDim);
-            outInputs.childTransforms.push_back(glm::mat4(childEntry.second));
-        }
+            for (const auto& [childName, childEntry] : bin)
+            {
+                if (!childEntry.first)
+                {
+                    continue;
+                }
+                collectInputsPostOrder(*childEntry.first, outInputs, gridMaxDim);
+                SdfGpuChildData gpuChild;
+                gpuChild.invTransform = glm::mat4(childEntry.second);
+                gpuChild.params       = glm::vec4(childEntry.first->isEnabled() ? 1.0f : 0.0f, static_cast<float>(childEntry.first->getSmoothness()), opCode, 0.0f);
+                outInputs.childTransforms.push_back(gpuChild);
+            }
+        };
+        collectBin(sdf.getAddChildren(), 0.0f);
+        collectBin(sdf.getSubtractChildren(), 1.0f);
+        collectBin(sdf.getIntersectChildren(), 2.0f);
 
         for (const auto& [numName, numVal] : sdf.getNumbers())
         {
@@ -731,7 +822,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         }
         if (outInputs.childTransforms.empty())
         {
-            outInputs.childTransforms.emplace_back(1.0f);
+            outInputs.childTransforms.emplace_back();
         }
         if (outInputs.curveHeaders.empty())
         {
