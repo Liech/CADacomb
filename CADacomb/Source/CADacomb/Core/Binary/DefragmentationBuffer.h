@@ -2,6 +2,7 @@
 
 #include "BufferRange.h"
 #include "BufferSpan.h"
+#include "DefragmentationBufferSpan.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -36,15 +37,6 @@ namespace CADacomb
       private:
         static constexpr uint32_t NONE = UINT32_MAX;
 
-        struct Span
-        {
-            size_t   offset        = 0;
-            size_t   count         = 0;
-            size_t   packageId     = 0;
-            uint32_t prevInPackage = NONE;
-            uint32_t nextInPackage = NONE;
-        };
-
         uint32_t allocSpan(size_t offset, size_t count, size_t id);
         void     unlinkAndFree(uint32_t s);
         void     insertPiece(size_t offset, size_t count, size_t id);
@@ -52,8 +44,8 @@ namespace CADacomb
         void     markDirty(size_t offset, size_t count);
         void     coalesceDirtyRanges();
 
-        std::vector<T>                       data;
-        std::vector<Span>                    spans;
+        std::vector<T>                         data;
+        std::vector<DefragmentationBufferSpan> spans;
         std::vector<uint32_t>                freeSlots;
         std::unordered_map<size_t, uint32_t> byStart;
         std::unordered_map<size_t, uint32_t> byEnd;
@@ -149,7 +141,7 @@ namespace CADacomb
         uint32_t s = pkgIt->second;
         while (s != NONE)
         {
-            const Span& sp = spans[s];
+            const DefragmentationBufferSpan& sp = spans[s];
             holeScratchBuffer.emplace_back(sp.offset, sp.count);
             byStart.erase(sp.offset);
             byEnd.erase(sp.offset + sp.count);
@@ -239,7 +231,7 @@ namespace CADacomb
         }
 
         auto [pkgIt, inserted] = packages.try_emplace(id, NONE);
-        spans[s]               = Span{ offset, count, id, NONE, pkgIt->second };
+        spans[s]               = DefragmentationBufferSpan{ offset, count, id, NONE, pkgIt->second };
         if (pkgIt->second != NONE)
         {
             spans[pkgIt->second].prevInPackage = s;
@@ -253,7 +245,7 @@ namespace CADacomb
     template<typename T>
     void DefragmentationBuffer<T>::unlinkAndFree(uint32_t s)
     {
-        Span& sp = spans[s];
+        DefragmentationBufferSpan& sp = spans[s];
         if (sp.prevInPackage != NONE)
         {
             spans[sp.prevInPackage].nextInPackage = sp.nextInPackage;
@@ -292,8 +284,8 @@ namespace CADacomb
 
         if (left != NONE && right != NONE)
         {
-            Span& L = spans[left];
-            Span& R = spans[right];
+            DefragmentationBufferSpan& L = spans[left];
+            DefragmentationBufferSpan& R = spans[right];
             byEnd.erase(offset);
             byStart.erase(offset + count);
             byEnd[R.offset + R.count] = left;
@@ -302,14 +294,14 @@ namespace CADacomb
         }
         else if (left != NONE)
         {
-            Span& L = spans[left];
+            DefragmentationBufferSpan& L = spans[left];
             byEnd.erase(offset);
             L.count += count;
             byEnd[offset + count] = left;
         }
         else if (right != NONE)
         {
-            Span& R = spans[right];
+            DefragmentationBufferSpan& R = spans[right];
             byStart.erase(offset + count);
             R.offset = offset;
             R.count += count;

@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "CADacomb/Core/Util/GUID.h"
+#include "CADacomb/Core/Util/ProgressBarStatus.h"
 
 #include <atomic>
 #include <cstddef>
@@ -12,13 +13,6 @@
 
 namespace CADacomb
 {
-    struct ProgressBarStatus
-    {
-        size_t      current;
-        size_t      max;
-        std::string message;
-    };
-
     // Thread-local RAII progress bar supporting nested steps, thread-safe increments, and GUID-based external querying and cancellation.
     class ProgressBar
     {

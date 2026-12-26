@@ -3,6 +3,7 @@
 #include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Geometry/Volume/SVO/SVO.h"
 #include "CADacomb/Geometry/Volume/SVO/Query/SVODualTraversal.h"
+#include "SVOBlockyActiveLeaf.h"
 #include "SVOBlockyOptions.h"
 #include <algorithm>
 #include <cmath>
@@ -143,14 +144,7 @@ namespace CADacomb
             return node.depth >= desiredDepth;
         };
 
-        struct ActiveLeaf
-        {
-            glm::ivec3 offset;
-            uint32_t   size;
-            bool       solid;
-        };
-
-        std::vector<ActiveLeaf> activeLeaves;
+        std::vector<SVOBlockyActiveLeaf> activeLeaves;
         activeLeaves.reserve(rawNodes.size() / 4);
 
         std::vector<uint32_t> nodeToLeaf(rawNodes.size(), 0xFFFFFFFF);

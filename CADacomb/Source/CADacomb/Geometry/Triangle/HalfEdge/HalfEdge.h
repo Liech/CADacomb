@@ -1,5 +1,10 @@
 ﻿#pragma once
 
+#include "Face.h"
+#include "HalfEdgeElement.h"
+#include "Vertex.h"
+
+#include <cassert>
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <vector>
@@ -7,25 +12,6 @@
 namespace CADacomb
 {
     const int64_t SafeNull = -1;
-
-    struct HalfEdge
-    {
-        int64_t target_vertex = SafeNull; // Vertex at the end of this half-edge
-        int64_t next          = SafeNull; // Next half-edge in CCW order around the face
-        int64_t twin          = SafeNull; // Opposite half-edge
-        int64_t face          = SafeNull; // Face this half-edge belongs to
-    };
-
-    struct Vertex
-    {
-        glm::dvec3 position;
-        int64_t    half_edge = SafeNull; // One of the outgoing half-edges
-    };
-
-    struct Face
-    {
-        int64_t half_edge = SafeNull; // One of the half-edges forming the boundary
-    };
 
     class HalfEdgeMesh
     {
