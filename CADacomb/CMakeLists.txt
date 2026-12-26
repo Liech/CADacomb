@@ -25,10 +25,11 @@ add_library(CADacomb ${ALL_FILES})
 add_library(CADacomb::CADacomb ALIAS CADacomb)
 set_property(TARGET CADacomb PROPERTY CXX_STANDARD 20)
 
-# JoltPhysics is built without RTTI (-fno-rtti); match that on SVOShapeJ.cpp which subclasses JPH::Shape.
+# JoltPhysics is built without RTTI (-fno-rtti); match that on files subclassing JPH types.
 if(NOT MSVC)
     set_source_files_properties(
         "${CMAKE_CURRENT_SOURCE_DIR}/Source/CADacomb/Simulation/Physics/Jolt/SVOShapeJ.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/CADacomb/Simulation/Physics/Jolt/Shape/PhysicsMaterialJ.cpp"
         PROPERTIES COMPILE_OPTIONS "-fno-rtti"
     )
 endif()

@@ -31,10 +31,11 @@ The `CADacomb::Physics` module provides a backend-agnostic physics simulation ab
 Consumers instantiate `PhysicsJ` once and immediately upcast or hold it through the abstract `Physics` interface:
 
 ```cpp
-std::unique_ptr<CADacomb::Physics::Physics> physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
-auto meshBody = physics->createRigidBody(triangulation, initialTransform, isStatic);
-auto svoBody  = physics->createRigidBody(svo, localBounds, svoTransform, isStatic);
-auto softBody = physics->createSoftBody(softTriangulation, softTransform, 1.0, 2000.0, 0.0001, 0.001, 0.2, 0.3, 0.0, 10);
+std::unique_ptr<CADacomb::Physics::Physics>     physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
+const CADacomb::Physics::CollisionShapeFactory& factory = physics->getShapeFactory();
+auto meshBody = physics->createRigidBody({ factory.createMesh(triangulation, isStatic) }, initialTransform, isStatic);
+auto svoBody  = physics->createRigidBody({ factory.createSVO(svo, localBounds) }, svoTransform, isStatic);
+auto softBody = physics->createSoftBody(softTriangulation, softTransform, CADacomb::Physics::SoftBodyMode::Balloon, 1.0, 2000.0, 0.0001, 0.001, 0.0001, 4, 0.2, 0.3, 0.0, 10);
 physics->step(1.0 / 60.0);
 glm::dmat4              updatedTransform = softBody->getTransformation();
 std::vector<glm::dvec3> deformedVertices = softBody->getDeformedVertices();

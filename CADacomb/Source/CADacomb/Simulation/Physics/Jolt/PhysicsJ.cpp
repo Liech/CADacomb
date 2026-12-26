@@ -4,6 +4,9 @@
 #include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Simulation/Physics/Jolt/JointJ.h"
 #include "CADacomb/Simulation/Physics/Jolt/SVOShapeJ.h"
+#include "CADacomb/Simulation/Physics/Jolt/Shape/CollisionShapeFactoryJ.h"
+#include "CADacomb/Simulation/Physics/Jolt/Shape/CollisionShapeJ.h"
+#include "CADacomb/Simulation/Physics/Jolt/Shape/PhysicsMaterialJ.h"
 #include "CADacomb/Simulation/Physics/Jolt/SoftBody/BalloonSoftBodyBuilderJ.h"
 #include "CADacomb/Simulation/Physics/Jolt/SoftBody/InternalStrutsSoftBodyBuilderJ.h"
 #include "CADacomb/Simulation/Physics/Jolt/SoftBody/SoftBodyBuilderJ.h"
@@ -14,10 +17,9 @@
 #include <Jolt/Core/Memory.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
-#include <Jolt/Physics/Collision/Shape/BoxShape.h>
-#include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
-#include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
+#include <Jolt/Physics/Collision/Shape/ScaledShape.h>
+#include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 #include <Jolt/Physics/SoftBody/SoftBodyCreationSettings.h>
 #include <Jolt/Physics/SoftBody/SoftBodySharedSettings.h>
 #include <Jolt/RegisterTypes.h>
@@ -39,11 +41,14 @@ namespace CADacomb::Physics
         const JPH::uint tempAllocatorBytes    = 10 * 1024 * 1024;
         const JPH::uint maxJobs               = 2048;
 
+        shapeFactory  = std::make_unique<CollisionShapeFactoryJ>();
         tempAllocator = std::make_unique<JPH::TempAllocatorImpl>(tempAllocatorBytes);
         jobSystem     = std::make_unique<JPH::JobSystemSingleThreaded>(maxJobs);
         physicsSystem = std::make_shared<JPH::PhysicsSystem>();
         physicsSystem->Init(maxBodies, numBodyMutexes, maxBodyPairs, maxContactConstraints, broadPhaseLayerInterface, objectVsBroadPhaseLayerFilter, objectLayerPairFilter);
         physicsSystem->SetGravity(JPH::Vec3(0.0f, -9.81f, 0.0f));
+        physicsSystem->SetCombineFriction(&PhysicsMaterialJ::combineFriction);
+        physicsSystem->SetCombineRestitution(&PhysicsMaterialJ::combineRestitution);
     }
 
     PhysicsJ::~PhysicsJ() {}
@@ -63,45 +68,116 @@ namespace CADacomb::Physics
                        });
     }
 
-    std::shared_ptr<RigidBody> PhysicsJ::createRigidBody(const Triangulation& triangulation, const glm::dmat4& transformation, bool isStatic)
+    const CollisionShapeFactory& PhysicsJ::getShapeFactory() const
     {
-        glm::dvec3 position;
-        glm::dquat rotation;
-        glm::dmat4 localScale;
-        RigidBodyJ::decomposeTransformation(transformation, position, rotation, localScale);
-
-        JPH::RefConst<JPH::Shape> shape = buildShape(triangulation, localScale, isStatic);
-
-        JPH::EMotionType motionType  = isStatic ? JPH::EMotionType::Static : JPH::EMotionType::Dynamic;
-        JPH::ObjectLayer objectLayer = isStatic ? ObjectLayerPairFilterJ::nonMovingLayer : ObjectLayerPairFilterJ::movingLayer;
-
-        JPH::BodyCreationSettings settings(shape,
-                                           JPH::RVec3(static_cast<float>(position.x), static_cast<float>(position.y), static_cast<float>(position.z)),
-                                           JPH::Quat(static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z), static_cast<float>(rotation.w)),
-                                           motionType,
-                                           objectLayer);
-        settings.mAllowSleeping = false;
-
-        JPH::BodyInterface& bodyInterface = physicsSystem->GetBodyInterface();
-        JPH::BodyID         bodyId        = bodyInterface.CreateAndAddBody(settings, isStatic ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
-
-        return std::make_shared<RigidBodyJ>(physicsSystem, bodyId, localScale, isStatic);
+        return *shapeFactory;
     }
 
-    std::shared_ptr<RigidBody> PhysicsJ::createRigidBody(const SVO<bool>& svo, const AABB3& localBounds, const glm::dmat4& transformation, bool isStatic)
+    std::shared_ptr<RigidBody> PhysicsJ::createRigidBody(const std::vector<std::shared_ptr<CollisionShape>>& shapes, const glm::dmat4& transformation, bool isStatic)
     {
+        if (shapes.empty())
+        {
+            return nullptr;
+        }
+
         glm::dvec3 position;
         glm::dquat rotation;
-        glm::dmat4 localScale;
-        RigidBodyJ::decomposeTransformation(transformation, position, rotation, localScale);
+        glm::dmat4 bodyLocalScale;
+        RigidBodyJ::decomposeTransformation(transformation, position, rotation, bodyLocalScale);
 
-        AABB3               scaledBounds = localBounds.transformed(localScale);
-        JPH::Ref<SVOShapeJ> svoShape     = new SVOShapeJ(svo, scaledBounds);
+        glm::dvec3 bodyScale(glm::length(glm::dvec3(bodyLocalScale[0])), glm::length(glm::dvec3(bodyLocalScale[1])), glm::length(glm::dvec3(bodyLocalScale[2])));
+        bool       hasBodyScale = glm::length(bodyScale - glm::dvec3(1.0)) > 1e-6;
+
+        std::vector<JPH::RefConst<JPH::Shape>>        subShapes;
+        std::vector<glm::dvec3>                       subPositions;
+        std::vector<glm::dquat>                       subRotations;
+        std::vector<std::shared_ptr<CollisionShapeJ>> ownedShapes;
+        subShapes.reserve(shapes.size());
+        subPositions.reserve(shapes.size());
+        subRotations.reserve(shapes.size());
+        ownedShapes.reserve(shapes.size());
+
+        for (const std::shared_ptr<CollisionShape>& shape : shapes)
+        {
+            auto shapeJ = std::dynamic_pointer_cast<CollisionShapeJ>(shape);
+            if (!shapeJ || shapeJ->getJoltShape() == nullptr)
+            {
+                continue;
+            }
+
+            JPH::RefConst<JPH::Shape> joltSubShape = shapeJ->getJoltShape();
+            glm::dvec3                subPos       = shapeJ->getLocalPosition();
+            glm::dquat                subRot       = shapeJ->getLocalRotation();
+
+            if (hasBodyScale)
+            {
+                subPos = glm::dvec3(bodyLocalScale * glm::dvec4(subPos, 1.0));
+                JPH::ScaledShapeSettings        scaledSettings(joltSubShape, JPH::Vec3(static_cast<float>(bodyScale.x), static_cast<float>(bodyScale.y), static_cast<float>(bodyScale.z)));
+                JPH::ShapeSettings::ShapeResult scaledResult = scaledSettings.Create();
+                if (scaledResult.IsValid())
+                {
+                    joltSubShape = scaledResult.Get();
+                }
+            }
+
+            ownedShapes.push_back(shapeJ);
+            subShapes.push_back(joltSubShape);
+            subPositions.push_back(subPos);
+            subRotations.push_back(subRot);
+        }
+
+        if (subShapes.empty())
+        {
+            return nullptr;
+        }
+
+        JPH::RefConst<JPH::Shape> rootShape;
+        if (subShapes.size() == 1)
+        {
+            const glm::dvec3& subPos      = subPositions[0];
+            const glm::dquat& subRot      = subRotations[0];
+            bool              hasOffset   = glm::length(subPos) > 1e-6;
+            bool              hasRotation = std::abs(subRot.w) < (1.0 - 1e-6);
+            if (hasOffset || hasRotation)
+            {
+                JPH::RotatedTranslatedShapeSettings rtSettings(JPH::Vec3(static_cast<float>(subPos.x), static_cast<float>(subPos.y), static_cast<float>(subPos.z)),
+                                                               JPH::Quat(static_cast<float>(subRot.x), static_cast<float>(subRot.y), static_cast<float>(subRot.z), static_cast<float>(subRot.w)),
+                                                               subShapes[0]);
+                JPH::ShapeSettings::ShapeResult     rtResult = rtSettings.Create();
+                if (!rtResult.IsValid())
+                {
+                    return nullptr;
+                }
+                rootShape = rtResult.Get();
+            }
+            else
+            {
+                rootShape = subShapes[0];
+            }
+        }
+        else
+        {
+            JPH::StaticCompoundShapeSettings compoundSettings;
+            for (size_t i = 0; i < subShapes.size(); i++)
+            {
+                const glm::dvec3& subPos = subPositions[i];
+                const glm::dquat& subRot = subRotations[i];
+                compoundSettings.AddShape(JPH::Vec3(static_cast<float>(subPos.x), static_cast<float>(subPos.y), static_cast<float>(subPos.z)),
+                                          JPH::Quat(static_cast<float>(subRot.x), static_cast<float>(subRot.y), static_cast<float>(subRot.z), static_cast<float>(subRot.w)),
+                                          subShapes[i]);
+            }
+            JPH::ShapeSettings::ShapeResult compoundResult = compoundSettings.Create(*tempAllocator);
+            if (!compoundResult.IsValid())
+            {
+                return nullptr;
+            }
+            rootShape = compoundResult.Get();
+        }
 
         JPH::EMotionType motionType  = isStatic ? JPH::EMotionType::Static : JPH::EMotionType::Dynamic;
         JPH::ObjectLayer objectLayer = isStatic ? ObjectLayerPairFilterJ::nonMovingLayer : ObjectLayerPairFilterJ::movingLayer;
 
-        JPH::BodyCreationSettings settings(svoShape,
+        JPH::BodyCreationSettings settings(rootShape,
                                            JPH::RVec3(static_cast<float>(position.x), static_cast<float>(position.y), static_cast<float>(position.z)),
                                            JPH::Quat(static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z), static_cast<float>(rotation.w)),
                                            motionType,
@@ -111,7 +187,7 @@ namespace CADacomb::Physics
         JPH::BodyInterface& bodyInterface = physicsSystem->GetBodyInterface();
         JPH::BodyID         bodyId        = bodyInterface.CreateAndAddBody(settings, isStatic ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
 
-        return std::make_shared<RigidBodyJ>(physicsSystem, bodyId, localScale, isStatic, svoShape);
+        return std::make_shared<RigidBodyJ>(physicsSystem, bodyId, bodyLocalScale, isStatic, std::move(ownedShapes));
     }
 
     std::shared_ptr<SoftBody> PhysicsJ::createSoftBody(const Triangulation& triangulation,
@@ -261,83 +337,6 @@ namespace CADacomb::Physics
             }
         }
     }
-
-    JPH::RefConst<JPH::Shape> PhysicsJ::buildShape(const Triangulation& triangulation, const glm::dmat4& localScale, bool isStatic) const
-    {
-        std::vector<glm::vec3> scaledVertices;
-        scaledVertices.reserve(triangulation.vertices.size());
-        glm::vec3 minCorner(1e30f);
-        glm::vec3 maxCorner(-1e30f);
-
-        for (const auto& v : triangulation.vertices)
-        {
-            glm::dvec3 sv = glm::dvec3(localScale * glm::dvec4(v, 1.0));
-            glm::vec3  fv(static_cast<float>(sv.x), static_cast<float>(sv.y), static_cast<float>(sv.z));
-            scaledVertices.push_back(fv);
-            minCorner = glm::min(minCorner, fv);
-            maxCorner = glm::max(maxCorner, fv);
-        }
-
-        if (isStatic && triangulation.indices.size() >= 3)
-        {
-            JPH::TriangleList triangles;
-            triangles.reserve(triangulation.indices.size() / 3);
-            for (size_t i = 0; i + 2 < triangulation.indices.size(); i += 3)
-            {
-                size_t i0 = triangulation.indices[i];
-                size_t i1 = triangulation.indices[i + 1];
-                size_t i2 = triangulation.indices[i + 2];
-                if (i0 < scaledVertices.size() && i1 < scaledVertices.size() && i2 < scaledVertices.size())
-                {
-                    const glm::vec3& v0 = scaledVertices[i0];
-                    const glm::vec3& v1 = scaledVertices[i1];
-                    const glm::vec3& v2 = scaledVertices[i2];
-                    triangles.push_back(JPH::Triangle(JPH::Float3(v0.x, v0.y, v0.z), JPH::Float3(v1.x, v1.y, v1.z), JPH::Float3(v2.x, v2.y, v2.z)));
-                }
-            }
-            if (!triangles.empty())
-            {
-                JPH::MeshShapeSettings          meshSettings(triangles);
-                JPH::ShapeSettings::ShapeResult meshResult = meshSettings.Create();
-                if (meshResult.IsValid())
-                {
-                    return meshResult.Get();
-                }
-            }
-        }
-
-        if (!scaledVertices.empty())
-        {
-            JPH::Array<JPH::Vec3> hullPoints;
-            hullPoints.reserve(scaledVertices.size());
-            for (const auto& fv : scaledVertices)
-            {
-                hullPoints.push_back(JPH::Vec3(fv.x, fv.y, fv.z));
-            }
-            JPH::ConvexHullShapeSettings    hullSettings(hullPoints);
-            JPH::ShapeSettings::ShapeResult hullResult = hullSettings.Create();
-            if (hullResult.IsValid())
-            {
-                return hullResult.Get();
-            }
-
-            glm::vec3                 halfExtents = glm::max((maxCorner - minCorner) * 0.5f, glm::vec3(0.05f));
-            glm::vec3                 center      = (minCorner + maxCorner) * 0.5f;
-            JPH::RefConst<JPH::Shape> box         = new JPH::BoxShape(JPH::Vec3(halfExtents.x, halfExtents.y, halfExtents.z));
-            if (glm::length(center) > 1e-5f)
-            {
-                JPH::RotatedTranslatedShapeSettings rtSettings(JPH::Vec3(center.x, center.y, center.z), JPH::Quat::sIdentity(), box);
-                JPH::ShapeSettings::ShapeResult     rtResult = rtSettings.Create();
-                if (rtResult.IsValid())
-                {
-                    return rtResult.Get();
-                }
-            }
-            return box;
-        }
-
-        return new JPH::BoxShape(JPH::Vec3(0.5f, 0.5f, 0.5f));
-    }
 }
 
 #ifdef ISTESTPROJECT
@@ -348,15 +347,16 @@ namespace CADacomb::Physics
 
 TEST_CASE("PhysicsJ/DynamicBodyFallsAndCollidesWithStaticFloor")
 {
-    std::unique_ptr<CADacomb::Physics::Physics> physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
+    std::unique_ptr<CADacomb::Physics::Physics>     physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
+    const CADacomb::Physics::CollisionShapeFactory& factory = physics->getShapeFactory();
 
     CADacomb::Triangulation floorMesh = CADacomb::BaseShapeGenerator::box(20.0f, 1.0f, 20.0f);
     glm::dmat4              floorTf   = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, -1.0, 0.0));
-    auto                    floorBody = physics->createRigidBody(floorMesh, floorTf, true);
+    auto                    floorBody = physics->createRigidBody({ factory.createMesh(floorMesh, true) }, floorTf, true);
 
     CADacomb::Triangulation cubeMesh = CADacomb::BaseShapeGenerator::cube();
     glm::dmat4              cubeTf   = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 3.0, 0.0));
-    auto                    cubeBody = physics->createRigidBody(cubeMesh, cubeTf, false);
+    auto                    cubeBody = physics->createRigidBody({ factory.createMesh(cubeMesh, false) }, cubeTf, false);
 
     REQUIRE(floorBody->isStatic());
     REQUIRE_FALSE(cubeBody->isStatic());
@@ -382,16 +382,16 @@ TEST_CASE("PhysicsJ/IncrementalStepsMatchSingleMergedStep")
     glm::dmat4              cubeTf    = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 3.0, 0.0));
 
     std::unique_ptr<CADacomb::Physics::Physics> incrementalPhysics = std::make_unique<CADacomb::Physics::PhysicsJ>();
-    auto                                        incFloor           = incrementalPhysics->createRigidBody(floorMesh, floorTf, true);
-    auto                                        incCube            = incrementalPhysics->createRigidBody(cubeMesh, cubeTf, false);
+    auto                                        incFloor           = incrementalPhysics->createRigidBody({ incrementalPhysics->getShapeFactory().createMesh(floorMesh, true) }, floorTf, true);
+    auto                                        incCube            = incrementalPhysics->createRigidBody({ incrementalPhysics->getShapeFactory().createMesh(cubeMesh, false) }, cubeTf, false);
     for (int i = 0; i < 45; i++)
     {
         incrementalPhysics->step(1.0 / 60.0);
     }
 
     std::unique_ptr<CADacomb::Physics::Physics> mergedPhysics = std::make_unique<CADacomb::Physics::PhysicsJ>();
-    auto                                        mrgFloor      = mergedPhysics->createRigidBody(floorMesh, floorTf, true);
-    auto                                        mrgCube       = mergedPhysics->createRigidBody(cubeMesh, cubeTf, false);
+    auto                                        mrgFloor      = mergedPhysics->createRigidBody({ mergedPhysics->getShapeFactory().createMesh(floorMesh, true) }, floorTf, true);
+    auto                                        mrgCube       = mergedPhysics->createRigidBody({ mergedPhysics->getShapeFactory().createMesh(cubeMesh, false) }, cubeTf, false);
     mergedPhysics->step(45.0 / 60.0);
 
     CHECK(incCube->getTransformation() == mrgCube->getTransformation());
@@ -399,7 +399,8 @@ TEST_CASE("PhysicsJ/IncrementalStepsMatchSingleMergedStep")
 
 TEST_CASE("PhysicsJ/SVOColliderAndDynamicSVOModification")
 {
-    std::unique_ptr<CADacomb::Physics::Physics> physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
+    std::unique_ptr<CADacomb::Physics::Physics>     physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
+    const CADacomb::Physics::CollisionShapeFactory& factory = physics->getShapeFactory();
 
     CADacomb::SVO<bool> floorSvo(16, false);
     for (int x = 0; x < 16; x++)
@@ -410,12 +411,12 @@ TEST_CASE("PhysicsJ/SVOColliderAndDynamicSVOModification")
         }
     }
     CADacomb::AABB3 floorBounds(glm::dvec3(-8.0, -8.0, -8.0), glm::dvec3(8.0, 8.0, 8.0));
-    auto            floorBody = physics->createRigidBody(floorSvo, floorBounds, glm::dmat4(1.0), true);
+    auto            floorBody = physics->createRigidBody({ factory.createSVO(floorSvo, floorBounds) }, glm::dmat4(1.0), true);
 
     CADacomb::SVO<bool> fallingSvo(4, true);
     CADacomb::AABB3     fallingBounds(glm::dvec3(-0.5, -0.5, -0.5), glm::dvec3(0.5, 0.5, 0.5));
     glm::dmat4          fallingStart = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 2.0, 0.0));
-    auto                fallingBody  = physics->createRigidBody(fallingSvo, fallingBounds, fallingStart, false);
+    auto                fallingBody  = physics->createRigidBody({ factory.createSVO(fallingSvo, fallingBounds) }, fallingStart, false);
 
     physics->step(1.0);
     double restingY = fallingBody->getTransformation()[3].y;
@@ -442,7 +443,7 @@ TEST_CASE("PhysicsJ/SoftBodyDeformsAndSettlesOnStaticFloor")
 
     CADacomb::Triangulation floorMesh = CADacomb::BaseShapeGenerator::box(20.0f, 1.0f, 20.0f);
     glm::dmat4              floorTf   = glm::translate(glm::dmat4(1.0), glm::dvec3(-10.0, -1.0, -10.0));
-    auto                    floorBody = physics->createRigidBody(floorMesh, floorTf, true);
+    auto                    floorBody = physics->createRigidBody({ physics->getShapeFactory().createMesh(floorMesh, true) }, floorTf, true);
 
     CADacomb::Triangulation softMesh = CADacomb::BaseShapeGenerator::sphere(12, 12, 1.0f);
     glm::dmat4              softTf   = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 1.8, 0.0));
@@ -477,7 +478,7 @@ TEST_CASE("PhysicsJ/SoftBodyInternalStrutsAndVolumetricModes")
 
     CADacomb::Triangulation floorMesh = CADacomb::BaseShapeGenerator::box(20.0f, 1.0f, 20.0f);
     glm::dmat4              floorTf   = glm::translate(glm::dmat4(1.0), glm::dvec3(-10.0, -1.0, -10.0));
-    auto                    floorBody = physics->createRigidBody(floorMesh, floorTf, true);
+    auto                    floorBody = physics->createRigidBody({ physics->getShapeFactory().createMesh(floorMesh, true) }, floorTf, true);
 
     CADacomb::Triangulation softMesh = CADacomb::BaseShapeGenerator::sphere(10, 10, 1.0f);
     glm::dmat4              strutsTf = glm::translate(glm::dmat4(1.0), glm::dvec3(-2.5, 1.8, 0.0));
@@ -495,5 +496,157 @@ TEST_CASE("PhysicsJ/SoftBodyInternalStrutsAndVolumetricModes")
     CHECK(volSb->getDeformedVertices().size() == softMesh.vertices.size());
     CHECK(volSb->getTransformation()[3].y < 1.8);
     CHECK(volSb->getTransformation()[3].y > -0.5);
+}
+
+TEST_CASE("PhysicsJ/BoxCollisionShapeFallsAndCollides")
+{
+    std::unique_ptr<CADacomb::Physics::Physics>      physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
+    const CADacomb::Physics::CollisionShapeFactory&  factory = physics->getShapeFactory();
+
+    CADacomb::AABB3                                            floorBox(glm::dvec3(-10.0, -0.5, -10.0), glm::dvec3(10.0, 0.5, 10.0));
+    std::vector<std::shared_ptr<CADacomb::Physics::CollisionShape>> floorShapes = { factory.createBox(floorBox, glm::dmat4(1.0), 0.5, 0.0) };
+    auto                                                       floorBody   = physics->createRigidBody(floorShapes, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, -0.5, 0.0)), true);
+    REQUIRE(floorBody != nullptr);
+
+    CADacomb::AABB3                                            dynBox(glm::dvec3(-0.5, -0.5, -0.5), glm::dvec3(0.5, 0.5, 0.5));
+    std::vector<std::shared_ptr<CADacomb::Physics::CollisionShape>> dynShapes = { factory.createBox(dynBox, glm::dmat4(1.0), 0.5, 0.0) };
+    glm::dmat4                                                 startTf   = glm::rotate(glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 3.0, 0.0)), glm::radians(30.0), glm::dvec3(0.0, 0.0, 1.0));
+    auto                                                       dynBody   = physics->createRigidBody(dynShapes, startTf, false);
+    REQUIRE(dynBody != nullptr);
+
+    physics->step(1.5);
+
+    double restingY = dynBody->getTransformation()[3].y;
+    CHECK(restingY < 2.0);
+    CHECK(restingY > 0.3);
+}
+
+TEST_CASE("PhysicsJ/CompoundRigidBodyWithMultipleBoxes")
+{
+    std::unique_ptr<CADacomb::Physics::Physics>      physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
+    const CADacomb::Physics::CollisionShapeFactory&  factory = physics->getShapeFactory();
+
+    CADacomb::AABB3                                            floorBox(glm::dvec3(-10.0, -0.5, -10.0), glm::dvec3(10.0, 0.5, 10.0));
+    std::vector<std::shared_ptr<CADacomb::Physics::CollisionShape>> floorShapes = { factory.createBox(floorBox, glm::dmat4(1.0), 0.5, 0.0) };
+    auto                                                       floorBody   = physics->createRigidBody(floorShapes, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, -0.5, 0.0)), true);
+    REQUIRE(floorBody != nullptr);
+
+    CADacomb::AABB3                                            partBox(glm::dvec3(-0.5, -0.5, -0.5), glm::dvec3(0.5, 0.5, 0.5));
+    std::vector<std::shared_ptr<CADacomb::Physics::CollisionShape>> compoundShapes = {
+        factory.createBox(partBox, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, -1.0, 0.0)), 0.5, 0.0),
+        factory.createBox(partBox, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 1.0, 0.0)), 0.5, 0.0)
+    };
+    auto compoundBody = physics->createRigidBody(compoundShapes, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 4.0, 0.0)), false);
+    REQUIRE(compoundBody != nullptr);
+
+    physics->step(1.5);
+
+    double restingY = compoundBody->getTransformation()[3].y;
+    // Lower box extends to local y = -1.5, so body origin should settle around y = 1.5.
+    CHECK(restingY > 1.2);
+    CHECK(restingY < 1.9);
+}
+
+TEST_CASE("PhysicsJ/PerSubShapeRestitution")
+{
+    std::unique_ptr<CADacomb::Physics::Physics>      physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
+    const CADacomb::Physics::CollisionShapeFactory&  factory = physics->getShapeFactory();
+
+    CADacomb::AABB3                                            laneBox(glm::dvec3(-2.5, -0.5, -2.5), glm::dvec3(2.5, 0.5, 2.5));
+    std::vector<std::shared_ptr<CADacomb::Physics::CollisionShape>> floorShapes = {
+        factory.createBox(laneBox, glm::translate(glm::dmat4(1.0), glm::dvec3(-4.0, -0.5, 0.0)), 0.5, 0.0),
+        factory.createBox(laneBox, glm::translate(glm::dmat4(1.0), glm::dvec3(4.0, -0.5, 0.0)), 0.5, 0.95)
+    };
+    auto floorBody = physics->createRigidBody(floorShapes, glm::dmat4(1.0), true);
+    REQUIRE(floorBody != nullptr);
+
+    CADacomb::AABB3                                            ballBox(glm::dvec3(-0.4, -0.4, -0.4), glm::dvec3(0.4, 0.4, 0.4));
+    std::vector<std::shared_ptr<CADacomb::Physics::CollisionShape>> ballShapes = { factory.createBox(ballBox, glm::dmat4(1.0), 0.5, 0.0) };
+    auto                                                       deadBall   = physics->createRigidBody(ballShapes, glm::translate(glm::dmat4(1.0), glm::dvec3(-4.0, 4.0, 0.0)), false);
+    auto                                                       bouncyBall = physics->createRigidBody(ballShapes, glm::translate(glm::dmat4(1.0), glm::dvec3(4.0, 4.0, 0.0)), false);
+    REQUIRE(deadBall != nullptr);
+    REQUIRE(bouncyBall != nullptr);
+
+    double deadMinY     = 4.0;
+    double deadMaxAfter = 0.0;
+    double bounceMinY   = 4.0;
+    double bounceMaxAfter = 0.0;
+    bool   deadHit      = false;
+    bool   bounceHit    = false;
+
+    for (int i = 0; i < 120; i++)
+    {
+        physics->step(1.0 / 60.0);
+        double dy = deadBall->getTransformation()[3].y;
+        double by = bouncyBall->getTransformation()[3].y;
+
+        if (!deadHit)
+        {
+            if (dy < deadMinY)
+            {
+                deadMinY = dy;
+            }
+            else if (dy < 1.0)
+            {
+                deadHit = true;
+            }
+        }
+        else
+        {
+            deadMaxAfter = std::max(deadMaxAfter, dy);
+        }
+
+        if (!bounceHit)
+        {
+            if (by < bounceMinY)
+            {
+                bounceMinY = by;
+            }
+            else if (by < 1.0)
+            {
+                bounceHit = true;
+            }
+        }
+        else
+        {
+            bounceMaxAfter = std::max(bounceMaxAfter, by);
+        }
+    }
+
+    CHECK(bounceHit);
+    CHECK(bounceMaxAfter > deadMaxAfter + 1.0);
+}
+
+TEST_CASE("PhysicsJ/PerSubShapeFriction")
+{
+    std::unique_ptr<CADacomb::Physics::Physics>      physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
+    const CADacomb::Physics::CollisionShapeFactory&  factory = physics->getShapeFactory();
+
+    CADacomb::AABB3                                            laneBox(glm::dvec3(-2.0, -0.5, -10.0), glm::dvec3(2.0, 0.5, 10.0));
+    std::vector<std::shared_ptr<CADacomb::Physics::CollisionShape>> rampShapes = {
+        factory.createBox(laneBox, glm::translate(glm::dmat4(1.0), glm::dvec3(-3.0, -0.5, 0.0)), 0.01, 0.0),
+        factory.createBox(laneBox, glm::translate(glm::dmat4(1.0), glm::dvec3(3.0, -0.5, 0.0)), 1.0, 0.0)
+    };
+    glm::dmat4 rampTf   = glm::rotate(glm::dmat4(1.0), glm::radians(25.0), glm::dvec3(1.0, 0.0, 0.0));
+    auto       rampBody = physics->createRigidBody(rampShapes, rampTf, true);
+    REQUIRE(rampBody != nullptr);
+
+    CADacomb::AABB3                                            sledBox(glm::dvec3(-0.5, -0.5, -0.5), glm::dvec3(0.5, 0.5, 0.5));
+    std::vector<std::shared_ptr<CADacomb::Physics::CollisionShape>> sledShapes = { factory.createBox(sledBox, glm::dmat4(1.0), 0.5, 0.0) };
+
+    glm::dmat4 iceStart  = rampTf * glm::translate(glm::dmat4(1.0), glm::dvec3(-3.0, 0.6, -5.0));
+    glm::dmat4 gripStart = rampTf * glm::translate(glm::dmat4(1.0), glm::dvec3(3.0, 0.6, -5.0));
+    auto       iceSled   = physics->createRigidBody(sledShapes, iceStart, false);
+    auto       gripSled  = physics->createRigidBody(sledShapes, gripStart, false);
+    REQUIRE(iceSled != nullptr);
+    REQUIRE(gripSled != nullptr);
+
+    physics->step(1.0);
+
+    glm::dmat4 invRamp     = glm::inverse(rampTf);
+    double     iceLocalZ   = glm::dvec3(invRamp * glm::dvec4(glm::dvec3(iceSled->getTransformation()[3]), 1.0)).z;
+    double     gripLocalZ  = glm::dvec3(invRamp * glm::dvec4(glm::dvec3(gripSled->getTransformation()[3]), 1.0)).z;
+
+    CHECK(iceLocalZ > gripLocalZ + 0.5);
 }
 #endif

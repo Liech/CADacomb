@@ -8,6 +8,7 @@
 #include <glm/glm.hpp>
 
 #include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/PhysicsMaterial.h>
 #include <Jolt/Physics/Collision/Shape/Shape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 
@@ -19,7 +20,7 @@ namespace CADacomb::Physics
       public:
         JPH_OVERRIDE_NEW_DELETE
 
-        SVOShapeJ(const SVO<bool>& svo, const AABB3& localBounds);
+        SVOShapeJ(const SVO<bool>& svo, const AABB3& localBounds, JPH::RefConst<JPH::PhysicsMaterial> material = nullptr);
         virtual ~SVOShapeJ();
 
         static void registerCollisionDispatch();
@@ -104,8 +105,9 @@ namespace CADacomb::Physics
 
         static glm::dmat4 toGlmMat4(JPH::Mat44Arg mat);
 
-        const SVO<bool>*  svo = nullptr;
-        AABB3             localBounds;
-        SVOMassProperties massProperties;
+        const SVO<bool>*                    svo = nullptr;
+        AABB3                               localBounds;
+        SVOMassProperties                   massProperties;
+        JPH::RefConst<JPH::PhysicsMaterial> material;
     };
 }

@@ -1,21 +1,24 @@
 ﻿#include "CADacomb/Simulation/Physics/Jolt/RigidBodyJ.h"
 
+#include "CADacomb/Simulation/Physics/Jolt/Shape/CollisionShapeJ.h"
+
 #include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
 #include <cmath>
 #include <glm/gtc/matrix_transform.hpp>
+#include <utility>
 
 namespace CADacomb::Physics
 {
-    RigidBodyJ::RigidBodyJ(std::shared_ptr<JPH::PhysicsSystem> physicsSystemInput,
-                           JPH::BodyID                         bodyIdInput,
-                           const glm::dmat4&                   localScaleTransformInput,
-                           bool                                isStaticInput,
-                           JPH::Ref<SVOShapeJ>                 svoShapeInput)
+    RigidBodyJ::RigidBodyJ(std::shared_ptr<JPH::PhysicsSystem>           physicsSystemInput,
+                           JPH::BodyID                                   bodyIdInput,
+                           const glm::dmat4&                             localScaleTransformInput,
+                           bool                                          isStaticInput,
+                           std::vector<std::shared_ptr<CollisionShapeJ>> shapesInput)
       : physicsSystem(physicsSystemInput)
       , bodyId(bodyIdInput)
-      , svoShape(svoShapeInput)
+      , shapes(std::move(shapesInput))
       , localScaleTransform(localScaleTransformInput)
       , staticBody(isStaticInput)
     {
@@ -82,20 +85,34 @@ namespace CADacomb::Physics
     void RigidBodyJ::notifyGeometryChanged()
     {
         auto system = physicsSystem.lock();
-        if (!system || bodyId.IsInvalid())
+        if (!system || bodyId.IsInvalid() || shapes.empty())
         {
             return;
         }
 
-        JPH::BodyInterface& bodyInterface = system->GetBodyInterface();
-        if (svoShape != nullptr)
+        JPH::BodyInterface&       bodyInterface = system->GetBodyInterface();
+        JPH::RefConst<JPH::Shape> rootShape     = bodyInterface.GetShape(bodyId);
+        if (!rootShape)
         {
-            JPH::Vec3 previousCOM = svoShape->GetCenterOfMass();
-            svoShape->refreshMassProperties();
+            return;
+        }
+
+        JPH::Vec3 previousCOM = rootShape->GetCenterOfMass();
+        bool      anyChanged  = false;
+        for (const std::shared_ptr<CollisionShapeJ>& shape : shapes)
+        {
+            if (shape && shape->refreshGeometry())
+            {
+                anyChanged = true;
+            }
+        }
+
+        if (anyChanged)
+        {
             bodyInterface.NotifyShapeChanged(bodyId, previousCOM, !staticBody, staticBody ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
 
             JPH::RMat44 comTransform = bodyInterface.GetCenterOfMassTransform(bodyId);
-            JPH::AABox  worldBounds  = svoShape->GetWorldSpaceBounds(comTransform, JPH::Vec3::sReplicate(1.0f));
+            JPH::AABox  worldBounds  = rootShape->GetWorldSpaceBounds(comTransform, JPH::Vec3::sReplicate(1.0f));
             worldBounds.ExpandBy(JPH::Vec3::sReplicate(0.5f));
             JPH::DefaultBroadPhaseLayerFilter broadPhaseFilter(system->GetObjectVsBroadPhaseLayerFilter(), 1);
             JPH::DefaultObjectLayerFilter     objectFilter(system->GetObjectLayerPairFilter(), 1);

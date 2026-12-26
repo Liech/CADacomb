@@ -5,18 +5,17 @@
 
 #include <glm/glm.hpp>
 #include <memory>
+#include <vector>
 
 namespace CADacomb
 {
-    class AABB3;
     class Triangulation;
-
-    template<typename T>
-    class SVO;
 }
 
 namespace CADacomb::Physics
 {
+    class CollisionShape;
+    class CollisionShapeFactory;
     class Joint;
     class RigidBody;
     class SoftBody;
@@ -28,8 +27,9 @@ namespace CADacomb::Physics
         Physics();
         virtual ~Physics();
 
-        virtual std::shared_ptr<RigidBody> createRigidBody(const Triangulation& triangulation, const glm::dmat4& transformation, bool isStatic)             = 0;
-        virtual std::shared_ptr<RigidBody> createRigidBody(const SVO<bool>& svo, const AABB3& localBounds, const glm::dmat4& transformation, bool isStatic) = 0;
+        virtual const CollisionShapeFactory& getShapeFactory() const = 0;
+
+        virtual std::shared_ptr<RigidBody> createRigidBody(const std::vector<std::shared_ptr<CollisionShape>>& shapes, const glm::dmat4& transformation, bool isStatic) = 0;
         virtual std::shared_ptr<SoftBody>  createSoftBody(const Triangulation& triangulation,
                                                           const glm::dmat4&    transformation,
                                                           SoftBodyMode         mode,

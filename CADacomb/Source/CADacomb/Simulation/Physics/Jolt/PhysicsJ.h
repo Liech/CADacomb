@@ -8,7 +8,6 @@
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Jolt.h>
-#include <Jolt/Physics/Collision/Shape/Shape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <memory>
 #include <mutex>
@@ -16,6 +15,7 @@
 
 namespace CADacomb::Physics
 {
+    class CollisionShapeFactoryJ;
     class JointJ;
 }
 
@@ -28,8 +28,9 @@ namespace CADacomb::Physics
         PhysicsJ();
         virtual ~PhysicsJ();
 
-        std::shared_ptr<RigidBody> createRigidBody(const Triangulation& triangulation, const glm::dmat4& transformation, bool isStatic) override;
-        std::shared_ptr<RigidBody> createRigidBody(const SVO<bool>& svo, const AABB3& localBounds, const glm::dmat4& transformation, bool isStatic) override;
+        const CollisionShapeFactory& getShapeFactory() const override;
+
+        std::shared_ptr<RigidBody> createRigidBody(const std::vector<std::shared_ptr<CollisionShape>>& shapes, const glm::dmat4& transformation, bool isStatic) override;
         std::shared_ptr<SoftBody>  createSoftBody(const Triangulation& triangulation,
                                                   const glm::dmat4&    transformation,
                                                   SoftBodyMode         mode,
@@ -55,12 +56,12 @@ namespace CADacomb::Physics
         void step(double deltaTime) override;
 
       private:
-        static void               ensureInitialized();
-        JPH::RefConst<JPH::Shape> buildShape(const Triangulation& triangulation, const glm::dmat4& localScale, bool isStatic) const;
-        void                      preStepJoints();
-        void                      postStepJoints(double deltaTime);
+        static void ensureInitialized();
+        void        preStepJoints();
+        void        postStepJoints(double deltaTime);
 
         static std::once_flag                         initOnceFlag;
+        std::unique_ptr<CollisionShapeFactoryJ>       shapeFactory;
         BroadPhaseLayerInterfaceJ                     broadPhaseLayerInterface;
         ObjectVsBroadPhaseLayerFilterJ                objectVsBroadPhaseLayerFilter;
         ObjectLayerPairFilterJ                        objectLayerPairFilter;

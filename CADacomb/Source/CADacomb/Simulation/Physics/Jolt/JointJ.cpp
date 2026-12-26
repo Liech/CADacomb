@@ -557,6 +557,8 @@ namespace CADacomb::Physics
 #include "CADacomb/Simulation/Physics/Jolt/PhysicsJ.h"
 #include "CADacomb/Geometry/Triangle/BaseShapeGenerator.h"
 
+#include "CADacomb/Simulation/Physics/Interface/CollisionShapeFactory.h"
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -567,7 +569,7 @@ TEST_CASE("JointJ/PostCreationLimitsSoftLimitsAndStrainFeedback")
 
     CADacomb::Triangulation armMesh = CADacomb::BaseShapeGenerator::box(2.0f, 0.2f, 0.2f);
     glm::dmat4              armTf   = glm::translate(glm::dmat4(1.0), glm::dvec3(1.0, 2.0, 0.0));
-    auto                    armBody = physics->createRigidBody(armMesh, armTf, false);
+    auto                    armBody = physics->createRigidBody({ physics->getShapeFactory().createMesh(armMesh, false) }, armTf, false);
 
     auto joint = physics->createJoint(nullptr, armBody, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 2.0, 0.0)), CADacomb::Physics::JointPreset::Hinge);
     REQUIRE(joint != nullptr);
@@ -592,7 +594,7 @@ TEST_CASE("JointJ/PerAxisMotorDrivesTargetAndReportsDirectionalForce")
 
     CADacomb::Triangulation armMesh = CADacomb::BaseShapeGenerator::box(1.0f, 0.2f, 0.2f);
     glm::dmat4              armTf   = glm::translate(glm::dmat4(1.0), glm::dvec3(0.5, 0.0, 0.0));
-    auto                    armBody = physics->createRigidBody(armMesh, armTf, false);
+    auto                    armBody = physics->createRigidBody({ physics->getShapeFactory().createMesh(armMesh, false) }, armTf, false);
 
     auto joint = physics->createJoint(nullptr, armBody, glm::dmat4(1.0), CADacomb::Physics::JointPreset::Hinge);
     REQUIRE(joint != nullptr);
@@ -611,7 +613,7 @@ TEST_CASE("JointJ/SliderPresetAndLiveReconfiguration")
     physics->setGravity(glm::dvec3(9.81, 0.0, 0.0));
 
     CADacomb::Triangulation boxMesh = CADacomb::BaseShapeGenerator::cube();
-    auto                    boxBody = physics->createRigidBody(boxMesh, glm::dmat4(1.0), false);
+    auto                    boxBody = physics->createRigidBody({ physics->getShapeFactory().createMesh(boxMesh, false) }, glm::dmat4(1.0), false);
 
     auto joint = physics->createJoint(nullptr, boxBody, glm::dmat4(1.0), CADacomb::Physics::JointPreset::Fixed);
     REQUIRE(joint != nullptr);
@@ -632,7 +634,7 @@ TEST_CASE("JointJ/JointBreaksUnderExcessiveLoadAndReportsInFeedback")
 
     CADacomb::Triangulation heavyBox = CADacomb::BaseShapeGenerator::cube();
     glm::dmat4              boxTf    = glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 3.0, 0.0));
-    auto                    body     = physics->createRigidBody(heavyBox, boxTf, false);
+    auto                    body     = physics->createRigidBody({ physics->getShapeFactory().createMesh(heavyBox, false) }, boxTf, false);
 
     auto joint = physics->createJoint(nullptr, body, boxTf, CADacomb::Physics::JointPreset::Fixed);
     REQUIRE(joint != nullptr);
@@ -653,8 +655,8 @@ TEST_CASE("JointJ/SwingTwistConePresetSupportsLiveSwingTypeChange")
     std::unique_ptr<CADacomb::Physics::Physics> physics = std::make_unique<CADacomb::Physics::PhysicsJ>();
 
     CADacomb::Triangulation boxMesh = CADacomb::BaseShapeGenerator::cube();
-    auto                    anchor  = physics->createRigidBody(boxMesh, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 3.0, 0.0)), true);
-    auto                    child   = physics->createRigidBody(boxMesh, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 1.0, 0.0)), false);
+    auto                    anchor  = physics->createRigidBody({ physics->getShapeFactory().createMesh(boxMesh, true) }, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 3.0, 0.0)), true);
+    auto                    child   = physics->createRigidBody({ physics->getShapeFactory().createMesh(boxMesh, false) }, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 1.0, 0.0)), false);
 
     auto joint = physics->createJoint(anchor, child, glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 2.0, 0.0)), CADacomb::Physics::JointPreset::SwingTwistCone);
     REQUIRE(joint != nullptr);

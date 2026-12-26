@@ -16,10 +16,11 @@
 
 namespace CADacomb::Physics
 {
-    SVOShapeJ::SVOShapeJ(const SVO<bool>& svoInput, const AABB3& localBoundsInput)
+    SVOShapeJ::SVOShapeJ(const SVO<bool>& svoInput, const AABB3& localBoundsInput, JPH::RefConst<JPH::PhysicsMaterial> materialInput)
       : JPH::Shape(JPH::EShapeType::User1, JPH::EShapeSubType::User1)
       , svo(&svoInput)
       , localBounds(localBoundsInput)
+      , material(materialInput)
     {
         refreshMassProperties();
     }
@@ -89,7 +90,7 @@ namespace CADacomb::Physics
 
     JPH::uint SVOShapeJ::GetSubShapeIDBitsRecursive() const
     {
-        return 28;
+        return 24;
     }
 
     float SVOShapeJ::GetInnerRadius() const
@@ -117,7 +118,7 @@ namespace CADacomb::Physics
 
     const JPH::PhysicsMaterial* SVOShapeJ::GetMaterial(const JPH::SubShapeID&) const
     {
-        return JPH::PhysicsMaterial::sDefault;
+        return material ? material.GetPtr() : JPH::PhysicsMaterial::sDefault.GetPtr();
     }
 
     JPH::Vec3 SVOShapeJ::GetSurfaceNormal(const JPH::SubShapeID&, JPH::Vec3Arg inLocalSurfacePosition) const
@@ -168,7 +169,7 @@ namespace CADacomb::Physics
                                    glm::dvec3(static_cast<double>(rayBox.mMax.GetX()), static_cast<double>(rayBox.mMax.GetY()), static_cast<double>(rayBox.mMax.GetZ())) + com);
 
         bool            hitAny = false;
-        const JPH::uint idBits = std::min<JPH::uint>(28U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator.GetNumBitsWritten());
+        const JPH::uint idBits = std::min<JPH::uint>(24U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator.GetNumBitsWritten());
         const JPH::uint idMask = idBits > 0 ? ((1U << idBits) - 1U) : 0U;
 
         SVOColliderQuery::queryOverlappingLeaves(
@@ -209,7 +210,7 @@ namespace CADacomb::Physics
         AABB3             queryBox(glm::dvec3(static_cast<double>(rayBox.mMin.GetX()), static_cast<double>(rayBox.mMin.GetY()), static_cast<double>(rayBox.mMin.GetZ())) + com,
                                    glm::dvec3(static_cast<double>(rayBox.mMax.GetX()), static_cast<double>(rayBox.mMax.GetY()), static_cast<double>(rayBox.mMax.GetZ())) + com);
 
-        const JPH::uint idBits = std::min<JPH::uint>(28U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator.GetNumBitsWritten());
+        const JPH::uint idBits = std::min<JPH::uint>(24U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator.GetNumBitsWritten());
         const JPH::uint idMask = idBits > 0 ? ((1U << idBits) - 1U) : 0U;
 
         SVOColliderQuery::queryOverlappingLeaves(
@@ -241,7 +242,7 @@ namespace CADacomb::Physics
         glm::dvec3        pt  = glm::dvec3(static_cast<double>(inPoint.GetX()), static_cast<double>(inPoint.GetY()), static_cast<double>(inPoint.GetZ())) + com;
         AABB3             queryBox(pt, pt);
 
-        const JPH::uint idBits = std::min<JPH::uint>(28U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator.GetNumBitsWritten());
+        const JPH::uint idBits = std::min<JPH::uint>(24U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator.GetNumBitsWritten());
         const JPH::uint idMask = idBits > 0 ? ((1U << idBits) - 1U) : 0U;
 
         SVOColliderQuery::queryOverlappingLeaves(*svo,
@@ -358,7 +359,7 @@ namespace CADacomb::Physics
         glm::dvec3        p1 = bMax * invScale1 + com;
         AABB3             queryBox(glm::min(p0, p1), glm::max(p0, p1));
 
-        const JPH::uint idBits1 = std::min<JPH::uint>(28U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator1.GetNumBitsWritten());
+        const JPH::uint idBits1 = std::min<JPH::uint>(24U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator1.GetNumBitsWritten());
         const JPH::uint idMask1 = idBits1 > 0 ? ((1U << idBits1) - 1U) : 0U;
 
         SVOColliderQuery::queryOverlappingLeaves(
@@ -413,9 +414,9 @@ namespace CADacomb::Physics
         glm::dmat4 local2ToWorld = world2 * scaleMat2 * glm::translate(glm::dmat4(1.0), -com2);
         glm::dmat4 transformBToA = glm::inverse(local1ToWorld) * local2ToWorld;
 
-        const JPH::uint idBits1 = std::min<JPH::uint>(28U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator1.GetNumBitsWritten());
+        const JPH::uint idBits1 = std::min<JPH::uint>(24U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator1.GetNumBitsWritten());
         const JPH::uint idMask1 = idBits1 > 0 ? ((1U << idBits1) - 1U) : 0U;
-        const JPH::uint idBits2 = std::min<JPH::uint>(28U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator2.GetNumBitsWritten());
+        const JPH::uint idBits2 = std::min<JPH::uint>(24U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator2.GetNumBitsWritten());
         const JPH::uint idMask2 = idBits2 > 0 ? ((1U << idBits2) - 1U) : 0U;
 
         SVOColliderQuery::queryOverlappingLeafPairs(
@@ -481,7 +482,7 @@ namespace CADacomb::Physics
         glm::dvec3        p1 = bMax * invScale + com;
         AABB3             queryBox(glm::min(p0, p1), glm::max(p0, p1));
 
-        const JPH::uint idBits2 = std::min<JPH::uint>(28U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator2.GetNumBitsWritten());
+        const JPH::uint idBits2 = std::min<JPH::uint>(24U, JPH::SubShapeID::MaxBits - inSubShapeIDCreator2.GetNumBitsWritten());
         const JPH::uint idMask2 = idBits2 > 0 ? ((1U << idBits2) - 1U) : 0U;
 
         SVOColliderQuery::queryOverlappingLeaves(
