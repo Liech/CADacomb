@@ -31,6 +31,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libvulkan-dev \
     mesa-vulkan-drivers \
     vulkan-tools \
+    vulkan-validationlayers \
     # OpenMP & common vcpkg port build tools
     autoconf \
     autoconf-archive \

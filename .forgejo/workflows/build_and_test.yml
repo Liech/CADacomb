@@ -7,6 +7,8 @@ on:
 jobs:
   build-and-test:
     runs-on: debian
+    env:
+      VCPKG_MAX_CONCURRENCY: "1"
     steps:
       - name: Code auschecken
         run: |
@@ -20,12 +22,13 @@ jobs:
           cmake -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" \
+            -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
             -DVCPKG_MANIFEST_FEATURES=render \
             -DCADACOMB_BUILD_TESTS=ON \
             -DCADACOMB_BUILD_RENDER=ON
 
       - name: Projekt kompilieren
-        run: cmake --build build --parallel $(nproc)
+        run: cmake --build build --parallel 1
 
       - name: Tests ausführen
         run: ./build/CADacomb/CADacombTest
