@@ -5,7 +5,6 @@
 #include <Jolt/Physics/Collision/Shape/SubShapeID.h>
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 
 namespace CADacomb::Physics
 {
@@ -19,7 +18,7 @@ namespace CADacomb::Physics
 
     const char* PhysicsMaterialJ::GetDebugName() const
     {
-        return getMaterialTag();
+        return "CADacombPhysicsMaterial";
     }
 
     float PhysicsMaterialJ::getFriction() const
@@ -32,11 +31,6 @@ namespace CADacomb::Physics
         return restitution;
     }
 
-    const char* PhysicsMaterialJ::getMaterialTag()
-    {
-        return "CADacombPhysicsMaterial";
-    }
-
     const PhysicsMaterialJ* PhysicsMaterialJ::extractMaterial(const JPH::Body& body, const JPH::SubShapeID& subShapeId)
     {
         const JPH::Shape* shape = body.GetShape();
@@ -46,11 +40,7 @@ namespace CADacomb::Physics
         }
 
         const JPH::PhysicsMaterial* mat = shape->GetMaterial(subShapeId);
-        if (mat != nullptr && mat != JPH::PhysicsMaterial::sDefault.GetPtr() && std::strcmp(mat->GetDebugName(), getMaterialTag()) == 0)
-        {
-            return static_cast<const PhysicsMaterialJ*>(mat);
-        }
-        return nullptr;
+        return dynamic_cast<const PhysicsMaterialJ*>(mat);
     }
 
     float PhysicsMaterialJ::combineFriction(const JPH::Body& body1, const JPH::SubShapeID& subShapeId1, const JPH::Body& body2, const JPH::SubShapeID& subShapeId2)

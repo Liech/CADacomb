@@ -6,7 +6,12 @@
     "stb",
     "nlohmann-json",
     "smlib",
-    "joltphysics",
+    {
+      "name": "joltphysics",
+      "features": [
+        "rtti"
+      ]
+    },
     "ufbx",
     "stl-reader-modified",
     "opengametools",

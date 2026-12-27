@@ -25,7 +25,6 @@ namespace CADacomb::Physics
         float getFriction() const;
         float getRestitution() const;
 
-        static const char* getMaterialTag();
         static float       combineFriction(const JPH::Body& body1, const JPH::SubShapeID& subShapeId1, const JPH::Body& body2, const JPH::SubShapeID& subShapeId2);
         static float       combineRestitution(const JPH::Body& body1, const JPH::SubShapeID& subShapeId1, const JPH::Body& body2, const JPH::SubShapeID& subShapeId2);
 
