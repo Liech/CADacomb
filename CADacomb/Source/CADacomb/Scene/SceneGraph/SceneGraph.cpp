@@ -175,33 +175,39 @@ namespace CADacomb::SceneGraph
         }
 
         connections.push_back(std::make_shared<PortConnection>(connection));
+        topologyRevision++;
+        if (connection.getMode() == ConnectionMode::Attach)
+        {
+            transformRevision++;
+        }
         return true;
     }
 
     bool SceneGraph::disconnect(const GUID& connectionId)
     {
-        size_t removedCount = std::erase_if(connections, [&connectionId](const std::shared_ptr<PortConnection>& connection) { return connection->getId() == connectionId; });
-        return removedCount > 0;
+        return removeConnectionsWhere([&connectionId](const PortConnection& connection) { return connection.getId() == connectionId; }) > 0;
     }
 
     size_t SceneGraph::disconnectPort(const GUID& ownerId, const GUID& portId)
     {
-        return std::erase_if(connections,
-                             [&ownerId, &portId](const std::shared_ptr<PortConnection>& connection)
-                             {
-                                 return (connection->getParentNodeId() == ownerId && connection->getParentPortId() == portId) ||
-                                        (connection->getChildNodeId() == ownerId && connection->getChildPortId() == portId);
-                             });
+        return removeConnectionsWhere(
+          [&ownerId, &portId](const PortConnection& connection)
+          { return (connection.getParentNodeId() == ownerId && connection.getParentPortId() == portId) || (connection.getChildNodeId() == ownerId && connection.getChildPortId() == portId); });
     }
 
     size_t SceneGraph::disconnectOwner(const GUID& ownerId)
     {
-        return std::erase_if(connections, [&ownerId](const std::shared_ptr<PortConnection>& connection) { return connection->getParentNodeId() == ownerId || connection->getChildNodeId() == ownerId; });
+        return removeConnectionsWhere([&ownerId](const PortConnection& connection) { return connection.getParentNodeId() == ownerId || connection.getChildNodeId() == ownerId; });
     }
 
     void SceneGraph::clear()
     {
-        connections.clear();
+        if (!connections.empty())
+        {
+            connections.clear();
+            topologyRevision++;
+            transformRevision++;
+        }
     }
 
     bool SceneGraph::updateConnectionParameters(const GUID& connectionId, const std::vector<double>& parentParameters, const std::vector<double>& childParameters)
@@ -226,6 +232,7 @@ namespace CADacomb::SceneGraph
 
         connection->setParentParameters(parentParameters);
         connection->setChildParameters(childParameters);
+        transformRevision++;
         return true;
     }
 
@@ -238,6 +245,7 @@ namespace CADacomb::SceneGraph
         }
 
         connection->setLocalOffset(localOffset);
+        transformRevision++;
         return true;
     }
 
@@ -392,6 +400,16 @@ namespace CADacomb::SceneGraph
         return getWorldTransform(ownerId) * port->portToMatrix(parameters);
     }
 
+    size_t SceneGraph::getTopologyRevision() const
+    {
+        return topologyRevision;
+    }
+
+    size_t SceneGraph::getTransformRevision() const
+    {
+        return transformRevision;
+    }
+
     nlohmann::json SceneGraph::toJson() const
     {
         nlohmann::json json;
@@ -418,6 +436,8 @@ namespace CADacomb::SceneGraph
             bool           connected        = connect(loadedConnection);
             assert(connected);
         }
+        topologyRevision++;
+        transformRevision++;
     }
 
     std::shared_ptr<const Port> SceneGraph::findPort(const GUID& ownerId, const GUID& portId) const
@@ -429,6 +449,27 @@ namespace CADacomb::SceneGraph
         }
 
         return asset->getPort(portId).lock();
+    }
+
+    size_t SceneGraph::removeConnectionsWhere(const std::function<bool(const PortConnection&)>& predicate)
+    {
+        bool   removedAttach = false;
+        size_t removedCount  = std::erase_if(connections,
+                                             [&predicate, &removedAttach](const std::shared_ptr<PortConnection>& connection)
+                                             {
+                                                if (!predicate(*connection))
+                                                {
+                                                    return false;
+                                                }
+                                                removedAttach = removedAttach || (connection->getMode() == ConnectionMode::Attach);
+                                                return true;
+                                             });
+        if (removedCount > 0)
+        {
+            topologyRevision++;
+            transformRevision += removedAttach ? 1 : 0;
+        }
+        return removedCount;
     }
 }
 
@@ -619,13 +660,18 @@ TEST_CASE("SceneGraph/WorldTransformParametricChainAndLivePortUpdates")
     CADacomb::Scene::AssetRegistry& registry = graph->getAssets();
 
     auto root = std::make_shared<GraphTestAsset>();
-    auto rail = std::make_shared<GraphMockAxisPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max(), glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 2.0, 0.0)));
+    auto rail = std::make_shared<GraphMockAxisPort>(
+      "GuideRail", CADacomb::SceneGraph::PortGender::Neutral, std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max(), glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 2.0, 0.0)));
     root->addPort(rail);
     root->setSceneGraph(graph);
     registry.addAsset(root);
 
     auto child        = std::make_shared<GraphTestAsset>();
-    auto childAdapter = std::make_shared<GraphMockFixedPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, 1, 1, glm::translate(glm::dmat4(1.0), glm::dvec3(3.0, 0.0, 0.0)) * glm::rotate(glm::dmat4(1.0), glm::radians(45.0), glm::dvec3(0.0, 1.0, 0.0)));
+    auto childAdapter = std::make_shared<GraphMockFixedPort>("GuideRail",
+                                                             CADacomb::SceneGraph::PortGender::Neutral,
+                                                             1,
+                                                             1,
+                                                             glm::translate(glm::dmat4(1.0), glm::dvec3(3.0, 0.0, 0.0)) * glm::rotate(glm::dmat4(1.0), glm::radians(45.0), glm::dvec3(0.0, 1.0, 0.0)));
     auto childSocket  = std::make_shared<CADacomb::SceneGraph::FixedPort>();
     childSocket->setTransformation(glm::translate(glm::dmat4(1.0), glm::dvec3(0.0, 5.0, 0.0)));
     child->addPort(childAdapter);
@@ -680,14 +726,14 @@ TEST_CASE("SceneGraph/ValidationCapacityCyclesAndLinks")
     auto                            graph    = std::make_shared<CADacomb::SceneGraph::SceneGraph>();
     CADacomb::Scene::AssetRegistry& registry = graph->getAssets();
 
-    auto nodeA = std::make_shared<GraphTestAsset>();
-    auto nodeB = std::make_shared<GraphTestAsset>();
-    auto nodeC = std::make_shared<GraphTestAsset>();
-    auto pMale = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, 1, glm::dmat4(1.0));
-    auto pFem  = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, 1, glm::dmat4(1.0));
-    auto pNeut = std::make_shared<GraphMockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
-    auto bNeut = std::make_shared<GraphMockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
-    auto bFem  = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, 1, glm::dmat4(1.0));
+    auto nodeA   = std::make_shared<GraphTestAsset>();
+    auto nodeB   = std::make_shared<GraphTestAsset>();
+    auto nodeC   = std::make_shared<GraphTestAsset>();
+    auto pMale   = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, 1, glm::dmat4(1.0));
+    auto pFem    = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, 1, glm::dmat4(1.0));
+    auto pNeut   = std::make_shared<GraphMockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
+    auto bNeut   = std::make_shared<GraphMockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
+    auto bFem    = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Female, 1, 1, glm::dmat4(1.0));
     auto cMale   = std::make_shared<GraphMockFixedPort>("Flange", CADacomb::SceneGraph::PortGender::Male, 1, 1, glm::dmat4(1.0));
     auto cBase   = std::make_shared<CADacomb::SceneGraph::BasePort>();
     auto aOrigin = std::make_shared<CADacomb::SceneGraph::OriginPort>();
@@ -869,5 +915,64 @@ TEST_CASE("SceneGraph/GetAssetsStopsOnRoadblocks")
 
     CHECK(graph->getAssets(CADacomb::GUID::random(), true).empty());
     CHECK(graph->getAssets(bakeInputPort->getId(), true).empty());
+}
+
+TEST_CASE("SceneGraph/TopologyAndTransformRevisions")
+{
+    auto                            graph    = std::make_shared<CADacomb::SceneGraph::SceneGraph>();
+    CADacomb::Scene::AssetRegistry& registry = graph->getAssets();
+
+    CHECK(graph->getTopologyRevision() == 0);
+    CHECK(graph->getTransformRevision() == 0);
+
+    auto parent    = std::make_shared<GraphTestAsset>();
+    auto child     = std::make_shared<GraphTestAsset>();
+    auto rail      = std::make_shared<GraphMockAxisPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, 1, 1, glm::dmat4(1.0));
+    auto linkA     = std::make_shared<GraphMockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
+    auto linkB     = std::make_shared<GraphMockFixedPort>("Peer", CADacomb::SceneGraph::PortGender::Neutral, 0, 2, glm::dmat4(1.0));
+    auto childRail = std::make_shared<GraphMockFixedPort>("GuideRail", CADacomb::SceneGraph::PortGender::Neutral, 1, 1, glm::dmat4(1.0));
+    parent->addPort(rail);
+    parent->addPort(linkA);
+    child->addPort(childRail);
+    child->addPort(linkB);
+    registry.addAsset(parent);
+    registry.addAsset(child);
+
+    CADacomb::SceneGraph::PortConnection linkConn;
+    linkConn.setMode(CADacomb::SceneGraph::ConnectionMode::Link);
+    linkConn.setParentNodeId(parent->getId());
+    linkConn.setParentPortId(linkA->getId());
+    linkConn.setChildNodeId(child->getId());
+    linkConn.setChildPortId(linkB->getId());
+    REQUIRE(graph->connect(linkConn));
+    CHECK(graph->getTopologyRevision() == 1);
+    CHECK(graph->getTransformRevision() == 0);
+
+    CADacomb::SceneGraph::PortConnection attachConn;
+    attachConn.setMode(CADacomb::SceneGraph::ConnectionMode::Attach);
+    attachConn.setParentNodeId(parent->getId());
+    attachConn.setParentPortId(rail->getId());
+    attachConn.setParentParameters({ 1.0, 0.0 });
+    attachConn.setChildNodeId(child->getId());
+    attachConn.setChildPortId(childRail->getId());
+    REQUIRE(graph->connect(attachConn));
+    CHECK(graph->getTopologyRevision() == 2);
+    CHECK(graph->getTransformRevision() == 1);
+
+    REQUIRE(graph->updateConnectionLocalOffset(attachConn.getId(), glm::translate(glm::dmat4(1.0), glm::dvec3(2.0, 0.0, 0.0))));
+    CHECK(graph->getTopologyRevision() == 2);
+    CHECK(graph->getTransformRevision() == 2);
+
+    REQUIRE(graph->updateConnectionParameters(attachConn.getId(), { 3.0, 0.5 }, {}));
+    CHECK(graph->getTopologyRevision() == 2);
+    CHECK(graph->getTransformRevision() == 3);
+
+    REQUIRE(graph->disconnect(linkConn.getId()));
+    CHECK(graph->getTopologyRevision() == 3);
+    CHECK(graph->getTransformRevision() == 3);
+
+    REQUIRE(graph->disconnect(attachConn.getId()));
+    CHECK(graph->getTopologyRevision() == 4);
+    CHECK(graph->getTransformRevision() == 4);
 }
 #endif
