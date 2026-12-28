@@ -48,6 +48,8 @@ namespace CADacomb::Scene
         void                                        setSceneGraph(const std::weak_ptr<const SceneGraph::SceneGraph>& sceneGraph);
         std::weak_ptr<const SceneGraph::SceneGraph> getSceneGraph() const;
 
+        static void setThreadSceneGraphOverride(const std::weak_ptr<const SceneGraph::SceneGraph>& sceneGraph);
+
       private:
         GUID                                           id;
         std::string                                    name = "Asset";

@@ -9,7 +9,8 @@
     {
       "name": "joltphysics",
       "features": [
-        "rtti"
+        "rtti",
+        "deterministic"
       ]
     },
     "ufbx",

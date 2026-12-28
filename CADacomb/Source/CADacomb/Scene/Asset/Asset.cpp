@@ -10,6 +10,11 @@
 
 namespace CADacomb::Scene
 {
+    namespace
+    {
+        thread_local std::weak_ptr<const SceneGraph::SceneGraph> threadSceneGraphOverride;
+    }
+
     Asset::Asset()
       : id(GUID::random())
     {
@@ -59,7 +64,11 @@ namespace CADacomb::Scene
 
     glm::dmat4 Asset::getWorldTransform() const
     {
-        std::shared_ptr<const SceneGraph::SceneGraph> locked = sceneGraph.lock();
+        std::shared_ptr<const SceneGraph::SceneGraph> locked = threadSceneGraphOverride.lock();
+        if (locked == nullptr)
+        {
+            locked = sceneGraph.lock();
+        }
         if (locked == nullptr)
         {
             return glm::dmat4(1.0);
@@ -129,6 +138,11 @@ namespace CADacomb::Scene
     std::weak_ptr<const SceneGraph::SceneGraph> Asset::getSceneGraph() const
     {
         return sceneGraph;
+    }
+
+    void Asset::setThreadSceneGraphOverride(const std::weak_ptr<const SceneGraph::SceneGraph>& sceneGraph)
+    {
+        threadSceneGraphOverride = sceneGraph;
     }
 }
 
