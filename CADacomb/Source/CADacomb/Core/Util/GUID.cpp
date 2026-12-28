@@ -1,7 +1,8 @@
 ﻿#include "GUID.h"
 
+#include "CADacomb/Core/Util/Random.h"
+
 #include <cstddef>
-#include <random>
 #include <stdexcept>
 
 namespace CADacomb
@@ -25,12 +26,8 @@ namespace CADacomb
 
     GUID GUID::random()
     {
-        static thread_local std::random_device  rd;
-        static thread_local std::mt19937_64     gen(rd());
-        std::uniform_int_distribution<uint64_t> dist;
-
-        uint64_t part1 = dist(gen);
-        uint64_t part2 = dist(gen);
+        uint64_t part1 = Random::current().nextUint64();
+        uint64_t part2 = Random::current().nextUint64();
 
         part1 = (part1 & 0xFFFFFFFFFFFF0FFFULL) | 0x0000000000004000ULL;
         part2 = (part2 & 0x3FFFFFFFFFFFFFFFULL) | 0x8000000000000000ULL;
@@ -243,5 +240,32 @@ TEST_CASE("GUID/RandomGeneration")
     CHECK((g1.toBytes()[6] & 0xF0) == 0x40);
     CHECK((g1.toBytes()[8] & 0xC0) == 0x80);
     CHECK(g1 != g2);
+}
+
+#include "CADacomb/Core/Util/RandomScope.h"
+
+TEST_CASE("GUID/DeterministicInsideRandomScope")
+{
+    CADacomb::GUID a1;
+    CADacomb::GUID a2;
+    {
+        CADacomb::RandomScope scope(1337ULL);
+        a1 = CADacomb::GUID::random();
+        a2 = CADacomb::GUID::random();
+    }
+
+    CADacomb::GUID b1;
+    CADacomb::GUID b2;
+    {
+        CADacomb::RandomScope scope(1337ULL);
+        b1 = CADacomb::GUID::random();
+        b2 = CADacomb::GUID::random();
+    }
+
+    CHECK(a1 == b1);
+    CHECK(a2 == b2);
+    CHECK(a1 != a2);
+    CHECK((a1.toBytes()[6] & 0xF0) == 0x40);
+    CHECK((a1.toBytes()[8] & 0xC0) == 0x80);
 }
 #endif
