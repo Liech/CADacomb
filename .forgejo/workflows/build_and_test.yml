@@ -22,6 +22,8 @@ jobs:
           cmake -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_OVERLAY_TRIPLETS="${PWD}/triplets" \
+            -DVCPKG_TARGET_TRIPLET=linux-legacycpu \
             -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
             -DVCPKG_MANIFEST_FEATURES=render \
             -DCADACOMB_BUILD_TESTS=ON \
