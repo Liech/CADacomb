@@ -5,7 +5,7 @@
 namespace CADacomb::CAD
 {
     // SMLib-backed STEP file and stream serializer.
-    class StepIOSm : public StepIO
+    class StepIOSm final : public StepIO
     {
       public:
         StepIOSm();

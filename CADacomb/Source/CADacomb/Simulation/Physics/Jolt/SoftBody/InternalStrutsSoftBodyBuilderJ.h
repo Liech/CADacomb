@@ -5,7 +5,7 @@
 namespace CADacomb::Physics
 {
     // Builds a solid-feeling soft body using dihedral surface bending, an internal core particle, radial struts, and core-linked volume tetrahedra.
-    class InternalStrutsSoftBodyBuilderJ : public SoftBodyBuilderJ
+    class InternalStrutsSoftBodyBuilderJ final : public SoftBodyBuilderJ
     {
       public:
         InternalStrutsSoftBodyBuilderJ();

@@ -11,7 +11,7 @@ namespace CADacomb
 {
     // Fixed-size paged container that grows without relocating existing elements or causing 2x reallocation spikes.
     template<typename T, size_t pageShift = 12>
-    class PagedVector
+    class PagedVector final
     {
       public:
         PagedVector();

@@ -5,7 +5,7 @@
 namespace CADacomb::Physics
 {
     // Rigid mechanical or anatomical stop limits for a single joint axis.
-    class HardLimit
+    class HardLimit final
     {
       public:
         HardLimit();

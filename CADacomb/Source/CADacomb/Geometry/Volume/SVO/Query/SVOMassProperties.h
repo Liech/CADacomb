@@ -12,7 +12,7 @@ namespace CADacomb
 namespace CADacomb
 {
     // Analytical mass, center of mass, and inertia tensor computed directly from solid SVO octree leaves.
-    class SVOMassProperties
+    class SVOMassProperties final
     {
       public:
         SVOMassProperties();

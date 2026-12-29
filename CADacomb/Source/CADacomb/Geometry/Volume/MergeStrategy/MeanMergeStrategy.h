@@ -7,7 +7,7 @@
 namespace CADacomb
 {
     template<typename T>
-    class MeanMergeStrategy : public MergeStrategy<T>
+    class MeanMergeStrategy final : public MergeStrategy<T>
     {
       public:
         MeanMergeStrategy();

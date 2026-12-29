@@ -12,7 +12,7 @@ namespace JPH
 namespace CADacomb::Physics
 {
     // Per-sub-shape Jolt physics material storing surface friction and restitution with Jolt contact combine callbacks.
-    class PhysicsMaterialJ : public JPH::PhysicsMaterial
+    class PhysicsMaterialJ final : public JPH::PhysicsMaterial
     {
       public:
         JPH_OVERRIDE_NEW_DELETE
@@ -25,8 +25,8 @@ namespace CADacomb::Physics
         float getFriction() const;
         float getRestitution() const;
 
-        static float       combineFriction(const JPH::Body& body1, const JPH::SubShapeID& subShapeId1, const JPH::Body& body2, const JPH::SubShapeID& subShapeId2);
-        static float       combineRestitution(const JPH::Body& body1, const JPH::SubShapeID& subShapeId1, const JPH::Body& body2, const JPH::SubShapeID& subShapeId2);
+        static float combineFriction(const JPH::Body& body1, const JPH::SubShapeID& subShapeId1, const JPH::Body& body2, const JPH::SubShapeID& subShapeId2);
+        static float combineRestitution(const JPH::Body& body1, const JPH::SubShapeID& subShapeId1, const JPH::Body& body2, const JPH::SubShapeID& subShapeId2);
 
       private:
         static const PhysicsMaterialJ* extractMaterial(const JPH::Body& body, const JPH::SubShapeID& subShapeId);

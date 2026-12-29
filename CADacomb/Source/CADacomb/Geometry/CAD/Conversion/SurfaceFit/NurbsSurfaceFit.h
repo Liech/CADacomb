@@ -11,7 +11,7 @@ namespace CADacomb
 namespace CADacomb::CAD
 {
     // Fits a regularized uniform bicubic B-spline surface to a triangle cluster.
-    class NurbsSurfaceFit
+    class NurbsSurfaceFit final
     {
       public:
         NurbsSurfaceFit();

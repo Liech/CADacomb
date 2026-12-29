@@ -26,7 +26,7 @@
 namespace CADacomb
 {
     template<typename T, unsigned short brickSize = 8, bool padded = false>
-    class BrickSVO : public IBrickSVO
+    class BrickSVO final : public IBrickSVO
     {
       public:
         BrickSVO(uint32_t dimensionInput, const T& rootValue, uint32_t minLODDepth = 2);
@@ -39,11 +39,11 @@ namespace CADacomb
         void                           setMergeStrategy(const MergeStrategy<T>& strategy);
         static const MergeStrategy<T>& defaultMergeStrategy();
 
-        const PagedVector<BrickSVONode<T>>&                    getNodes() const;
-        const PagedVector<Brick<T, brickSize, padded>, 10>&    getBricks() const;
-        const std::vector<uint32_t>&                           getFreeNodeBlocks() const;
-        uint32_t                                               getDimension() const;
-        std::unordered_set<uint32_t>&                          getDirty();
+        const PagedVector<BrickSVONode<T>>&                 getNodes() const;
+        const PagedVector<Brick<T, brickSize, padded>, 10>& getBricks() const;
+        const std::vector<uint32_t>&                        getFreeNodeBlocks() const;
+        uint32_t                                            getDimension() const;
+        std::unordered_set<uint32_t>&                       getDirty();
 
         void cleanup(const glm::ivec3& start, const glm::ivec3& dimension);
         void set(const glm::ivec3& start, const glm::ivec3& dimension, const std::vector<T>& data);
@@ -70,9 +70,9 @@ namespace CADacomb
         void     generateLODBrick(uint32_t nodeIdx, uint32_t baseChildPtr, glm::ivec3 nodePos, uint32_t childSize, const glm::ivec3& targetStart, const glm::ivec3& targetDim);
         uint32_t allocChildBlock(const T& initialValue);
         uint32_t allocBrick(uint32_t parentIdx, const T& fillValue);
-        void     setNode(uint32_t nodeIdx, glm::ivec3 nodePos, uint32_t nodeSize, const glm::ivec3& targetStart, const glm::ivec3& targetDim, const glm::ivec3& inputDataDim, const std::vector<T>& data);
-        void     updatePadding(uint32_t nodeIdx, glm::ivec3 nodePos, uint32_t nodeSize, const glm::ivec3& targetStart, const glm::ivec3& targetDim, uint32_t currentDepth);
-        T        getVoxelAtDepth(const glm::ivec3& pos, uint32_t targetDepth, uint32_t currentDepth = 0, uint32_t nodeIdx = 0, glm::ivec3 nodePos = glm::ivec3(0), uint32_t nodeSize = 0) const;
+        void setNode(uint32_t nodeIdx, glm::ivec3 nodePos, uint32_t nodeSize, const glm::ivec3& targetStart, const glm::ivec3& targetDim, const glm::ivec3& inputDataDim, const std::vector<T>& data);
+        void updatePadding(uint32_t nodeIdx, glm::ivec3 nodePos, uint32_t nodeSize, const glm::ivec3& targetStart, const glm::ivec3& targetDim, uint32_t currentDepth);
+        T    getVoxelAtDepth(const glm::ivec3& pos, uint32_t targetDepth, uint32_t currentDepth = 0, uint32_t nodeIdx = 0, glm::ivec3 nodePos = glm::ivec3(0), uint32_t nodeSize = 0) const;
 
         PagedVector<BrickSVONode<T>>                 nodes;
         PagedVector<Brick<T, brickSize, padded>, 10> bricks;

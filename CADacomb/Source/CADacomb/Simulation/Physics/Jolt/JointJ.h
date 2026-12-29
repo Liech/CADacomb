@@ -19,7 +19,7 @@
 namespace CADacomb::Physics
 {
     // Jolt Physics generic 6-DOF joint implementation supporting live per-axis limits, motors, breaking, and directional force feedback.
-    class JointJ : public Joint
+    class JointJ final : public Joint
     {
       public:
         JointJ(std::shared_ptr<JPH::PhysicsSystem> physicsSystem, JPH::Body& body1, JPH::Body& body2, const glm::dmat4& jointWorldTransform, JointPreset preset);

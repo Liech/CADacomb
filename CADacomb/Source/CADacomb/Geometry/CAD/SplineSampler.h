@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include <cstddef>
 #include <glm/glm.hpp>
 #include <nlohmann/json.hpp>
@@ -15,7 +14,7 @@ namespace CADacomb::CAD
 namespace CADacomb::CAD
 {
     // Samples an Edge or Wire by arc length and evaluates twist-free 3D transforms along it.
-    class SplineSampler
+    class SplineSampler final
     {
       public:
         SplineSampler();

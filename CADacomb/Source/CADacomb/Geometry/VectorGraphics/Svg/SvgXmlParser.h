@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include <memory>
 #include <string>
 
@@ -12,7 +11,7 @@ namespace CADacomb::VectorGraphics
 namespace CADacomb::VectorGraphics
 {
     // Zero-dependency XML parser producing a tree of SvgXmlNode elements.
-    class SvgXmlParser
+    class SvgXmlParser final
     {
       public:
         SvgXmlParser();

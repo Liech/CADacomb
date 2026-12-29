@@ -20,7 +20,7 @@
 namespace CADacomb
 {
     // Loads and saves SVO octrees and bounding boxes from and to the CADACOMBSVO file format.
-    class SVOFile
+    class SVOFile final
     {
       public:
         SVOFile();

@@ -12,7 +12,7 @@ namespace CADacomb::CAD
     class SphereSurfaceFit;
 
     // Projects shared boundary chains and corner vertices onto the intersections of fitted analytical surfaces.
-    class BoundaryChainRefiner
+    class BoundaryChainRefiner final
     {
       public:
         BoundaryChainRefiner();

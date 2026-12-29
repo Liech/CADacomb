@@ -21,7 +21,7 @@ namespace CADacomb::SceneGraph
     class PortConnection;
 
     // Stores PortConnections between Assets in its AssetRegistry, validates topology, and computes world transforms.
-    class SceneGraph
+    class SceneGraph final
     {
       public:
         SceneGraph();

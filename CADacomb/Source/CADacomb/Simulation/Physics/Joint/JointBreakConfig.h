@@ -3,7 +3,7 @@
 namespace CADacomb::Physics
 {
     // Force and torque failure thresholds for breakable joints.
-    class JointBreakConfig
+    class JointBreakConfig final
     {
       public:
         JointBreakConfig();

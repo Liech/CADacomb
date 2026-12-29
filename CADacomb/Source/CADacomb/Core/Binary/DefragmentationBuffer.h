@@ -14,7 +14,7 @@
 namespace CADacomb
 {
     template<typename T>
-    class DefragmentationBuffer
+    class DefragmentationBuffer final
     {
       public:
         DefragmentationBuffer();
@@ -46,13 +46,13 @@ namespace CADacomb
 
         std::vector<T>                         data;
         std::vector<DefragmentationBufferSpan> spans;
-        std::vector<uint32_t>                freeSlots;
-        std::unordered_map<size_t, uint32_t> byStart;
-        std::unordered_map<size_t, uint32_t> byEnd;
-        std::unordered_map<size_t, uint32_t> packages;
-        std::vector<BufferRange>             dirtyRanges;
-        std::vector<BufferRange>             holeScratchBuffer;
-        size_t                               nextPackageId = 1;
+        std::vector<uint32_t>                  freeSlots;
+        std::unordered_map<size_t, uint32_t>   byStart;
+        std::unordered_map<size_t, uint32_t>   byEnd;
+        std::unordered_map<size_t, uint32_t>   packages;
+        std::vector<BufferRange>               dirtyRanges;
+        std::vector<BufferRange>               holeScratchBuffer;
+        size_t                                 nextPackageId = 1;
     };
 
     template<typename T>

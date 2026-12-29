@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include <cstddef>
 #include <glm/glm.hpp>
 #include <memory>
@@ -14,7 +13,7 @@ namespace CADacomb
 namespace CADacomb
 {
     // Simplifies a triangulation mesh using Quadric Error Metrics (QEM) edge collapse.
-    class MeshSimplifier
+    class MeshSimplifier final
     {
       public:
         MeshSimplifier();

@@ -6,7 +6,7 @@
 namespace CADacomb::Animation
 {
     // Local or model-space TRS transform using double precision for animation and skeletal math.
-    class Transform
+    class Transform final
     {
       public:
         Transform();

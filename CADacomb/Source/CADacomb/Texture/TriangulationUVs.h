@@ -7,7 +7,7 @@
 namespace CADacomb::Texture
 {
     // Per-face-corner UV coordinates (canonical top-left origin) decoupled from Triangulation geometry.
-    class TriangulationUVs
+    class TriangulationUVs final
     {
       public:
         TriangulationUVs();

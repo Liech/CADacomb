@@ -7,7 +7,7 @@ class SmSurface;
 namespace CADacomb::CAD
 {
     // SMLib-backed builder for B-Rep solids and trimmed analytical or B-Spline faces.
-    class ShapeBuilderSm : public ShapeBuilder
+    class ShapeBuilderSm final : public ShapeBuilder
     {
       public:
         ShapeBuilderSm();

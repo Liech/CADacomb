@@ -1,14 +1,14 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/VectorGraphics/Data/VectorElement.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorSubpath.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorElement.h"
 
 #include <vector>
 
 namespace CADacomb::VectorGraphics
 {
     // Vector element holding one or more 2D subpaths (outer contours and holes).
-    class VectorPath : public VectorElement
+    class VectorPath final : public VectorElement
     {
       public:
         VectorPath();

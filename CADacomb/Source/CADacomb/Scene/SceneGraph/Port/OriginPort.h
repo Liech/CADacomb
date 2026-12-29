@@ -5,7 +5,7 @@
 namespace CADacomb::SceneGraph
 {
     // Male zero-dimensional origin connector for attaching base assets to a Base matrix port.
-    class OriginPort : public Port
+    class OriginPort final : public Port
     {
       public:
         OriginPort();

@@ -6,7 +6,7 @@
 
 namespace CADacomb::CAD
 {
-    class StepArgument
+    class StepArgument final
     {
       public:
         StepArgument();

@@ -8,7 +8,7 @@
 
 namespace CADacomb::CAD
 {
-    class StepEntityBuffer
+    class StepEntityBuffer final
     {
       public:
         StepEntityBuffer();

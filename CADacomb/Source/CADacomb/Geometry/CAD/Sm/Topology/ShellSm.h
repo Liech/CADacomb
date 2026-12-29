@@ -8,7 +8,7 @@ class SmShell;
 
 namespace CADacomb::CAD
 {
-    class ShellSm : public Shell
+    class ShellSm final : public Shell
     {
       public:
         ShellSm(const std::shared_ptr<SmBrep>& brepInput, SmShell* shellInput);

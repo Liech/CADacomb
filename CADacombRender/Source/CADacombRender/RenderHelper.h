@@ -4,7 +4,7 @@
 
 namespace CADacomb::Render
 {
-    class RenderHelper
+    class RenderHelper final
     {
       public:
         RenderHelper();

@@ -7,7 +7,7 @@
 namespace CADacomb
 {
     // Portable Slang-dialect mathematical formula mapping an input float array to an output float array.
-    class Formula
+    class Formula final
     {
       public:
         Formula();

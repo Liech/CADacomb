@@ -1,7 +1,7 @@
 ﻿#pragma once
 
-#include "CADacomb/Scene/SceneGraph/ConnectionMode.h"
 #include "CADacomb/Core/Util/GUID.h"
+#include "CADacomb/Scene/SceneGraph/ConnectionMode.h"
 
 #include <glm/glm.hpp>
 #include <nlohmann/json.hpp>
@@ -10,7 +10,7 @@
 namespace CADacomb::SceneGraph
 {
     // Directed attachment or link between a parent node port and a child node port with per-side parameters.
-    class PortConnection
+    class PortConnection final
     {
       public:
         PortConnection();

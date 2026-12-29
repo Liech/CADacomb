@@ -10,7 +10,7 @@
 namespace CADacomb::CAD
 {
     // SMLib-backed CAD kernel facade owning all SMLib subsystem implementations.
-    class KernelSm : public Kernel
+    class KernelSm final : public Kernel
     {
       public:
         KernelSm();

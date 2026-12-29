@@ -6,7 +6,7 @@
 namespace CADacomb::Physics
 {
     // Filters collisions between Jolt object layers and broad-phase layers.
-    class ObjectVsBroadPhaseLayerFilterJ : public JPH::ObjectVsBroadPhaseLayerFilter
+    class ObjectVsBroadPhaseLayerFilterJ final : public JPH::ObjectVsBroadPhaseLayerFilter
     {
       public:
         ObjectVsBroadPhaseLayerFilterJ();

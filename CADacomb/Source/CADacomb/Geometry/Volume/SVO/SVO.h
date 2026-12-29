@@ -29,7 +29,7 @@
 namespace CADacomb
 {
     template<typename T>
-    class SVO : public AnySVO
+    class SVO final : public AnySVO
     {
       public:
         static const MergeStrategy<T>& defaultMergeStrategy();
@@ -1095,8 +1095,8 @@ namespace CADacomb
                     if (allSubUniform)
                     {
                         T    r0      = subMergedVal[0];
-                        bool allSame = (r0 == subMergedVal[1]) && (r0 == subMergedVal[2]) && (r0 == subMergedVal[3]) && (r0 == subMergedVal[4]) && (r0 == subMergedVal[5]) &&
-                                       (r0 == subMergedVal[6]) && (r0 == subMergedVal[7]);
+                        bool allSame = (r0 == subMergedVal[1]) && (r0 == subMergedVal[2]) && (r0 == subMergedVal[3]) && (r0 == subMergedVal[4]) && (r0 == subMergedVal[5]) && (r0 == subMergedVal[6]) &&
+                                       (r0 == subMergedVal[7]);
                         if (allSame)
                         {
                             svo->nodes[nodeIdx].value        = r0;
@@ -1119,7 +1119,7 @@ namespace CADacomb
                         }
                         else
                         {
-                            uint32_t    leafPtr               = allocBlock();
+                            uint32_t leafPtr                  = allocBlock();
                             svo->nodes[childIdx].childPointer = leafPtr;
                             const auto& leaves                = subLeaves[c];
                             for (int i = 0; i < 8; i++)

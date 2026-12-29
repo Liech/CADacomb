@@ -9,7 +9,7 @@
 namespace CADacomb::Interpolation
 {
     // Maps a position (usually 0-1) to a scalar by interpolating between stops. Stops are kept sorted; evaluation clamps outside the stop range.
-    class Gradient
+    class Gradient final
     {
       public:
         Gradient();

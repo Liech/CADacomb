@@ -2,7 +2,7 @@
 
 namespace CADacomb::CAD
 {
-    class TessellationOptions
+    class TessellationOptions final
     {
       public:
         TessellationOptions();

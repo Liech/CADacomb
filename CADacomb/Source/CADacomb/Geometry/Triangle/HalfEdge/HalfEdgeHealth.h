@@ -8,7 +8,7 @@ namespace CADacomb
     class HalfEdgeMesh;
     class Triangulation;
 
-    class HalfEdgeHealth
+    class HalfEdgeHealth final
     {
       public:
         static std::string toString(const HalfEdgeMesh&);

@@ -14,7 +14,7 @@ namespace CADacomb::Physics
     {
       public:
         CollisionShapeJ(const glm::dmat4& localTransform, double friction, double restitution);
-        virtual ~CollisionShapeJ();
+        virtual ~CollisionShapeJ() = 0;
 
         const glm::dmat4& getLocalTransform() const override;
         double            getFriction() const override;

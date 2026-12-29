@@ -22,7 +22,7 @@ namespace CADacomb::Scene
     class AssetRegistry;
 
     // Immutable undo payload storing a SceneGraph state together with 0 to n serialized Assets.
-    class UndoSnapshot
+    class UndoSnapshot final
     {
       public:
         UndoSnapshot();

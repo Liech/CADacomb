@@ -5,7 +5,7 @@
 namespace CADacomb
 {
     // Lossless ZIP archive compression implementation backed by miniz.
-    class MinizCompression : public Compression
+    class MinizCompression final : public Compression
     {
       public:
         MinizCompression();

@@ -4,7 +4,7 @@
 
 namespace CADacomb
 {
-    class AABB3
+    class AABB3 final
     {
       public:
         AABB3();

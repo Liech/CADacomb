@@ -5,7 +5,7 @@
 namespace CADacomb
 {
     // General Slang-to-Lua transpiler for functions, locals, control flow, operators, and comments.
-    class SlangToLuaTranspiler
+    class SlangToLuaTranspiler final
     {
       public:
         SlangToLuaTranspiler();

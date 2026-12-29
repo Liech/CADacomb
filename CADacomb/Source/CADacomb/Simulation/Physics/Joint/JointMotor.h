@@ -5,7 +5,7 @@
 namespace CADacomb::Physics
 {
     // Independent PD position or velocity motor configuration for a single joint axis.
-    class JointMotor
+    class JointMotor final
     {
       public:
         JointMotor();

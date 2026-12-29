@@ -11,7 +11,7 @@ namespace CADacomb
     class Triangulation;
     class BinaryVolume;
 
-    class BlockyVoxelTriangulation
+    class BlockyVoxelTriangulation final
     {
       public:
         BlockyVoxelTriangulation(const BinaryVolume& input);

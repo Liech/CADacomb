@@ -5,7 +5,7 @@
 namespace CADacomb::Physics
 {
     // Compliant spring-damper soft limit zone for a single joint axis, independent of HardLimit.
-    class SoftLimit
+    class SoftLimit final
     {
       public:
         SoftLimit();

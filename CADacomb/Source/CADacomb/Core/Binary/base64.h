@@ -6,7 +6,7 @@
 
 namespace CADacomb
 {
-    class base64
+    class base64 final
     {
       public:
         static std::string                base64_encode(const unsigned char* data, size_t len);

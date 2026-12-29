@@ -5,7 +5,7 @@
 
 namespace CADacomb::CAD
 {
-    class StepSurfaceNormalInfo
+    class StepSurfaceNormalInfo final
     {
       public:
         StepSurfaceNormalInfo();

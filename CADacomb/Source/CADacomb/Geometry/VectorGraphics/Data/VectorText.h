@@ -8,7 +8,7 @@
 namespace CADacomb::VectorGraphics
 {
     // Vector element storing positioned 2D text metadata for preservation and future glyph outline conversion.
-    class VectorText : public VectorElement
+    class VectorText final : public VectorElement
     {
       public:
         VectorText();

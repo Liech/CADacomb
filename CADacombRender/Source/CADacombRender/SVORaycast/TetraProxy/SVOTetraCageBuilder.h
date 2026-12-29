@@ -16,7 +16,7 @@ namespace CADacomb
 namespace CADacomb::Render
 {
     // Builds a conforming 5-tetrahedra-per-cell deformation cage covering occupied regions of an SVO.
-    class SVOTetraCageBuilder
+    class SVOTetraCageBuilder final
     {
       public:
         SVOTetraCageBuilder();

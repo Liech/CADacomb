@@ -14,7 +14,7 @@
 
 namespace CADacomb
 {
-    class SVOVoxelizer
+    class SVOVoxelizer final
     {
       public:
         SVOVoxelizer();

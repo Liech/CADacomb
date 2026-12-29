@@ -9,7 +9,7 @@
 namespace CADacomb::Animation
 {
     // Per-vertex skeletal skinning weights binding triangulation vertices to Skeleton joints.
-    class TriangulationSkinning
+    class TriangulationSkinning final
     {
       public:
         TriangulationSkinning();

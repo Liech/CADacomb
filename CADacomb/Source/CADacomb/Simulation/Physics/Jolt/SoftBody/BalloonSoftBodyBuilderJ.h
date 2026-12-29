@@ -5,7 +5,7 @@
 namespace CADacomb::Physics
 {
     // Builds a hollow surface-shell soft body inflated by internal gas pressure.
-    class BalloonSoftBodyBuilderJ : public SoftBodyBuilderJ
+    class BalloonSoftBodyBuilderJ final : public SoftBodyBuilderJ
     {
       public:
         BalloonSoftBodyBuilderJ();

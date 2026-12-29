@@ -15,7 +15,7 @@ namespace CADacomb::VectorGraphics
 namespace CADacomb::VectorGraphics
 {
     // Zero-dependency parser loading SVG files or strings into a VectorGraphics document.
-    class SvgReader
+    class SvgReader final
     {
       public:
         SvgReader();

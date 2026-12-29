@@ -7,7 +7,7 @@
 namespace CADacomb::Interpolation
 {
     // Evaluates a scalar channel defined by sorted stop positions and values. Positions must be non-empty and ascending; t is clamped to the stop range.
-    class CurveInterpolator
+    class CurveInterpolator final
     {
       public:
         CurveInterpolator();

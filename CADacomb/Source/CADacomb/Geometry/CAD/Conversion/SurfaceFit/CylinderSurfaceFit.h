@@ -11,7 +11,7 @@ namespace CADacomb
 namespace CADacomb::CAD
 {
     // Fits a circular cylinder to a triangle cluster and measures its maximum radial deviation.
-    class CylinderSurfaceFit
+    class CylinderSurfaceFit final
     {
       public:
         CylinderSurfaceFit();

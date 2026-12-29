@@ -7,7 +7,7 @@
 namespace CADacomb
 {
     // Cross-platform deterministic PRNG (Xoshiro256** seeded via SplitMix64) with derive() and thread-local current().
-    class Random
+    class Random final
     {
       public:
         explicit Random(uint64_t seed);

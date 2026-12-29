@@ -11,7 +11,7 @@
 
 namespace CADacomb
 {
-    class SVODualTraversal
+    class SVODualTraversal final
     {
       public:
         SVODualTraversal();

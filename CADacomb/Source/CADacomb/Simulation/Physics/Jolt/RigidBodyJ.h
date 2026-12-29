@@ -15,14 +15,14 @@ namespace CADacomb::Physics
     class CollisionShapeJ;
 
     // Jolt Physics implementation of a simulated rigid body.
-    class RigidBodyJ : public RigidBody
+    class RigidBodyJ final : public RigidBody
     {
       public:
-        RigidBodyJ(std::shared_ptr<JPH::PhysicsSystem>            physicsSystem,
-                   JPH::BodyID                                    bodyId,
-                   const glm::dmat4&                              localScaleTransform,
-                   bool                                           isStatic,
-                   std::vector<std::shared_ptr<CollisionShapeJ>>  shapes = {});
+        RigidBodyJ(std::shared_ptr<JPH::PhysicsSystem>           physicsSystem,
+                   JPH::BodyID                                   bodyId,
+                   const glm::dmat4&                             localScaleTransform,
+                   bool                                          isStatic,
+                   std::vector<std::shared_ptr<CollisionShapeJ>> shapes = {});
         virtual ~RigidBodyJ();
 
         bool        isStatic() const override;

@@ -7,7 +7,7 @@ class SmBrep;
 
 namespace CADacomb::CAD
 {
-    class BrepTransformSm
+    class BrepTransformSm final
     {
       public:
         BrepTransformSm();

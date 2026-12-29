@@ -7,7 +7,7 @@
 namespace CADacomb::VectorGraphics
 {
     // Single 2D curve segment (line or cubic Bezier) within a VectorSubpath.
-    class VectorSegment
+    class VectorSegment final
     {
       public:
         VectorSegment();

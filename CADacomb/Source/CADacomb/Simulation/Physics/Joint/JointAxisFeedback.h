@@ -3,7 +3,7 @@
 namespace CADacomb::Physics
 {
     // Per-axis kinematic and force/torque telemetry reported by a simulated joint after each physics step.
-    class JointAxisFeedback
+    class JointAxisFeedback final
     {
       public:
         JointAxisFeedback();

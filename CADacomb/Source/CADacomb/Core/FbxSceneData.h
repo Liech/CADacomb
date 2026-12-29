@@ -25,7 +25,7 @@ namespace CADacomb
 namespace CADacomb::IO
 {
     // Container for decoupled CADacomb geometry, UV, texture, skeleton, skinning, and animation data extracted from an FBX scene.
-    class FbxSceneData
+    class FbxSceneData final
     {
       public:
         FbxSceneData();

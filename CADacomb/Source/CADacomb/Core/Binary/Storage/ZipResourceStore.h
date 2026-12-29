@@ -12,7 +12,7 @@
 namespace CADacomb
 {
     // ResourceStore storing entries in a ZIP archive compressed through Compression.
-    class ZipResourceStore : public ResourceStore
+    class ZipResourceStore final : public ResourceStore
     {
       public:
         ZipResourceStore();

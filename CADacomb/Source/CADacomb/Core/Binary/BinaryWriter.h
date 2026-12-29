@@ -8,7 +8,7 @@
 namespace CADacomb
 {
     // Streams trivially copyable values in their native byte layout. Vectors are written element-wise without a length prefix.
-    class BinaryWriter
+    class BinaryWriter final
     {
       public:
         explicit BinaryWriter(std::ostream& stream);

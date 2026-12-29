@@ -18,7 +18,7 @@ class SmBrep;
 
 namespace CADacomb::CAD
 {
-    class StepReaderSm
+    class StepReaderSm final
     {
       public:
         StepReaderSm();

@@ -5,7 +5,7 @@
 namespace CADacomb::CAD
 {
     // SMLib-backed tessellator converting B-Rep shapes to triangle meshes.
-    class TessellatorSm : public Tessellator
+    class TessellatorSm final : public Tessellator
     {
       public:
         TessellatorSm();

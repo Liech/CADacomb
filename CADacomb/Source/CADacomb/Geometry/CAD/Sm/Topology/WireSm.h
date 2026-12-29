@@ -9,7 +9,7 @@ class SmLoopuse;
 
 namespace CADacomb::CAD
 {
-    class WireSm : public Wire
+    class WireSm final : public Wire
     {
       public:
         WireSm(const std::shared_ptr<SmBrep>& brepInput, SmLoopuse* loopuseInput, bool outerWireInput);

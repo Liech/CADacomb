@@ -7,7 +7,7 @@
 namespace CADacomb::Scene
 {
     // Scene root asset providing a Female BasePort for top-level attachments.
-    class RootAsset : public Asset
+    class RootAsset final : public Asset
     {
       public:
         RootAsset();

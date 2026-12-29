@@ -13,7 +13,7 @@ namespace CADacomb::CAD
 
 namespace CADacomb::CAD
 {
-    class StepParser
+    class StepParser final
     {
       public:
         StepParser();

@@ -7,7 +7,7 @@
 namespace CADacomb
 {
     template<typename T>
-    class MostPrevalentMergeStrategy : public MergeStrategy<T>
+    class MostPrevalentMergeStrategy final : public MergeStrategy<T>
     {
       public:
         MostPrevalentMergeStrategy();

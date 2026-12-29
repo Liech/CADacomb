@@ -22,7 +22,7 @@ namespace CADacomb::Physics
 namespace CADacomb::Physics
 {
     // Jolt Physics engine implementation and instancing hub.
-    class PhysicsJ : public Physics
+    class PhysicsJ final : public Physics
     {
       public:
         PhysicsJ();

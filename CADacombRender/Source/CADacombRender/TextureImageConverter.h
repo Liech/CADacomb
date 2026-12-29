@@ -14,7 +14,7 @@ namespace Vulcant
 namespace CADacombRender
 {
     // Bidirectional converter between headless CADacomb::Texture and GPU Vulcant::VulcantImage.
-    class TextureImageConverter
+    class TextureImageConverter final
     {
       public:
         TextureImageConverter();

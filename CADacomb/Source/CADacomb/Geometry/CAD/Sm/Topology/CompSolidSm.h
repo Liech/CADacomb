@@ -8,7 +8,7 @@ class SmBrep;
 
 namespace CADacomb::CAD
 {
-    class CompSolidSm : public CompSolid
+    class CompSolidSm final : public CompSolid
     {
       public:
         CompSolidSm(const std::vector<std::shared_ptr<SmBrep>>& brepsInput);

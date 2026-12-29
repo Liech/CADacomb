@@ -5,7 +5,7 @@
 
 namespace CADacomb
 {
-    class BinaryVolume
+    class BinaryVolume final
     {
       public:
         BinaryVolume();

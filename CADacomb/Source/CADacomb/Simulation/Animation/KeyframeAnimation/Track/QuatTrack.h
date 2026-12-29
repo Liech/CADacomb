@@ -9,7 +9,7 @@
 namespace CADacomb::Animation
 {
     // Keyframed quaternion rotation track with shortest-path slerp and step sampling.
-    class QuatTrack
+    class QuatTrack final
     {
       public:
         QuatTrack();

@@ -10,7 +10,7 @@ namespace CADacomb
 
 namespace CADacomb
 {
-    class mesh2halfedge
+    class mesh2halfedge final
     {
       public:
         static std::unique_ptr<HalfEdgeMesh>  convert(const Triangulation&);

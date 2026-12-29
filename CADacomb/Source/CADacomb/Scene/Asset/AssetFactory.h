@@ -17,7 +17,7 @@ namespace CADacomb::Scene
     class Asset;
 
     // Factory creating concrete Asset instances by registered type string.
-    class AssetFactory
+    class AssetFactory final
     {
       public:
         AssetFactory();

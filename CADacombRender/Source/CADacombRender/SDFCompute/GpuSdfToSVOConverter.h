@@ -14,7 +14,7 @@ namespace Vulcant
 namespace CADacomb::Render
 {
     // GPU compute implementation of SdfToSVOConverter using Slang compute shaders via Vulcant.
-    class GpuSdfToSVOConverter : public CADacomb::SdfToSVOConverter
+    class GpuSdfToSVOConverter final : public CADacomb::SdfToSVOConverter
     {
       public:
         GpuSdfToSVOConverter(Vulcant::VulcantDevice& deviceInput);

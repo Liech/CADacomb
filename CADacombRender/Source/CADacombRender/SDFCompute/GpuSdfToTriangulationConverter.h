@@ -14,7 +14,7 @@ namespace Vulcant
 namespace CADacomb::Render
 {
     // GPU compute implementation of SdfToTriangulationConverter using a Slang compute shader and SurfaceNets.
-    class GpuSdfToTriangulationConverter : public CADacomb::SdfToTriangulationConverter
+    class GpuSdfToTriangulationConverter final : public CADacomb::SdfToTriangulationConverter
     {
       public:
         GpuSdfToTriangulationConverter(Vulcant::VulcantDevice& deviceInput);

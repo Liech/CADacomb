@@ -7,7 +7,7 @@
 namespace CADacomb::SceneGraph
 {
     // Registry mapping port type identifiers to RGBA8 display colors following Blender's socket color standard (Base = Geometry Teal).
-    class PortColorRegistry
+    class PortColorRegistry final
     {
       public:
         PortColorRegistry();

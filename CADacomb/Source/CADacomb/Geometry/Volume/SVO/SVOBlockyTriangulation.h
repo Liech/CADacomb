@@ -1,8 +1,8 @@
 ﻿#pragma once
 
 #include "CADacomb/Geometry/Triangle/Triangulation.h"
-#include "CADacomb/Geometry/Volume/SVO/SVO.h"
 #include "CADacomb/Geometry/Volume/SVO/Query/SVODualTraversal.h"
+#include "CADacomb/Geometry/Volume/SVO/SVO.h"
 #include "SVOBlockyActiveLeaf.h"
 #include "SVOBlockyOptions.h"
 #include <algorithm>
@@ -13,7 +13,7 @@
 
 namespace CADacomb
 {
-    class SVOBlockyTriangulation
+    class SVOBlockyTriangulation final
     {
       public:
         SVOBlockyTriangulation();

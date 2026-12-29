@@ -15,7 +15,7 @@ namespace CADacomb
 namespace CADacomb
 {
     // Compiles and evaluates a float-array Formula on the CPU using Polyglot's LuaEngine.
-    class FormulaLuaEvaluator
+    class FormulaLuaEvaluator final
     {
       public:
         FormulaLuaEvaluator();

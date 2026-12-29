@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include "CADacomb/Geometry/SDF/SdfCurveEntry.h"
 #include "CADacomb/Geometry/SDF/SdfCurveFrame.h"
 #include "CADacomb/Geometry/SDF/SdfCurveGrid.h"
@@ -20,7 +19,7 @@ namespace CADacomb
 namespace CADacomb
 {
     // Structured curve set + user formula backing a CurveSdf node for buffer-driven GPU evaluation and CPU fallback.
-    class SdfCurveData
+    class SdfCurveData final
     {
       public:
         SdfCurveData();

@@ -5,7 +5,7 @@
 namespace CADacomb
 {
     // World-space ray used for intersection and picking queries.
-    class Ray
+    class Ray final
     {
       public:
         Ray();

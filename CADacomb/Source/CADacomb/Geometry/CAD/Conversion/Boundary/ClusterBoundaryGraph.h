@@ -14,7 +14,7 @@ namespace CADacomb
 namespace CADacomb::CAD
 {
     // Extracts shared corner vertices, boundary chains, and per-cluster loops from a triangulation clustering.
-    class ClusterBoundaryGraph
+    class ClusterBoundaryGraph final
     {
       public:
         ClusterBoundaryGraph();

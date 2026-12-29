@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include <string>
 
 namespace CADacomb
@@ -11,7 +10,7 @@ namespace CADacomb
 namespace CADacomb
 {
     // Emits a self-contained Lua snippet with a callable function generated from a Formula.
-    class FormulaLuaEmitter
+    class FormulaLuaEmitter final
     {
       public:
         FormulaLuaEmitter();

@@ -42,7 +42,7 @@ namespace Vulcant
 namespace CADacomb::Render
 {
     // Standalone deformable GPU SVO raycast renderer using a conforming tetrahedron cage proxy.
-    class SVOTetraRaycastRenderer
+    class SVOTetraRaycastRenderer final
     {
       public:
         explicit SVOTetraRaycastRenderer(Vulcant::VulcantDevice& deviceInput);

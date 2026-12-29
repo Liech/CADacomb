@@ -5,7 +5,7 @@
 namespace CADacomb::SceneGraph
 {
     // Female zero-dimensional Base connector; relative transforms are stored on PortConnection::localOffset.
-    class BasePort : public Port
+    class BasePort final : public Port
     {
       public:
         BasePort();

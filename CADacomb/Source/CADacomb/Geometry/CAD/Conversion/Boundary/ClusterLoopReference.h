@@ -5,7 +5,7 @@
 namespace CADacomb::CAD
 {
     // Directed reference to a shared ClusterBoundaryChain within a cluster's boundary loop.
-    class ClusterLoopReference
+    class ClusterLoopReference final
     {
       public:
         ClusterLoopReference();

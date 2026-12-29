@@ -15,7 +15,7 @@ namespace CADacomb::VectorGraphics
     class VectorText;
 
     // Serializes a VectorGraphics document to standard SVG XML text or files.
-    class SvgWriter
+    class SvgWriter final
     {
       public:
         SvgWriter();

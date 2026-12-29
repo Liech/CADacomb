@@ -14,7 +14,7 @@ namespace CADacomb::CAD
     class Shape;
 
     // Converts a triangulation clustering into a stitched CAD Shape using the Kernel interface.
-    class ClusterToCadConverter
+    class ClusterToCadConverter final
     {
       public:
         ClusterToCadConverter();

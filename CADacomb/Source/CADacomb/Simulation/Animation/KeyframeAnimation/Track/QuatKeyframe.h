@@ -5,7 +5,7 @@
 namespace CADacomb::Animation
 {
     // Timed quaternion keyframe used for rotation animation tracks.
-    class QuatKeyframe
+    class QuatKeyframe final
     {
       public:
         QuatKeyframe();

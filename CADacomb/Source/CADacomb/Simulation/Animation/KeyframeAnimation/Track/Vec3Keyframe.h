@@ -5,7 +5,7 @@
 namespace CADacomb::Animation
 {
     // Timed 3D vector keyframe used for translation and scale animation tracks.
-    class Vec3Keyframe
+    class Vec3Keyframe final
     {
       public:
         Vec3Keyframe();

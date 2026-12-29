@@ -8,7 +8,7 @@
 namespace CADacomb::Animation
 {
     // Single named joint node in a Skeleton hierarchy, storing rest pose and inverse bind matrix.
-    class Joint
+    class Joint final
     {
       public:
         Joint();

@@ -14,7 +14,7 @@
 namespace CADacomb
 {
     // Thread-local RAII progress bar supporting nested steps, thread-safe increments, and GUID-based external querying and cancellation.
-    class ProgressBar
+    class ProgressBar final
     {
       public:
         ProgressBar(size_t maxProgress, const std::string& message);

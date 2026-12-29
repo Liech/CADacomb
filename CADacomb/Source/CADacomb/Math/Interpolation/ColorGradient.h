@@ -11,7 +11,7 @@
 namespace CADacomb::Interpolation
 {
     // Maps a position (usually 0-1) to a Color. The curve shapes the transition between stops, the color space decides how the colors are blended.
-    class ColorGradient
+    class ColorGradient final
     {
       public:
         ColorGradient();

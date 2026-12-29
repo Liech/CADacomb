@@ -10,7 +10,7 @@ namespace CADacomb
 
 namespace CADacomb
 {
-    class SVOResult
+    class SVOResult final
     {
       public:
         SVOResult();

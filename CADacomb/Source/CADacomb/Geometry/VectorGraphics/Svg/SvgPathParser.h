@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include <glm/glm.hpp>
 #include <string>
 #include <vector>
@@ -14,7 +13,7 @@ namespace CADacomb::VectorGraphics
 namespace CADacomb::VectorGraphics
 {
     // Parses SVG path data strings and numeric token lists into VectorPath geometry.
-    class SvgPathParser
+    class SvgPathParser final
     {
       public:
         SvgPathParser();

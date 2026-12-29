@@ -23,7 +23,7 @@ class SmFace;
 
 namespace CADacomb::CAD
 {
-    class StepWriterSm
+    class StepWriterSm final
     {
       public:
         StepWriterSm();

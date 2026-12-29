@@ -7,7 +7,7 @@
 namespace CADacomb::VectorGraphics
 {
     // Visual style properties (fill, stroke, fill rule, opacity) for a vector element.
-    class VectorStyle
+    class VectorStyle final
     {
       public:
         VectorStyle();

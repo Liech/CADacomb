@@ -24,7 +24,7 @@
 
 namespace CADacomb
 {
-    class SVOLandscapeGenerator
+    class SVOLandscapeGenerator final
     {
       public:
         SVOLandscapeGenerator();
@@ -47,12 +47,7 @@ namespace CADacomb
                                                            const glm::dvec3&      worldOffset = glm::dvec3(0.0),
                                                            const glm::dvec3&      worldSize   = glm::dvec3(1.0));
 
-        static void evaluateDensityBlock(const glm::ivec3&      blockMin,
-                                         uint32_t               blockSize,
-                                         double                 volumeHeight,
-                                         const LandscapeConfig& config,
-                                         const glm::dvec3&      worldOffset,
-                                         double*                outDensities);
+        static void evaluateDensityBlock(const glm::ivec3& blockMin, uint32_t blockSize, double volumeHeight, const LandscapeConfig& config, const glm::dvec3& worldOffset, double* outDensities);
 
         template<typename T = bool>
         static std::unique_ptr<SVO<T>> generateSVO(uint32_t                dimension,
@@ -78,13 +73,7 @@ namespace CADacomb
         static double   grad(uint32_t hash, double x, double y, double z);
         static double   fade(double t);
         static double   lerp(double a, double b, double t);
-        static void     addPerlinOctaveBlock(const glm::ivec3& blockMin,
-                                             uint32_t          blockSize,
-                                             const glm::dvec3& worldOffset,
-                                             double            freq,
-                                             double            weight,
-                                             uint32_t          seed,
-                                             double*           outValues);
+        static void     addPerlinOctaveBlock(const glm::ivec3& blockMin, uint32_t blockSize, const glm::dvec3& worldOffset, double freq, double weight, uint32_t seed, double* outValues);
 
         template<typename T>
         static void fillChunkGridRecursive(std::vector<T>&        grid,

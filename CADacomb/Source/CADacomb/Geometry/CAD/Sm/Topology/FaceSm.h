@@ -8,7 +8,7 @@ class SmFace;
 
 namespace CADacomb::CAD
 {
-    class FaceSm : public Face
+    class FaceSm final : public Face
     {
       public:
         FaceSm(const std::shared_ptr<SmBrep>& brepInput, SmFace* faceInput, Orientation orientationInput);

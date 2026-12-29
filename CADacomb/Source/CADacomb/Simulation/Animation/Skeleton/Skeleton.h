@@ -11,7 +11,7 @@ namespace CADacomb::Animation
     class SkeletonPose;
 
     // Geometry-agnostic joint hierarchy supporting keyframe, procedural, and physics-driven poses.
-    class Skeleton
+    class Skeleton final
     {
       public:
         Skeleton();

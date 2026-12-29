@@ -11,7 +11,7 @@ namespace CADacomb
 namespace CADacomb::CAD
 {
     // Fits a best-fit plane to a triangle cluster and measures its maximum vertex deviation.
-    class PlanarSurfaceFit
+    class PlanarSurfaceFit final
     {
       public:
         PlanarSurfaceFit();

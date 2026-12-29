@@ -5,7 +5,7 @@
 namespace CADacomb::SceneGraph
 {
     // Female zero-dimensional Base port holding a fixed local transformation matrix for one connection.
-    class FixedPort : public Port
+    class FixedPort final : public Port
     {
       public:
         FixedPort();

@@ -9,7 +9,7 @@
 namespace CADacomb
 {
     // CPU implementation of SdfToTriangulationConverter using Lua formula evaluation and SurfaceNets.
-    class CpuSdfToTriangulationConverter : public SdfToTriangulationConverter
+    class CpuSdfToTriangulationConverter final : public SdfToTriangulationConverter
     {
       public:
         CpuSdfToTriangulationConverter();

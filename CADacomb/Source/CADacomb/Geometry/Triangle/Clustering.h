@@ -10,7 +10,7 @@ namespace CADacomb
     class Triangulation;
     class HalfEdgeMesh;
 
-    class Clustering
+    class Clustering final
     {
       public:
         Clustering();
@@ -25,7 +25,7 @@ namespace CADacomb
 
       private:
         static std::vector<std::vector<size_t>> cluster(const Triangulation&,
-                                                        const std::map<std::pair<size_t, size_t>, std::vector<size_t>>& adjacency,
+                                                        const std::map<std::pair<size_t, size_t>, std::vector<size_t>>&                       adjacency,
                                                         std::function<bool(size_t currentIndex, size_t candidateIndex, const Triangulation&)> growFunction);
         static std::vector<std::vector<size_t>> splitCluster(const Triangulation&,
                                                              const std::map<std::pair<size_t, size_t>, std::vector<size_t>>& adjacency,

@@ -9,7 +9,7 @@
 
 namespace CADacomb::CAD
 {
-    class StepDocument
+    class StepDocument final
     {
       public:
         StepDocument();

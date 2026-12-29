@@ -14,7 +14,7 @@ namespace CADacomb::Interpolation
 namespace CADacomb::Interpolation
 {
     // Indexed lookup table mapping integer indices to linear RGBA Colors.
-    class ColorTable
+    class ColorTable final
     {
       public:
         ColorTable();

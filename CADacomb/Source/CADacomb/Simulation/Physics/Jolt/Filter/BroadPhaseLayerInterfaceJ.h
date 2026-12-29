@@ -6,7 +6,7 @@
 namespace CADacomb::Physics
 {
     // Maps Jolt object layers to broad-phase collision layers.
-    class BroadPhaseLayerInterfaceJ : public JPH::BroadPhaseLayerInterface
+    class BroadPhaseLayerInterfaceJ final : public JPH::BroadPhaseLayerInterface
     {
       public:
         BroadPhaseLayerInterfaceJ();

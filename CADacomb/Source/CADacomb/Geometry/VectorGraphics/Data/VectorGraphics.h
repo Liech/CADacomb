@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include <cstddef>
 #include <glm/glm.hpp>
 #include <memory>
@@ -15,7 +14,7 @@ namespace CADacomb::VectorGraphics
 namespace CADacomb::VectorGraphics
 {
     // Headless 2D vector graphic document in Y-down coordinates containing ordered vector elements.
-    class VectorGraphics
+    class VectorGraphics final
     {
       public:
         VectorGraphics();

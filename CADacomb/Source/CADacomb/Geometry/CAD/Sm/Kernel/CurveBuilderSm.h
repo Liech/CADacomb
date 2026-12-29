@@ -7,7 +7,7 @@ class SmCurve;
 namespace CADacomb::CAD
 {
     // SMLib-backed builder for 3D lines, polylines, rectangles, circles, and freeform 3D B-Spline curves.
-    class CurveBuilderSm : public CurveBuilder
+    class CurveBuilderSm final : public CurveBuilder
     {
       public:
         CurveBuilderSm();

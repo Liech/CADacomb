@@ -8,7 +8,7 @@ class SmEdge;
 
 namespace CADacomb::CAD
 {
-    class EdgeSm : public Edge
+    class EdgeSm final : public Edge
     {
       public:
         EdgeSm(const std::shared_ptr<SmBrep>& brepInput, SmEdge* edgeInput, Orientation orientationInput);

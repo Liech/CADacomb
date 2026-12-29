@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include <glm/glm.hpp>
 #include <map>
 #include <string>
@@ -14,7 +13,7 @@ namespace CADacomb::VectorGraphics
 namespace CADacomb::VectorGraphics
 {
     // Parses SVG style attributes, colors, and 2D transform matrices.
-    class SvgStyleParser
+    class SvgStyleParser final
     {
       public:
         SvgStyleParser();

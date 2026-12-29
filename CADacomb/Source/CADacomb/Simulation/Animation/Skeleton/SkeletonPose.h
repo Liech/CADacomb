@@ -11,7 +11,7 @@ namespace CADacomb::Animation
     class Skeleton;
 
     // Mutable per-joint local pose state that can be driven by clips, procedural solvers, or physics.
-    class SkeletonPose
+    class SkeletonPose final
     {
       public:
         SkeletonPose();

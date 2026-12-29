@@ -1,8 +1,8 @@
 ﻿#pragma once
 
-#include "CADacomb/Texture/Texture.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorFillRule.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/VectorGraphics.h"
+#include "CADacomb/Texture/Texture.h"
 
 #include <cstdint>
 #include <glm/glm.hpp>
@@ -14,7 +14,7 @@ namespace CADacomb::VectorGraphics
     class VectorPath;
 
     // Software scanline rasterizer converting a VectorGraphics document into an RGBA8 Texture.
-    class VectorGraphicsRasterizer
+    class VectorGraphicsRasterizer final
     {
       public:
         VectorGraphicsRasterizer();

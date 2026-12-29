@@ -6,7 +6,7 @@ namespace CADacomb
 {
     class Triangulation;
 
-    class BaseShapeGenerator
+    class BaseShapeGenerator final
     {
       public:
         static Triangulation cube();

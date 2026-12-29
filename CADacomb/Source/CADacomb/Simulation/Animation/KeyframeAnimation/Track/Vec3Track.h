@@ -9,7 +9,7 @@
 namespace CADacomb::Animation
 {
     // Keyframed 3D vector track with time-based sampling and interpolation.
-    class Vec3Track
+    class Vec3Track final
     {
       public:
         Vec3Track();

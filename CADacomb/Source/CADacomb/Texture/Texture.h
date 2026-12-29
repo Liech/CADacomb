@@ -13,7 +13,7 @@
 namespace CADacomb::Texture
 {
     // Headless RGBA8 2D texture with stb image I/O (PNG, JPG, TGA, BMP) and optional 2D color grid conversion.
-    class Texture
+    class Texture final
     {
       public:
         Texture();

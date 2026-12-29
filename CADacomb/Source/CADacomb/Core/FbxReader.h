@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include <cstddef>
 #include <cstdint>
 #include <glm/glm.hpp>
@@ -40,7 +39,7 @@ struct ufbx_transform;
 namespace CADacomb::IO
 {
     // Loads FBX files and memory buffers into CADacomb representations using ufbx.
-    class FbxReader
+    class FbxReader final
     {
       public:
         FbxReader();

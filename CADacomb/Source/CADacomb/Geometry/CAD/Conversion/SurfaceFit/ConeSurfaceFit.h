@@ -11,7 +11,7 @@ namespace CADacomb
 namespace CADacomb::CAD
 {
     // Fits a circular cone frustum to a triangle cluster and measures its maximum normal deviation.
-    class ConeSurfaceFit
+    class ConeSurfaceFit final
     {
       public:
         ConeSurfaceFit();

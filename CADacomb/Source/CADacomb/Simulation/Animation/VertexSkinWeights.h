@@ -6,7 +6,7 @@
 namespace CADacomb::Animation
 {
     // Up to four joint indices and normalized weights describing skeletal influence on a single vertex.
-    class VertexSkinWeights
+    class VertexSkinWeights final
     {
       public:
         VertexSkinWeights();

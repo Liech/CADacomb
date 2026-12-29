@@ -40,7 +40,7 @@ namespace Vulcant
 namespace CADacomb::Render
 {
     // Standalone GPU SVO raycast renderer using modular Slang shaders, coarse beam prepass, and proxy volume rasterization.
-    class SVORaycastRenderer
+    class SVORaycastRenderer final
     {
       public:
         explicit SVORaycastRenderer(Vulcant::VulcantDevice& deviceInput);

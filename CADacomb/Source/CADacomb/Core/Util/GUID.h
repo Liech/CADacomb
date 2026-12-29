@@ -8,7 +8,7 @@
 namespace CADacomb
 {
     // 128-bit globally unique identifier stored as 16 raw bytes with string and byte conversions.
-    class GUID
+    class GUID final
     {
       public:
         GUID();

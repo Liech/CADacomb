@@ -8,7 +8,7 @@ class SmBrep;
 
 namespace CADacomb::CAD
 {
-    class SolidSm : public Solid
+    class SolidSm final : public Solid
     {
       public:
         SolidSm(SmBrep* brepInput);

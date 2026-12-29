@@ -13,7 +13,7 @@ namespace CADacomb::CAD
     class Shape;
 
     // Converts each triangle of a Triangulation into an individual planar CAD face and stitches them.
-    class NaiveMeshToCadConverter
+    class NaiveMeshToCadConverter final
     {
       public:
         NaiveMeshToCadConverter();

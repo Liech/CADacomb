@@ -7,7 +7,7 @@ class SmBrep;
 namespace CADacomb::CAD
 {
     // SMLib-backed topological, boolean, and face extrusion operations.
-    class ShapeOperationsSm : public ShapeOperations
+    class ShapeOperationsSm final : public ShapeOperations
     {
       public:
         ShapeOperationsSm();

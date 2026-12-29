@@ -6,7 +6,7 @@
 namespace CADacomb::Physics
 {
     // Filters collisions between static and dynamic Jolt object layers.
-    class ObjectLayerPairFilterJ : public JPH::ObjectLayerPairFilter
+    class ObjectLayerPairFilterJ final : public JPH::ObjectLayerPairFilter
     {
       public:
         ObjectLayerPairFilterJ();

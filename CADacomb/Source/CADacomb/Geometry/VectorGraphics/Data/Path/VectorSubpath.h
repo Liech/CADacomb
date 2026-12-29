@@ -13,7 +13,7 @@ namespace CADacomb::VectorGraphics
 namespace CADacomb::VectorGraphics
 {
     // Contiguous 2D contour made of line and cubic Bezier segments, either open or closed.
-    class VectorSubpath
+    class VectorSubpath final
     {
       public:
         VectorSubpath();

@@ -5,7 +5,7 @@
 namespace CADacomb::VectorGraphics
 {
     // Axis-aligned 2D bounding box in vector document space.
-    class VectorBounds
+    class VectorBounds final
     {
       public:
         VectorBounds();

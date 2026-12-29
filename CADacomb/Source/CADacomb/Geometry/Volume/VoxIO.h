@@ -19,7 +19,7 @@ namespace CADacomb::Interpolation
 namespace CADacomb
 {
     // Reads and writes MagicaVoxel (.vox) files using opengametools (ogt_vox.h).
-    class VoxIO
+    class VoxIO final
     {
       public:
         VoxIO();

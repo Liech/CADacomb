@@ -4,7 +4,7 @@
 
 namespace CADacomb::CAD
 {
-    class StepLoopEntrySm
+    class StepLoopEntrySm final
     {
       public:
         StepLoopEntrySm();

@@ -1,9 +1,9 @@
 ﻿#pragma once
 
+#include "CADacomb/Core/Util/AABB3.h"
+#include "CADacomb/Geometry/SDF/SdfCurveData.h"
 #include "CADacomb/Math/Formula/Formula.h"
 #include "CADacomb/Math/Interpolation/Gradient.h"
-#include "CADacomb/Geometry/SDF/SdfCurveData.h"
-#include "CADacomb/Core/Util/AABB3.h"
 
 #include <cstddef>
 #include <glm/glm.hpp>
@@ -16,7 +16,7 @@
 namespace CADacomb
 {
     // Signed Distance Field defined by a 3D-to-1D Formula, local AABB bounds, smoothness, and optional scalar, gradient, and CSG child SDF bins.
-    class Sdf
+    class Sdf final
     {
       public:
         Sdf();

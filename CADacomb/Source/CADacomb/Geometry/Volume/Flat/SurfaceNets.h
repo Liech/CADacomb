@@ -12,7 +12,7 @@ namespace CADacomb
 
 namespace CADacomb
 {
-    class SurfaceNets
+    class SurfaceNets final
     {
       public:
         SurfaceNets();

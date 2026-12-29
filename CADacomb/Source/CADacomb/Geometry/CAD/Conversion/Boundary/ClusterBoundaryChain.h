@@ -7,7 +7,7 @@
 namespace CADacomb::CAD
 {
     // Represents a shared boundary polyline chain between two clusters (or a cluster and open boundary).
-    class ClusterBoundaryChain
+    class ClusterBoundaryChain final
     {
       public:
         ClusterBoundaryChain();

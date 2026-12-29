@@ -5,7 +5,7 @@
 namespace CADacomb::Physics
 {
     // Builds a volumetric soft body by voxelizing the mesh interior into tetrahedral volume cells and binding the surface mesh to the interior lattice.
-    class VolumetricSoftBodyBuilderJ : public SoftBodyBuilderJ
+    class VolumetricSoftBodyBuilderJ final : public SoftBodyBuilderJ
     {
       public:
         VolumetricSoftBodyBuilderJ();

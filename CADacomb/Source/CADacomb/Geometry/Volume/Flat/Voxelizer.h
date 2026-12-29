@@ -11,7 +11,7 @@ namespace CADacomb
 
 namespace CADacomb
 {
-    class Voxelizer
+    class Voxelizer final
     {
       public:
         Voxelizer();

@@ -4,7 +4,7 @@ namespace CADacomb::Interpolation
 {
     // A value pinned to a position on the gradient axis.
     template<typename T>
-    class GradientStop
+    class GradientStop final
     {
       public:
         GradientStop();

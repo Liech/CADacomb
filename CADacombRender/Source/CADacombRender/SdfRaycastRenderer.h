@@ -33,7 +33,7 @@ namespace Vulcant
 namespace CADacomb::Render
 {
     // GPU sphere-tracing renderer for CADacomb::Sdf using runtime-compiled Slang shaders and buffer-driven curve grids.
-    class SdfRaycastRenderer
+    class SdfRaycastRenderer final
     {
       public:
         explicit SdfRaycastRenderer(Vulcant::VulcantDevice& deviceInput);

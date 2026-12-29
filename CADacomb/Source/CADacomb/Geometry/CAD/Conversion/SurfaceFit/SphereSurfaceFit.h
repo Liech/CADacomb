@@ -11,7 +11,7 @@ namespace CADacomb
 namespace CADacomb::CAD
 {
     // Fits a sphere to a triangle cluster and measures its maximum radial deviation.
-    class SphereSurfaceFit
+    class SphereSurfaceFit final
     {
       public:
         SphereSurfaceFit();

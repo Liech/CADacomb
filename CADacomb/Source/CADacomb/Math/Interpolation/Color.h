@@ -10,7 +10,7 @@
 namespace CADacomb::Interpolation
 {
     // RGBA color in linear float space, components in [0,1]. Blending happens in a selectable color space.
-    class Color
+    class Color final
     {
       public:
         Color();

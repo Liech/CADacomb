@@ -8,7 +8,7 @@
 
 namespace CADacomb
 {
-    class Triangulation
+    class Triangulation final
     {
       public:
         Triangulation();

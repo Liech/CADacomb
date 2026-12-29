@@ -15,7 +15,7 @@ namespace CADacomb::Animation
     class Skeleton;
 
     // Decoupled keyframe animation clip targeting joints by name and evaluating into a SkeletonPose.
-    class AnimationClip
+    class AnimationClip final
     {
       public:
         AnimationClip();

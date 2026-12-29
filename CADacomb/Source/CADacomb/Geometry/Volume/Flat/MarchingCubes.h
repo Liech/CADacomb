@@ -6,7 +6,7 @@
 
 namespace CADacomb
 {
-    class MarchingCubes
+    class MarchingCubes final
     {
       public:
         MarchingCubes();

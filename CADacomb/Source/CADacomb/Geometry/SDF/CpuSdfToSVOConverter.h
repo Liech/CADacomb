@@ -9,7 +9,7 @@
 namespace CADacomb
 {
     // CPU implementation of SdfToSVOConverter using Lua formula evaluation and top-down octree pruning.
-    class CpuSdfToSVOConverter : public SdfToSVOConverter
+    class CpuSdfToSVOConverter final : public SdfToSVOConverter
     {
       public:
         CpuSdfToSVOConverter();

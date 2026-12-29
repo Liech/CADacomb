@@ -13,7 +13,7 @@ namespace CADacomb::Animation
 namespace CADacomb::Animation
 {
     // Named per-joint animation channel combining optional translation, rotation, and scale tracks.
-    class JointTrack
+    class JointTrack final
     {
       public:
         JointTrack();

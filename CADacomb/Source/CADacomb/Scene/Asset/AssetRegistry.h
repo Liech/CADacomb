@@ -16,7 +16,7 @@ namespace CADacomb::Scene
     class Asset;
 
     // Stores Assets and resolves GUID to Asset lookups with JSON serialization.
-    class AssetRegistry
+    class AssetRegistry final
     {
       public:
         AssetRegistry();

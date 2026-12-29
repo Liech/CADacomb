@@ -8,7 +8,7 @@
 namespace CADacomb::VectorGraphics
 {
     // Hierarchical container grouping child VectorElement instances with a shared transform and style.
-    class VectorGroup : public VectorElement
+    class VectorGroup final : public VectorElement
     {
       public:
         VectorGroup();

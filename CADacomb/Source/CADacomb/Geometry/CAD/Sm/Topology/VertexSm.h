@@ -8,7 +8,7 @@ class SmVertex;
 
 namespace CADacomb::CAD
 {
-    class VertexSm : public Vertex
+    class VertexSm final : public Vertex
     {
       public:
         VertexSm(const std::shared_ptr<SmBrep>& brepInput, SmVertex* vertexInput);

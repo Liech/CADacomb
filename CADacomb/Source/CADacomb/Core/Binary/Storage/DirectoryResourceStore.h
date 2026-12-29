@@ -5,7 +5,7 @@
 namespace CADacomb
 {
     // Filesystem-backed ResourceStore writing raw payload files under a root directory.
-    class DirectoryResourceStore : public ResourceStore
+    class DirectoryResourceStore final : public ResourceStore
     {
       public:
         DirectoryResourceStore();

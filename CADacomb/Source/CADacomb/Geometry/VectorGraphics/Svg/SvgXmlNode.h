@@ -8,7 +8,7 @@
 namespace CADacomb::VectorGraphics
 {
     // Minimal XML element node used for zero-dependency SVG parsing.
-    class SvgXmlNode
+    class SvgXmlNode final
     {
       public:
         SvgXmlNode();

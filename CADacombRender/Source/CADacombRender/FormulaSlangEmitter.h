@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-
 #include <string>
 
 namespace CADacomb
@@ -11,7 +10,7 @@ namespace CADacomb
 namespace CADacomb::Render
 {
     // Emits a self-contained Slang snippet with a callable function generated from a Formula.
-    class FormulaSlangEmitter
+    class FormulaSlangEmitter final
     {
       public:
         FormulaSlangEmitter();

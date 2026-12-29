@@ -7,7 +7,7 @@
 namespace CADacomb
 {
     // In-memory ResourceStore backed by an unordered map for tests and transient snapshots.
-    class MemoryResourceStore : public ResourceStore
+    class MemoryResourceStore final : public ResourceStore
     {
       public:
         MemoryResourceStore();

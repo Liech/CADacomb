@@ -8,7 +8,7 @@
 namespace CADacomb
 {
     // Utility for writing triangle mesh geometry to STL streams and files.
-    class STLWriter
+    class STLWriter final
     {
       public:
         STLWriter();

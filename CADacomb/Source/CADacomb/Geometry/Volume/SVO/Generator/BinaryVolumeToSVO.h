@@ -15,7 +15,7 @@
 
 namespace CADacomb
 {
-    class BinaryVolumeToSVO
+    class BinaryVolumeToSVO final
     {
       public:
         BinaryVolumeToSVO();

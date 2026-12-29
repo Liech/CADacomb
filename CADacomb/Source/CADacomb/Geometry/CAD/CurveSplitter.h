@@ -14,7 +14,7 @@ namespace CADacomb::CAD
 {
     // Splits a SplineSampler into contiguous sub-curves by fixed count or arc-length distance,
     // optionally scaled by a Gradient along the curve parameter.
-    class CurveSplitter
+    class CurveSplitter final
     {
       public:
         static constexpr double minimumStepLength = 1e-4;

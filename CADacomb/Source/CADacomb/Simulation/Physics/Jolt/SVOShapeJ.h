@@ -15,7 +15,7 @@
 namespace CADacomb::Physics
 {
     // Custom Jolt shape backed directly by a live SVO<bool> octree without triangle conversion.
-    class SVOShapeJ : public JPH::Shape
+    class SVOShapeJ final : public JPH::Shape
     {
       public:
         JPH_OVERRIDE_NEW_DELETE

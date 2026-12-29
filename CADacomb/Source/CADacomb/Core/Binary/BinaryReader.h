@@ -8,7 +8,7 @@
 namespace CADacomb
 {
     // Reads trivially copyable values in their native byte layout. Vectors are filled element-wise up to their current size.
-    class BinaryReader
+    class BinaryReader final
     {
       public:
         explicit BinaryReader(std::istream& stream);

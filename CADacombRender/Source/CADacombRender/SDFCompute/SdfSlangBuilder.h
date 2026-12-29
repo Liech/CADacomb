@@ -24,7 +24,7 @@ namespace CADacomb
 namespace CADacomb::Render
 {
     // Emits Slang SDF evaluation code and collects GPU input buffers for a CADacomb::Sdf tree.
-    class SdfSlangBuilder
+    class SdfSlangBuilder final
     {
       public:
         static constexpr uint32_t kBindingCount = 9u;

@@ -14,7 +14,7 @@ namespace CADacomb
 namespace CADacomb
 {
     // Engine-agnostic octree collision queries for pruning and visiting solid SVO leaf boxes and their persistent node IDs.
-    class SVOColliderQuery
+    class SVOColliderQuery final
     {
       public:
         SVOColliderQuery();

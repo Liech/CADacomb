@@ -8,7 +8,7 @@ class SmBrep;
 
 namespace CADacomb::CAD
 {
-    class CompoundSm : public Compound
+    class CompoundSm final : public Compound
     {
       public:
         CompoundSm(const std::vector<std::shared_ptr<SmBrep>>& brepsInput);

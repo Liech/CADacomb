@@ -11,7 +11,7 @@ namespace CADacomb::SceneGraph
     class Port;
 
     // Factory creating concrete Port instances by class name, pre-populated with built-in ports.
-    class PortFactory
+    class PortFactory final
     {
       public:
         PortFactory();

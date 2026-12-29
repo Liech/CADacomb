@@ -13,7 +13,7 @@ namespace CADacomb
 {
     const int64_t SafeNull = -1;
 
-    class HalfEdgeMesh
+    class HalfEdgeMesh final
     {
       public:
         std::vector<Vertex>   vertices;
