@@ -1,4 +1,4 @@
-﻿#include "CADacombRender/SDFRaycast/SdfRaycastParams.h"
+﻿#include "CADacombRender/SdfRaycastParams.h"
 
 #include <glm/gtc/matrix_inverse.hpp>
 

@@ -1,9 +1,8 @@
-﻿#include "CADacombRender/SDFRaycast/SdfRaycastRenderer.h"
+﻿#include "CADacombRender/SdfRaycastRenderer.h"
 
 #include "CADacomb/Core/Util/AABB3.h"
 #include "CADacomb/Geometry/SDF/Sdf.h"
 #include "Vulcant/Interface/Graphic/VulcantCullMode.h"
-#include "Vulcant/Toolkit/SceneData.h"
 #include "Vulcant/Interface/Graphic/VulcantFrontFace.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicCommand.h"
 #include "Vulcant/Interface/Graphic/VulcantGraphicPipeline.h"
@@ -15,6 +14,7 @@
 #include "Vulcant/Interface/VulcantComputeCommand.h"
 #include "Vulcant/Interface/VulcantDevice.h"
 #include "Vulcant/Interface/VulcantShader.h"
+#include "Vulcant/Toolkit/SceneData.h"
 
 #include <algorithm>
 #include <array>
@@ -789,7 +789,8 @@ namespace CADacomb::Render
         void clearTestTargets(Vulcant::VulcantDevice& device, Vulcant::VulcantImage& color, Vulcant::VulcantImage& normal, Vulcant::VulcantImage& depth)
         {
             auto clearVert = device.createSlangShader("[shader(\"vertex\")] float4 main(uint id : SV_VertexID) : SV_Position { return float4(0.0, 0.0, 0.0, 1.0); }");
-            auto clearFrag = device.createSlangShader("struct O { float4 c : SV_Target0; float4 n : SV_Target1; }; [shader(\"fragment\")] O main() { O o; o.c = float4(0.0); o.n = float4(0.0, 0.0, 0.0, 1.0); return o; }");
+            auto clearFrag = device.createSlangShader(
+              "struct O { float4 c : SV_Target0; float4 n : SV_Target1; }; [shader(\"fragment\")] O main() { O o; o.c = float4(0.0); o.n = float4(0.0, 0.0, 0.0, 1.0); return o; }");
             Vulcant::VulcantRasterizationConfig cfg;
             cfg.setClear(true);
             auto pipe = device.createVulcanGraphicPipeline({ clearFrag.get(), clearVert.get() }, { &color, &normal }, &depth, nullptr, cfg);
@@ -851,13 +852,17 @@ namespace CADacomb::Render
         CADacomb::SdfCurveEntry c0;
         c0.length      = 1.0;
         c0.globalStart = 0.0;
-        c0.frames      = { { glm::dvec3(0.0, -0.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 0.0 },
-                           { glm::dvec3(0.0, 0.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 1.0 } };
+        c0.frames      = {
+            { glm::dvec3(0.0, -0.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 0.0 },
+            { glm::dvec3(0.0,  0.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 1.0 }
+        };
         CADacomb::SdfCurveEntry c1;
         c1.length      = 1.0;
         c1.globalStart = 1.0;
-        c1.frames      = { { glm::dvec3(0.0, 0.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 0.0 },
-                           { glm::dvec3(0.0, 1.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 1.0 } };
+        c1.frames      = {
+            { glm::dvec3(0.0, 0.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 0.0 },
+            { glm::dvec3(0.0, 1.5, 0.0), glm::dvec3(1.0, 0.0, 0.0), glm::dvec3(0.0, 0.0, 1.0), 1.0 }
+        };
         curveData.setCurves({ c0, c1 });
         curveData.setTotalLength(2.0);
 
@@ -914,13 +919,20 @@ namespace CADacomb::Render
         clearTestTargets(device, *mainColor, *mainNormal, *mainDepth);
         renderer.render(*lowColor, *lowNormal, *lowDepth, makeTestSceneData(glm::vec3(0.0f, 0.0f, 3.0f), lowRes), sdf.getAABB(), glm::dmat4(1.0), glm::vec3(0.8f));
 
-        auto compVert = device.createSlangShader("struct VI { float3 p : POSITION; }; struct VO { float4 pos : SV_Position; float2 uv : TEXCOORD0; }; [shader(\"vertex\")] VO main(VI i) { VO o; o.pos = float4(i.p.xy, 0.0, 1.0); o.uv = i.p.xy * 0.5 + 0.5; return o; }");
-        auto compFrag = device.createSlangShader("[[vk::binding(0,0)]] Sampler2D lc; [[vk::binding(1,0)]] Sampler2D ln; struct FI { float4 pos : SV_Position; float2 uv : TEXCOORD0; }; struct FO { float4 c : SV_Target0; float4 n : SV_Target1; float d : SV_Depth; }; [shader(\"fragment\")] FO main(FI i) { float4 c = lc.SampleLevel(i.uv, 0.0); float4 n = ln.SampleLevel(i.uv, 0.0); if (c.a < 0.5) { discard; } FO o; o.c = float4(c.rgb, 1.0); o.n = float4(n.rgb, 1.0); o.d = n.a; return o; }");
+        auto compVert = device.createSlangShader("struct VI { float3 p : POSITION; }; struct VO { float4 pos : SV_Position; float2 uv : TEXCOORD0; }; [shader(\"vertex\")] VO main(VI i) { VO o; o.pos "
+                                                 "= float4(i.p.xy, 0.0, 1.0); o.uv = i.p.xy * 0.5 + 0.5; return o; }");
+        auto compFrag = device.createSlangShader("[[vk::binding(0,0)]] Sampler2D lc; [[vk::binding(1,0)]] Sampler2D ln; struct FI { float4 pos : SV_Position; float2 uv : TEXCOORD0; }; struct FO { "
+                                                 "float4 c : SV_Target0; float4 n : SV_Target1; float d : SV_Depth; }; [shader(\"fragment\")] FO main(FI i) { float4 c = lc.SampleLevel(i.uv, 0.0); "
+                                                 "float4 n = ln.SampleLevel(i.uv, 0.0); if (c.a < 0.5) { discard; } FO o; o.c = float4(c.rgb, 1.0); o.n = float4(n.rgb, 1.0); o.d = n.a; return o; }");
         Vulcant::VulcantRasterizationConfig compCfg;
         compCfg.setCullMode(Vulcant::VulcantCullMode::None);
         compCfg.setClear(false);
         auto compPipe = device.createVulcanGraphicPipeline({ compFrag.get(), compVert.get() }, { mainColor.get(), mainNormal.get() }, mainDepth.get(), nullptr, compCfg);
-        auto compSet  = device.createSet({ { lowColor->asResource(), lowNormal->asResource() } }, *compFrag);
+        auto compSet  = device.createSet(
+          {
+            { lowColor->asResource(), lowNormal->asResource() }
+        },
+          *compFrag);
 
         const std::array<glm::vec3, 3> tri = { glm::vec3(-1.0f, -1.0f, 0.0f), glm::vec3(3.0f, -1.0f, 0.0f), glm::vec3(-1.0f, 3.0f, 0.0f) };
         auto                           vb  = device.createVertexBuffer(tri.size(), sizeof(glm::vec3), false);

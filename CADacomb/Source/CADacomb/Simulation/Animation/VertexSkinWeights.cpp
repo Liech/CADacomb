@@ -1,4 +1,4 @@
-﻿#include "CADacomb/Simulation/Animation/Skinning/VertexSkinWeights.h"
+﻿#include "CADacomb/Simulation/Animation/VertexSkinWeights.h"
 
 namespace CADacomb::Animation
 {

@@ -1,7 +1,7 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/CAD/Interface/Types/CurveType.h"
-#include "CADacomb/Geometry/CAD/Interface/Types/Orientation.h"
+#include "CADacomb/Geometry/CAD/Interface/CurveType.h"
+#include "CADacomb/Geometry/CAD/Interface/Orientation.h"
 #include "Shape.h"
 #include <memory>
 

@@ -1,7 +1,7 @@
 ﻿#include "SVOLandscapeGenerator.h"
 
-#include <algorithm>
 #include "CADacomb/Geometry/Triangle/Triangulation.h"
+#include <algorithm>
 #include <cmath>
 
 namespace CADacomb
@@ -154,13 +154,7 @@ namespace CADacomb
         return density;
     }
 
-    void SVOLandscapeGenerator::addPerlinOctaveBlock(const glm::ivec3& blockMin,
-                                                     uint32_t          blockSize,
-                                                     const glm::dvec3& worldOffset,
-                                                     double            freq,
-                                                     double            weight,
-                                                     uint32_t          seed,
-                                                     double*           outValues)
+    void SVOLandscapeGenerator::addPerlinOctaveBlock(const glm::ivec3& blockMin, uint32_t blockSize, const glm::dvec3& worldOffset, double freq, double weight, uint32_t seed, double* outValues)
     {
         static constexpr double gradX[12] = { 1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 0.0, 0.0, 0.0, 0.0 };
         static constexpr double gradY[12] = { 1.0, 1.0, -1.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0, 1.0, -1.0 };
@@ -406,7 +400,7 @@ namespace CADacomb
             double yMin = static_cast<double>(blockMin.y) + worldOffset.y;
             if (yMin * invHeight < 0.9)
             {
-                const size_t count = static_cast<size_t>(blockSize) * blockSize * blockSize;
+                const size_t count             = static_cast<size_t>(blockSize) * blockSize * blockSize;
                 bool         anySolidCandidate = false;
                 for (size_t i = 0; i < count; i++)
                 {
@@ -419,7 +413,7 @@ namespace CADacomb
 
                 if (anySolidCandidate)
                 {
-                    double caveBuf[64];
+                    double              caveBuf[64];
                     std::vector<double> dynamicCaveBuf;
                     double*             caveValues = caveBuf;
                     if (count > 64)
@@ -680,7 +674,7 @@ namespace CADacomb
 }
 
 #ifdef ISTESTPROJECT
-#include "CADacomb/Geometry/Volume/SVO/Blocky/SVOBlockyTriangulation.h"
+#include "CADacomb/Geometry/Volume/SVO/SVOBlockyTriangulation.h"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 

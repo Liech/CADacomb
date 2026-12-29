@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/CAD/Curve/SplineSampler.h"
+#include "CADacomb/Geometry/CAD/SplineSampler.h"
 
 #include <cstddef>
 #include <vector>

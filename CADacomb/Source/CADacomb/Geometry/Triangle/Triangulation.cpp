@@ -3,8 +3,8 @@
 #include "CADacomb/Core/Binary/BinaryReader.h"
 #include "CADacomb/Core/Binary/BinaryWriter.h"
 #include "CADacomb/Core/Binary/base64.h"
-#include "CADacomb/Geometry/Triangle/Util/STLWriter.h"
 #include "CADacomb/Core/Util/ProgressBar.h"
+#include "CADacomb/Geometry/Triangle/STLWriter.h"
 #include <stl_reader.h>
 
 #include <sstream>

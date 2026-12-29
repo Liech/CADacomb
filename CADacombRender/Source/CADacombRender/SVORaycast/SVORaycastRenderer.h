@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacombRender/SVORaycast/Pipeline/SVORaycastParams.h"
+#include "CADacombRender/SVORaycast/SVORaycastParams.h"
 
 #include <cstdint>
 #include <glm/glm.hpp>

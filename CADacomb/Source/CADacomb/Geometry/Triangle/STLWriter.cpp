@@ -1,4 +1,4 @@
-﻿#include "CADacomb/Geometry/Triangle/Util/STLWriter.h"
+﻿#include "CADacomb/Geometry/Triangle/STLWriter.h"
 
 #include "CADacomb/Core/Binary/BinaryWriter.h"
 #include "CADacomb/Core/Util/ProgressBar.h"

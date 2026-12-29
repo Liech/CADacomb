@@ -1,8 +1,8 @@
-﻿#include "CADacomb/Geometry/VectorGraphics/Rasterizer/VectorGraphicsRasterizer.h"
+﻿#include "CADacomb/Geometry/VectorGraphics/VectorGraphicsRasterizer.h"
 
-#include "CADacomb/Geometry/VectorGraphics/Data/VectorGroup.h"
-#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
 #include "CADacomb/Geometry/VectorGraphics/Data/Path/VectorPath.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorBounds.h"
+#include "CADacomb/Geometry/VectorGraphics/Data/VectorGroup.h"
 
 #include <algorithm>
 #include <cmath>

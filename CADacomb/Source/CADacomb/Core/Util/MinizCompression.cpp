@@ -1,4 +1,4 @@
-﻿#include "CADacomb/Core/Util/Compression/MinizCompression.h"
+﻿#include "CADacomb/Core/Util/MinizCompression.h"
 
 #include <algorithm>
 #include <cstring>

@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/Core/Util/Compression/Compression.h"
+#include "CADacomb/Core/Util/Compression.h"
 
 namespace CADacomb
 {

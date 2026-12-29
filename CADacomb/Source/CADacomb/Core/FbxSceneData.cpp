@@ -1,10 +1,10 @@
-﻿#include "CADacomb/Core/IO/FbxSceneData.h"
+﻿#include "CADacomb/Core/FbxSceneData.h"
 
 #include "CADacomb/Geometry/Triangle/Triangulation.h"
 #include "CADacomb/Simulation/Animation/Skeleton/Skeleton.h"
-#include "CADacomb/Simulation/Animation/Skinning/TriangulationSkinning.h"
-#include "CADacomb/Texture/Mapping/TriangulationUVs.h"
+#include "CADacomb/Simulation/Animation/TriangulationSkinning.h"
 #include "CADacomb/Texture/Texture.h"
+#include "CADacomb/Texture/TriangulationUVs.h"
 
 namespace CADacomb::IO
 {

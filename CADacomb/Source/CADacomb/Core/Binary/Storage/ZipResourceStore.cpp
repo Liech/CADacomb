@@ -1,6 +1,6 @@
 ﻿#include "CADacomb/Core/Binary/Storage/ZipResourceStore.h"
 
-#include "CADacomb/Core/Util/Compression/MinizCompression.h"
+#include "CADacomb/Core/Util/MinizCompression.h"
 
 #include <filesystem>
 #include <fstream>

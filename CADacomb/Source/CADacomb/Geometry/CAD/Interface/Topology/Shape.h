@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/Geometry/CAD/Interface/Types/ShapeType.h"
+#include "CADacomb/Geometry/CAD/Interface/ShapeType.h"
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>

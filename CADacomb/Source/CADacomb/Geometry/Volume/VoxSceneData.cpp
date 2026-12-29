@@ -1,4 +1,4 @@
-﻿#include "CADacomb/Geometry/Volume/MagicaVox/VoxSceneData.h"
+﻿#include "CADacomb/Geometry/Volume/VoxSceneData.h"
 
 #include <utility>
 

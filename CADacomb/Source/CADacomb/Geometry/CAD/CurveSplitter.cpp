@@ -1,8 +1,8 @@
-﻿#include "CADacomb/Geometry/CAD/Curve/CurveSplitter.h"
+﻿#include "CADacomb/Geometry/CAD/CurveSplitter.h"
 
-#include <algorithm>
 #include "CADacomb/Geometry/CAD/Interface/Topology/Edge.h"
 #include "CADacomb/Math/Interpolation/Gradient.h"
+#include <algorithm>
 
 namespace CADacomb::CAD
 {

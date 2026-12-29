@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacomb/Simulation/Animation/Skinning/VertexSkinWeights.h"
+#include "CADacomb/Simulation/Animation/VertexSkinWeights.h"
 
 #include <cstddef>
 #include <glm/glm.hpp>

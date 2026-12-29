@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #include "CADacombRender/SDFCompute/SdfSlangBuilder.h"
-#include "CADacombRender/SDFRaycast/SdfRaycastParams.h"
+#include "CADacombRender/SdfRaycastParams.h"
 
 #include <glm/glm.hpp>
 #include <memory>
@@ -92,17 +92,17 @@ namespace CADacomb::Render
         SdfRaycastParams                                 raycastParams;
         const Vulcant::VulcantImage*                     lastColorTarget = nullptr;
         glm::ivec2                                       lastResolution{ 0, 0 };
-        size_t                                           numbersCapacity     = 0;
-        size_t                                           gradientHeaderCap   = 0;
-        size_t                                           gradientStopCap     = 0;
-        size_t                                           childTransformCap   = 0;
-        size_t                                           curveHeaderCap      = 0;
-        size_t                                           curveSegmentCap     = 0;
-        size_t                                           gridHeaderCap       = 0;
-        size_t                                           gridCellCap         = 0;
-        size_t                                           gridIndexCap        = 0;
+        size_t                                           numbersCapacity      = 0;
+        size_t                                           gradientHeaderCap    = 0;
+        size_t                                           gradientStopCap      = 0;
+        size_t                                           childTransformCap    = 0;
+        size_t                                           curveHeaderCap       = 0;
+        size_t                                           curveSegmentCap      = 0;
+        size_t                                           gridHeaderCap        = 0;
+        size_t                                           gridCellCap          = 0;
+        size_t                                           gridIndexCap         = 0;
         size_t                                           activeGridIndexCount = 0;
-        bool                                             lastFlipWinding     = false;
+        bool                                             lastFlipWinding      = false;
         std::string                                      lastFragmentShaderSource;
     };
 }

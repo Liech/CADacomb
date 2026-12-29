@@ -1,7 +1,7 @@
-﻿#include "CADacombRender/Formula/FormulaSlangEmitter.h"
+﻿#include "CADacombRender/FormulaSlangEmitter.h"
 
-#include <sstream>
 #include "CADacomb/Math/Formula/Formula.h"
+#include <sstream>
 
 namespace CADacomb::Render
 {

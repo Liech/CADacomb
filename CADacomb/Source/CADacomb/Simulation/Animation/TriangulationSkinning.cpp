@@ -1,4 +1,4 @@
-﻿#include "CADacomb/Simulation/Animation/Skinning/TriangulationSkinning.h"
+﻿#include "CADacomb/Simulation/Animation/TriangulationSkinning.h"
 
 namespace CADacomb::Animation
 {

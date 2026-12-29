@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "CADacombRender/SVORaycast/Pipeline/SVORaycastParams.h"
+#include "CADacombRender/SVORaycast/SVORaycastParams.h"
 #include "CADacombRender/SVORaycast/TetraProxy/GPUTetraVertex.h"
 #include "CADacombRender/SVORaycast/TetraProxy/GPUTetrahedron.h"
 #include "CADacombRender/SVORaycast/TetraProxy/TetraSurfaceVertex.h"

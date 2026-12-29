@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #include "CADacomb/Core/Binary/Storage/ResourceStore.h"
-#include "CADacomb/Core/Util/Compression/Compression.h"
+#include "CADacomb/Core/Util/Compression.h"
 
 #include <cstdint>
 #include <map>

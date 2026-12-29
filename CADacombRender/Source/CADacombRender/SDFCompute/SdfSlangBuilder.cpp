@@ -2,7 +2,7 @@
 
 #include "CADacomb/Geometry/SDF/Sdf.h"
 #include "CADacomb/Math/Interpolation/CurveInterpolator.h"
-#include "CADacombRender/Formula/FormulaSlangEmitter.h"
+#include "CADacombRender/FormulaSlangEmitter.h"
 
 #include <algorithm>
 #include <utility>
@@ -212,7 +212,7 @@ namespace CADacomb::Render
         std::vector<std::pair<size_t, size_t>> addRefs;
         std::vector<std::pair<size_t, size_t>> subRefs;
         std::vector<std::pair<size_t, size_t>> intRefs;
-        auto emitBin = [&](const std::map<std::string, std::pair<std::shared_ptr<CADacomb::Sdf>, glm::dmat4>>& bin, std::vector<std::pair<size_t, size_t>>& refs)
+        auto                                   emitBin = [&](const std::map<std::string, std::pair<std::shared_ptr<CADacomb::Sdf>, glm::dmat4>>& bin, std::vector<std::pair<size_t, size_t>>& refs)
         {
             refs.reserve(bin.size());
             for (const auto& [grandchildName, grandchildEntry] : bin)
@@ -462,7 +462,7 @@ float _sdfCsgCombine(float a, float b, float4 params)
         std::vector<std::pair<size_t, size_t>> addRefs;
         std::vector<std::pair<size_t, size_t>> subRefs;
         std::vector<std::pair<size_t, size_t>> intRefs;
-        auto emitRootBin = [&](const std::map<std::string, std::pair<std::shared_ptr<CADacomb::Sdf>, glm::dmat4>>& bin, std::vector<std::pair<size_t, size_t>>& refs)
+        auto                                   emitRootBin = [&](const std::map<std::string, std::pair<std::shared_ptr<CADacomb::Sdf>, glm::dmat4>>& bin, std::vector<std::pair<size_t, size_t>>& refs)
         {
             refs.reserve(bin.size());
             for (const auto& [childName, childEntry] : bin)
@@ -689,10 +689,10 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
             uint32_t                      curveBaseIdx = static_cast<uint32_t>(outInputs.curveHeaders.size());
             outInputs.curveSetCurveOffsets.push_back(curveBaseIdx);
 
-            const auto&  curves      = cd.getCurves();
-            const double invTotalLen = 1.0 / std::max(cd.getTotalLength(), 1e-6);
-            const double padBound    = cd.getPadding() + cd.getSmoothBlend();
-            const uint32_t curveCount = static_cast<uint32_t>(curves.size());
+            const auto&    curves      = cd.getCurves();
+            const double   invTotalLen = 1.0 / std::max(cd.getTotalLength(), 1e-6);
+            const double   padBound    = cd.getPadding() + cd.getSmoothBlend();
+            const uint32_t curveCount  = static_cast<uint32_t>(curves.size());
 
             for (size_t c = 0; c < curves.size(); c++)
             {
