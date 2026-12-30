@@ -205,7 +205,10 @@ namespace CADacomb::Render
     {
         beamDescriptorSet.reset();
         descriptorSet.reset();
+        maskPipeline.reset();
         pipeline.reset();
+        lastMaskTarget     = nullptr;
+        lastMaskResolution = { 0, 0 };
     }
 
     void SVORaycastRenderer::ensurePipeline(Vulcant::VulcantImage& colorTarget, Vulcant::VulcantImage& normalTarget, Vulcant::VulcantImage& depthTarget)
@@ -287,6 +290,7 @@ namespace CADacomb::Render
         raycastParams.beamTileSize  = beamTileSize;
         raycastParams.beamEnabled   = 1u;
         raycastParams.paletteSize   = paletteSize;
+        raycastParams.maskMode      = 0;
         raycastParamsUbo->uploadToGPU(&raycastParams, 1);
 
         glm::ivec3 beamGroups(static_cast<int>((beamWidth + 7u) / 8u), static_cast<int>((beamHeight + 7u) / 8u), 1);
@@ -300,6 +304,83 @@ namespace CADacomb::Render
         drawCmd->wait();
         drawCmd->startRecord();
         drawCmd->beginRendering(*pipeline);
+        drawCmd->setViewportAndScissor(glm::uvec2(targetRes.x, targetRes.y));
+        drawCmd->drawIndirect(*indirectBuffer, descriptorSet.get(), proxyVertexBuffer.get());
+        drawCmd->endRendering();
+        drawCmd->endRecord();
+        drawCmd->runAsync();
+        drawCmd->wait();
+    }
+
+    void SVORaycastRenderer::renderSelectionMask(Vulcant::VulcantImage&             maskTarget,
+                                                 const Vulcant::Toolkit::SceneData& worldSceneData,
+                                                 const CADacomb::AABB3&             volumeBounds,
+                                                 const glm::dmat4&                  transformation,
+                                                 float                              pixelLodScale,
+                                                 uint32_t                           maxDepth)
+    {
+        if (!svoNodeBuffer)
+        {
+            return;
+        }
+
+        glm::ivec2 targetRes = maskTarget.getResolution();
+        if (targetRes.x <= 0 || targetRes.y <= 0)
+        {
+            return;
+        }
+
+        if (targetRes != lastMaskResolution || &maskTarget != lastMaskTarget)
+        {
+            lastMaskResolution = targetRes;
+            lastMaskTarget     = &maskTarget;
+            if (drawCmd)
+            {
+                drawCmd->wait();
+            }
+            maskPipeline.reset();
+        }
+
+        if (!maskPipeline)
+        {
+            std::vector<Vulcant::VulcantShader*> shaders          = { fragShader.get(), vertShader.get() };
+            std::vector<Vulcant::VulcantImage*>  colorAttachments = { &maskTarget };
+
+            Vulcant::VulcantRasterizationConfig rasterConfig;
+            rasterConfig.setCullMode(Vulcant::VulcantCullMode::None);
+            rasterConfig.setClear(false);
+
+            maskPipeline = device.createVulcanGraphicPipeline(shaders, colorAttachments, nullptr, nullptr, rasterConfig);
+        }
+
+        if (!descriptorSet)
+        {
+            std::vector<std::vector<std::shared_ptr<Vulcant::VulcantResource>>> sets;
+            sets.push_back({ sceneDataUbo->asResource(), raycastParamsUbo->asResource(), svoNodeBuffer->asResource(), beamBuffer->asResource(), paletteBuffer->asResource() });
+            descriptorSet = device.createSet(sets, *fragShader);
+        }
+
+        sceneDataUbo->uploadToGPU(&worldSceneData, 1);
+
+        raycastParams.setTransformation(transformation);
+        raycastParams.aabbMin       = glm::vec4(glm::vec3(volumeBounds.getMin()), 0.0f);
+        raycastParams.aabbSize      = glm::vec4(glm::vec3(volumeBounds.getSize()), 0.0f);
+        raycastParams.baseColor     = glm::vec4(1.0f);
+        raycastParams.svoDimension  = uploadedDimension;
+        raycastParams.maxSteps      = 512u;
+        raycastParams.maxDepth      = maxDepth;
+        raycastParams.pixelLodScale = std::max(0.25f, pixelLodScale);
+        raycastParams.beamWidth     = beamWidth;
+        raycastParams.beamHeight    = beamHeight;
+        raycastParams.beamTileSize  = beamTileSize;
+        raycastParams.beamEnabled   = 0u;
+        raycastParams.paletteSize   = paletteSize;
+        raycastParams.maskMode      = 1;
+        raycastParamsUbo->uploadToGPU(&raycastParams, 1);
+
+        drawCmd->wait();
+        drawCmd->startRecord();
+        drawCmd->beginRendering(*maskPipeline);
         drawCmd->setViewportAndScissor(glm::uvec2(targetRes.x, targetRes.y));
         drawCmd->drawIndirect(*indirectBuffer, descriptorSet.get(), proxyVertexBuffer.get());
         drawCmd->endRendering();

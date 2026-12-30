@@ -25,7 +25,7 @@ namespace CADacomb::Render
         float     normalEpsilon   = 0.001f;
         float     ambientStrength = 0.25f;
         float     pad0            = 0.0f;
-        float     pad1            = 0.0f;
+        uint32_t  maskMode        = 0u;
         float     pad2            = 0.0f;
     };
 }

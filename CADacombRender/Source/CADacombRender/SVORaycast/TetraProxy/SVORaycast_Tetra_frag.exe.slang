@@ -76,6 +76,15 @@ RaycastFragmentOutput main(TetraProxyVertexOutput input)
         discard;
     }
 
+    if (raycastParams.maskMode != 0)
+    {
+        RaycastFragmentOutput maskOutput;
+        maskOutput.color  = float4(1.0, 1.0, 1.0, 1.0);
+        maskOutput.normal = float4(0.0, 0.0, 0.0, 0.0);
+        maskOutput.depth  = 0.0;
+        return maskOutput;
+    }
+
     float3 hitNormalView = normalize(mul((float3x3)scene.viewMatrix, traceResult.hitNormalWorld));
 
     float3 baseColor = raycastParams.baseColor.rgb;

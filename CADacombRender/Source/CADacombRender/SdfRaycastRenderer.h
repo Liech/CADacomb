@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace CADacomb
 {
@@ -55,12 +56,36 @@ namespace CADacomb::Render
                     float                              normalEpsilon   = 0.001f,
                     float                              ambientStrength = 0.25f);
 
+        void renderSelectionMask(Vulcant::VulcantImage&             maskTarget,
+                                 const Vulcant::Toolkit::SceneData& worldSceneData,
+                                 const CADacomb::AABB3&             volumeBounds,
+                                 const glm::dmat4&                  transformation,
+                                 uint32_t                           maxSteps      = 128u,
+                                 float                              hitEpsilon    = 0.0005f,
+                                 float                              stepScale     = 1.0f,
+                                 float                              normalEpsilon = 0.001f);
+
         bool   isReady() const;
         size_t getActiveGridIndexCount() const;
 
       private:
         void               initializeResources();
-        void               ensurePipeline(Vulcant::VulcantImage& colorTarget, Vulcant::VulcantImage& normalTarget, Vulcant::VulcantImage& depthTarget);
+        void               ensurePipeline(std::unique_ptr<Vulcant::VulcantGraphicPipeline>& targetPipeline,
+                                          const std::vector<Vulcant::VulcantImage*>&        colorAttachments,
+                                          Vulcant::VulcantImage*                            depthAttachment,
+                                          bool                                              flipWinding);
+        void               drawPass(Vulcant::VulcantGraphicPipeline&   targetPipeline,
+                                    const glm::ivec2&                  targetRes,
+                                    const Vulcant::Toolkit::SceneData& worldSceneData,
+                                    const CADacomb::AABB3&             volumeBounds,
+                                    const glm::dmat4&                  transformation,
+                                    const glm::vec3&                   baseColor,
+                                    uint32_t                           maxSteps,
+                                    float                              hitEpsilon,
+                                    float                              stepScale,
+                                    float                              normalEpsilon,
+                                    float                              ambientStrength,
+                                    uint32_t                           maskMode);
         void               invalidatePipeline();
         void               uploadGpuInputs(const SdfGpuInputs& gpuInputs);
         void               pruneCurveGridsOnGpu(SdfGpuInputs& gpuInputs);
@@ -73,6 +98,7 @@ namespace CADacomb::Render
         std::unique_ptr<Vulcant::VulcantShader>          fragShader;
         std::unique_ptr<Vulcant::VulcantShader>          pruneShader;
         std::unique_ptr<Vulcant::VulcantGraphicPipeline> pipeline;
+        std::unique_ptr<Vulcant::VulcantGraphicPipeline> maskPipeline;
         std::unique_ptr<Vulcant::VulcantSet>             descriptorSet;
         std::unique_ptr<Vulcant::VulcantBuffer>          proxyVertexBuffer;
         std::unique_ptr<Vulcant::VulcantBuffer>          indirectBuffer;
@@ -91,7 +117,10 @@ namespace CADacomb::Render
         std::unique_ptr<Vulcant::VulcantComputeCommand>  pruneCmd;
         SdfRaycastParams                                 raycastParams;
         const Vulcant::VulcantImage*                     lastColorTarget = nullptr;
+        const Vulcant::VulcantImage*                     lastMaskTarget  = nullptr;
         glm::ivec2                                       lastResolution{ 0, 0 };
+        glm::ivec2                                       lastMaskResolution{ 0, 0 };
+        bool                                             lastMaskFlipWinding  = false;
         size_t                                           numbersCapacity      = 0;
         size_t                                           gradientHeaderCap    = 0;
         size_t                                           gradientStopCap      = 0;

@@ -29,7 +29,7 @@ namespace CADacomb::Render
         uint32_t  beamEnabled    = 1;
         int32_t   cameraTetIndex = -1;
         uint32_t  paletteSize    = 0;
-        int32_t   padding1       = 0;
+        int32_t   maskMode       = 0;
         int32_t   padding2       = 0;
     };
 }

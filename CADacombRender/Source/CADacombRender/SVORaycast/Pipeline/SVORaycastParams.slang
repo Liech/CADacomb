@@ -19,6 +19,6 @@ public struct SVORaycastParams
     public uint     beamEnabled;
     public int      cameraTetIndex;
     public uint     paletteSize;
-    public int      padding1;
+    public int      maskMode;
     public int      padding2;
 };

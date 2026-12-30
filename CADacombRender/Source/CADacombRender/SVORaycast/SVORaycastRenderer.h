@@ -61,6 +61,13 @@ namespace CADacomb::Render
                     float                              pixelLodScale = 1.0f,
                     uint32_t                           maxDepth      = 0);
 
+        void renderSelectionMask(Vulcant::VulcantImage&             maskTarget,
+                                 const Vulcant::Toolkit::SceneData& worldSceneData,
+                                 const CADacomb::AABB3&             volumeBounds,
+                                 const glm::dmat4&                  transformation,
+                                 float                              pixelLodScale = 1.0f,
+                                 uint32_t                           maxDepth      = 0);
+
         size_t   getUploadedNodeCount() const;
         uint32_t getUploadedDimension() const;
 
@@ -76,6 +83,7 @@ namespace CADacomb::Render
         std::unique_ptr<Vulcant::VulcantShader>          fragShader;
         std::unique_ptr<Vulcant::VulcantShader>          beamShader;
         std::unique_ptr<Vulcant::VulcantGraphicPipeline> pipeline;
+        std::unique_ptr<Vulcant::VulcantGraphicPipeline> maskPipeline;
         std::unique_ptr<Vulcant::VulcantSet>             descriptorSet;
         std::unique_ptr<Vulcant::VulcantSet>             beamDescriptorSet;
         std::unique_ptr<Vulcant::VulcantBuffer>          proxyVertexBuffer;
@@ -89,7 +97,9 @@ namespace CADacomb::Render
         std::unique_ptr<Vulcant::VulcantGraphicCommand>  drawCmd;
         SVORaycastParams                                 raycastParams;
         const Vulcant::VulcantImage*                     lastColorTarget = nullptr;
+        const Vulcant::VulcantImage*                     lastMaskTarget  = nullptr;
         glm::ivec2                                       lastResolution{ 0, 0 };
+        glm::ivec2                                       lastMaskResolution{ 0, 0 };
         uint32_t                                         beamWidth         = 0;
         uint32_t                                         beamHeight        = 0;
         uint32_t                                         beamTileSize      = 8;

@@ -210,7 +210,10 @@ namespace CADacomb::Render
     void SVOTetraRaycastRenderer::invalidatePipeline()
     {
         descriptorSet.reset();
+        maskPipeline.reset();
         pipeline.reset();
+        lastMaskTarget     = nullptr;
+        lastMaskResolution = { 0, 0 };
     }
 
     int32_t SVOTetraRaycastRenderer::findCameraTetrahedron(const glm::vec3& localCameraPos) const
@@ -317,11 +320,91 @@ namespace CADacomb::Render
         raycastParams.beamEnabled    = 0u;
         raycastParams.cameraTetIndex = findCameraTetrahedron(localCamPos);
         raycastParams.paletteSize    = paletteSize;
+        raycastParams.maskMode       = 0;
         raycastParamsUbo->uploadToGPU(&raycastParams, 1);
 
         drawCmd->wait();
         drawCmd->startRecord();
         drawCmd->beginRendering(*pipeline);
+        drawCmd->setViewportAndScissor(glm::uvec2(targetRes.x, targetRes.y));
+        drawCmd->drawIndirect(*indirectBuffer, descriptorSet.get(), surfaceVertexBuffer.get());
+        drawCmd->endRendering();
+        drawCmd->endRecord();
+        drawCmd->runAsync();
+        drawCmd->wait();
+    }
+
+    void SVOTetraRaycastRenderer::renderSelectionMask(Vulcant::VulcantImage&             maskTarget,
+                                                      const Vulcant::Toolkit::SceneData& worldSceneData,
+                                                      const CADacomb::AABB3&             volumeBounds,
+                                                      const glm::dmat4&                  transformation,
+                                                      float                              pixelLodScale,
+                                                      uint32_t                           maxDepth)
+    {
+        if (!svoNodeBuffer || !tetraVertexBuffer || !tetraBuffer || !surfaceVertexBuffer)
+        {
+            return;
+        }
+
+        glm::ivec2 targetRes = maskTarget.getResolution();
+        if (targetRes.x <= 0 || targetRes.y <= 0)
+        {
+            return;
+        }
+
+        if (targetRes != lastMaskResolution || &maskTarget != lastMaskTarget)
+        {
+            lastMaskResolution = targetRes;
+            lastMaskTarget     = &maskTarget;
+            if (drawCmd)
+            {
+                drawCmd->wait();
+            }
+            maskPipeline.reset();
+        }
+
+        if (!maskPipeline)
+        {
+            std::vector<Vulcant::VulcantShader*> shaders          = { fragShader.get(), vertShader.get() };
+            std::vector<Vulcant::VulcantImage*>  colorAttachments = { &maskTarget };
+
+            Vulcant::VulcantRasterizationConfig rasterConfig;
+            rasterConfig.setCullMode(Vulcant::VulcantCullMode::None);
+            rasterConfig.setClear(false);
+
+            maskPipeline = device.createVulcanGraphicPipeline(shaders, colorAttachments, nullptr, nullptr, rasterConfig);
+        }
+
+        if (!descriptorSet)
+        {
+            std::vector<std::vector<std::shared_ptr<Vulcant::VulcantResource>>> sets;
+            sets.push_back(
+              { sceneDataUbo->asResource(), raycastParamsUbo->asResource(), svoNodeBuffer->asResource(), tetraVertexBuffer->asResource(), tetraBuffer->asResource(), paletteBuffer->asResource() });
+            descriptorSet = device.createSet(sets, *fragShader);
+        }
+
+        sceneDataUbo->uploadToGPU(&worldSceneData, 1);
+
+        glm::vec3 worldCamPos = glm::vec3(worldSceneData.invViewMatrix[3]);
+        glm::vec3 localCamPos = glm::vec3(glm::inverse(transformation) * glm::dvec4(worldCamPos, 1.0));
+
+        raycastParams.setTransformation(transformation);
+        raycastParams.aabbMin        = glm::vec4(glm::vec3(volumeBounds.getMin()), 0.0f);
+        raycastParams.aabbSize       = glm::vec4(glm::vec3(volumeBounds.getSize()), 0.0f);
+        raycastParams.baseColor      = glm::vec4(1.0f);
+        raycastParams.svoDimension   = uploadedDimension;
+        raycastParams.maxSteps       = 512u;
+        raycastParams.maxDepth       = maxDepth;
+        raycastParams.pixelLodScale  = std::max(0.25f, pixelLodScale);
+        raycastParams.beamEnabled    = 0u;
+        raycastParams.cameraTetIndex = findCameraTetrahedron(localCamPos);
+        raycastParams.paletteSize    = paletteSize;
+        raycastParams.maskMode       = 1;
+        raycastParamsUbo->uploadToGPU(&raycastParams, 1);
+
+        drawCmd->wait();
+        drawCmd->startRecord();
+        drawCmd->beginRendering(*maskPipeline);
         drawCmd->setViewportAndScissor(glm::uvec2(targetRes.x, targetRes.y));
         drawCmd->drawIndirect(*indirectBuffer, descriptorSet.get(), surfaceVertexBuffer.get());
         drawCmd->endRendering();

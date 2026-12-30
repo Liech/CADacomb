@@ -96,57 +96,19 @@ namespace CADacomb::Render
     std::string SdfRaycastRenderer::buildVertexShaderSource()
     {
         return R"SLANG(
-struct SceneUniform
-{
-    float4x4 viewMatrix;
-    float4x4 projectionMatrix;
-    float4x4 invProjectionMatrix;
-    float4x4 invViewMatrix;
-    float4   cameraPos;
-    float2   resolution;
-    float    nearPlane;
-    float    farPlane;
-};
-
-struct SdfRaycastParams
-{
-    float4x4 modelMatrix;
-    float4x4 invModelMatrix;
-    float4x4 normalMatrix;
-    float4   aabbMin;
-    float4   aabbSize;
-    float4   baseColor;
-    uint     maxSteps;
-    float    hitEpsilon;
-    float    stepScale;
-    float    normalEpsilon;
-    float    ambientStrength;
-    float    pad0;
-    float    pad1;
-    float    pad2;
-};
-
-struct VertexInput
-{
-    float3 unitPosition : POSITION;
-};
-
-struct VertexOutput
-{
-    float4 position : SV_Position;
-};
-
-[[vk::binding(0, 0)]] ConstantBuffer<SceneUniform>     scene;
+struct SceneUniform { float4x4 viewMatrix; float4x4 projectionMatrix; float4x4 invProjectionMatrix; float4x4 invViewMatrix; float4 cameraPos; float2 resolution; float nearPlane; float farPlane; };
+struct SdfRaycastParams { float4x4 modelMatrix; float4x4 invModelMatrix; float4x4 normalMatrix; float4 aabbMin; float4 aabbSize; float4 baseColor; uint maxSteps; float hitEpsilon; float stepScale; float normalEpsilon; float ambientStrength; float pad0; uint maskMode; float pad2; };
+struct VertexInput { float3 unitPosition : POSITION; };
+struct VertexOutput { float4 position : SV_Position; };
+[[vk::binding(0, 0)]] ConstantBuffer<SceneUniform> scene;
 [[vk::binding(1, 0)]] ConstantBuffer<SdfRaycastParams> raycastParams;
-
 [shader("vertex")]
 VertexOutput main(VertexInput input)
 {
     VertexOutput output;
     float3 localPos = raycastParams.aabbMin.xyz + input.unitPosition * raycastParams.aabbSize.xyz;
     float4 worldPos = mul(raycastParams.modelMatrix, float4(localPos, 1.0));
-    float4 viewPos  = mul(scene.viewMatrix, worldPos);
-    output.position = mul(scene.projectionMatrix, viewPos);
+    output.position = mul(scene.projectionMatrix, mul(scene.viewMatrix, worldPos));
     return output;
 }
 )SLANG";
@@ -183,7 +145,7 @@ struct SdfRaycastParams
     float    normalEpsilon;
     float    ambientStrength;
     float    pad0;
-    float    pad1;
+    uint     maskMode;
     float    pad2;
 };
 
@@ -309,6 +271,15 @@ FragmentOutput main(FragmentInput input)
     if (!hit)
     {
         discard;
+    }
+
+    if (raycastParams.maskMode != 0u)
+    {
+        FragmentOutput maskOutput;
+        maskOutput.color  = float4(1.0, 1.0, 1.0, 1.0);
+        maskOutput.normal = float4(0.0, 0.0, 0.0, 0.0);
+        maskOutput.depth  = 0.0;
+        return maskOutput;
     }
 
     float3 normalLocal = estimateNormal(hitLocal, max(raycastParams.normalEpsilon, hitEps * 0.5));
@@ -660,22 +631,25 @@ FragmentOutput main(FragmentInput input)
     void SdfRaycastRenderer::invalidatePipeline()
     {
         descriptorSet.reset();
+        maskPipeline.reset();
         pipeline.reset();
+        lastMaskTarget     = nullptr;
+        lastMaskResolution = { 0, 0 };
     }
 
-    void SdfRaycastRenderer::ensurePipeline(Vulcant::VulcantImage& colorTarget, Vulcant::VulcantImage& normalTarget, Vulcant::VulcantImage& depthTarget)
+    void SdfRaycastRenderer::ensurePipeline(std::unique_ptr<Vulcant::VulcantGraphicPipeline>& targetPipeline,
+                                            const std::vector<Vulcant::VulcantImage*>&        colorAttachments,
+                                            Vulcant::VulcantImage*                            depthAttachment,
+                                            bool                                              flipWinding)
     {
-        if (!pipeline)
+        if (!targetPipeline)
         {
-            std::vector<Vulcant::VulcantShader*> shaders          = { fragShader.get(), vertShader.get() };
-            std::vector<Vulcant::VulcantImage*>  colorAttachments = { &colorTarget, &normalTarget };
-
-            Vulcant::VulcantRasterizationConfig rasterConfig;
-            rasterConfig.setFrontFace(lastFlipWinding ? Vulcant::VulcantFrontFace::Clockwise : Vulcant::VulcantFrontFace::CounterClockwise);
+            std::vector<Vulcant::VulcantShader*> shaders = { fragShader.get(), vertShader.get() };
+            Vulcant::VulcantRasterizationConfig  rasterConfig;
+            rasterConfig.setFrontFace(flipWinding ? Vulcant::VulcantFrontFace::Clockwise : Vulcant::VulcantFrontFace::CounterClockwise);
             rasterConfig.setCullMode(Vulcant::VulcantCullMode::Front);
             rasterConfig.setClear(false);
-
-            pipeline = device.createVulcanGraphicPipeline(shaders, colorAttachments, &depthTarget, nullptr, rasterConfig);
+            targetPipeline = device.createVulcanGraphicPipeline(shaders, colorAttachments, depthAttachment, nullptr, rasterConfig);
         }
 
         if (!descriptorSet)
@@ -696,6 +670,43 @@ FragmentOutput main(FragmentInput input)
         }
     }
 
+    void SdfRaycastRenderer::drawPass(Vulcant::VulcantGraphicPipeline&   targetPipeline,
+                                      const glm::ivec2&                  targetRes,
+                                      const Vulcant::Toolkit::SceneData& worldSceneData,
+                                      const CADacomb::AABB3&             volumeBounds,
+                                      const glm::dmat4&                  transformation,
+                                      const glm::vec3&                   baseColor,
+                                      uint32_t                           maxSteps,
+                                      float                              hitEpsilon,
+                                      float                              stepScale,
+                                      float                              normalEpsilon,
+                                      float                              ambientStrength,
+                                      uint32_t                           maskMode)
+    {
+        sceneDataUbo->uploadToGPU(&worldSceneData, 1);
+        raycastParams.setTransformation(transformation);
+        raycastParams.aabbMin         = glm::vec4(glm::vec3(volumeBounds.getMin()), 0.0f);
+        raycastParams.aabbSize        = glm::vec4(glm::vec3(volumeBounds.getSize()), 0.0f);
+        raycastParams.baseColor       = glm::vec4(baseColor, 1.0f);
+        raycastParams.maxSteps        = maxSteps;
+        raycastParams.hitEpsilon      = hitEpsilon;
+        raycastParams.stepScale       = stepScale;
+        raycastParams.normalEpsilon   = normalEpsilon;
+        raycastParams.ambientStrength = ambientStrength;
+        raycastParams.maskMode        = maskMode;
+        raycastParamsUbo->uploadToGPU(&raycastParams, 1);
+
+        drawCmd->wait();
+        drawCmd->startRecord();
+        drawCmd->beginRendering(targetPipeline);
+        drawCmd->setViewportAndScissor(glm::uvec2(targetRes.x, targetRes.y));
+        drawCmd->drawIndirect(*indirectBuffer, descriptorSet.get(), proxyVertexBuffer.get());
+        drawCmd->endRendering();
+        drawCmd->endRecord();
+        drawCmd->runAsync();
+        drawCmd->wait();
+    }
+
     void SdfRaycastRenderer::render(Vulcant::VulcantImage&             colorTarget,
                                     Vulcant::VulcantImage&             normalTarget,
                                     Vulcant::VulcantImage&             depthTarget,
@@ -709,17 +720,11 @@ FragmentOutput main(FragmentInput input)
                                     float                              normalEpsilon,
                                     float                              ambientStrength)
     {
-        if (!isReady())
-        {
-            return;
-        }
-
         glm::ivec2 targetRes = colorTarget.getResolution();
-        if (targetRes.x <= 0 || targetRes.y <= 0)
+        if (!isReady() || targetRes.x <= 0 || targetRes.y <= 0)
         {
             return;
         }
-
         bool flipWinding = (glm::determinant(glm::mat3(transformation)) * worldSceneData.projectionMatrix[1][1]) > 0.0f;
         if (targetRes != lastResolution || &colorTarget != lastColorTarget || flipWinding != lastFlipWinding)
         {
@@ -732,31 +737,38 @@ FragmentOutput main(FragmentInput input)
             }
             pipeline.reset();
         }
+        ensurePipeline(pipeline, { &colorTarget, &normalTarget }, &depthTarget, flipWinding);
+        drawPass(*pipeline, targetRes, worldSceneData, volumeBounds, transformation, baseColor, maxSteps, hitEpsilon, stepScale, normalEpsilon, ambientStrength, 0u);
+    }
 
-        ensurePipeline(colorTarget, normalTarget, depthTarget);
-
-        sceneDataUbo->uploadToGPU(&worldSceneData, 1);
-
-        raycastParams.setTransformation(transformation);
-        raycastParams.aabbMin         = glm::vec4(glm::vec3(volumeBounds.getMin()), 0.0f);
-        raycastParams.aabbSize        = glm::vec4(glm::vec3(volumeBounds.getSize()), 0.0f);
-        raycastParams.baseColor       = glm::vec4(baseColor, 1.0f);
-        raycastParams.maxSteps        = maxSteps;
-        raycastParams.hitEpsilon      = hitEpsilon;
-        raycastParams.stepScale       = stepScale;
-        raycastParams.normalEpsilon   = normalEpsilon;
-        raycastParams.ambientStrength = ambientStrength;
-        raycastParamsUbo->uploadToGPU(&raycastParams, 1);
-
-        drawCmd->wait();
-        drawCmd->startRecord();
-        drawCmd->beginRendering(*pipeline);
-        drawCmd->setViewportAndScissor(glm::uvec2(targetRes.x, targetRes.y));
-        drawCmd->drawIndirect(*indirectBuffer, descriptorSet.get(), proxyVertexBuffer.get());
-        drawCmd->endRendering();
-        drawCmd->endRecord();
-        drawCmd->runAsync();
-        drawCmd->wait();
+    void SdfRaycastRenderer::renderSelectionMask(Vulcant::VulcantImage&             maskTarget,
+                                                 const Vulcant::Toolkit::SceneData& worldSceneData,
+                                                 const CADacomb::AABB3&             volumeBounds,
+                                                 const glm::dmat4&                  transformation,
+                                                 uint32_t                           maxSteps,
+                                                 float                              hitEpsilon,
+                                                 float                              stepScale,
+                                                 float                              normalEpsilon)
+    {
+        glm::ivec2 targetRes = maskTarget.getResolution();
+        if (!isReady() || targetRes.x <= 0 || targetRes.y <= 0)
+        {
+            return;
+        }
+        bool flipWinding = (glm::determinant(glm::mat3(transformation)) * worldSceneData.projectionMatrix[1][1]) > 0.0f;
+        if (targetRes != lastMaskResolution || &maskTarget != lastMaskTarget || flipWinding != lastMaskFlipWinding)
+        {
+            lastMaskResolution  = targetRes;
+            lastMaskTarget      = &maskTarget;
+            lastMaskFlipWinding = flipWinding;
+            if (drawCmd)
+            {
+                drawCmd->wait();
+            }
+            maskPipeline.reset();
+        }
+        ensurePipeline(maskPipeline, { &maskTarget }, nullptr, flipWinding);
+        drawPass(*maskPipeline, targetRes, worldSceneData, volumeBounds, transformation, glm::vec3(1.0f), maxSteps, hitEpsilon, stepScale, normalEpsilon, 1.0f, 1u);
     }
 }
 

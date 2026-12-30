@@ -51,5 +51,10 @@ RaycastFragmentOutput main(ProxyVertexOutput input)
 
     DirectionalSVOShading shading;
 
-    return executeRaycastFragment(input, storage, proxy, lodPolicy, shading, beamAccelerator);
+    RaycastFragmentOutput output = executeRaycastFragment(input, storage, proxy, lodPolicy, shading, beamAccelerator);
+    if (raycastParams.maskMode != 0)
+    {
+        output.color = float4(1.0, 1.0, 1.0, 1.0);
+    }
+    return output;
 }
