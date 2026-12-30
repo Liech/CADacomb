@@ -4,6 +4,7 @@
 #include "CADacomb/Scene/Asset/AssetRegistry.h"
 #include "CADacomb/Scene/SceneGraph/ConnectionMode.h"
 #include "CADacomb/Scene/SceneGraph/Port/Port.h"
+#include "CADacomb/Scene/SceneGraph/Port/Roadblock.h"
 #include "CADacomb/Scene/SceneGraph/PortConnection.h"
 
 #include <algorithm>
@@ -57,9 +58,11 @@ namespace CADacomb::SceneGraph
 
                 if (stopOnRoadblocks && currentId != rootId)
                 {
-                    std::shared_ptr<const Port> parentPort = findPort(connection->getParentNodeId(), connection->getParentPortId());
-                    std::shared_ptr<const Port> childPort  = findPort(connection->getChildNodeId(), connection->getChildPortId());
-                    if ((parentPort != nullptr && parentPort->isRoadblock()) || (childPort != nullptr && childPort->isRoadblock()))
+                    std::shared_ptr<const Port> parentPort      = findPort(connection->getParentNodeId(), connection->getParentPortId());
+                    std::shared_ptr<const Port> childPort       = findPort(connection->getChildNodeId(), connection->getChildPortId());
+                    const auto*                 parentRoadblock = dynamic_cast<const Roadblock*>(parentPort.get());
+                    const auto*                 childRoadblock  = dynamic_cast<const Roadblock*>(childPort.get());
+                    if ((parentRoadblock != nullptr && parentRoadblock->isRoadblock()) || (childRoadblock != nullptr && childRoadblock->isRoadblock()))
                     {
                         continue;
                     }
@@ -502,7 +505,9 @@ std::string GraphTestAsset::getType() const
     return "GraphTest";
 }
 
-class GraphMockFixedPort : public CADacomb::SceneGraph::Port
+class GraphMockFixedPort final
+  : public CADacomb::SceneGraph::Port
+  , public CADacomb::SceneGraph::Roadblock
 {
   public:
     GraphMockFixedPort(const std::string& type, CADacomb::SceneGraph::PortGender gender, size_t maxAttachments, size_t maxLinks, const glm::dmat4& localTransform, bool roadblock = false);
@@ -590,7 +595,6 @@ class GraphMockAxisPort : public CADacomb::SceneGraph::Port
     CADacomb::SceneGraph::PortGender getGender() const override;
     size_t                           getMaxAttachments() const override;
     size_t                           getMaxLinks() const override;
-    bool                             isRoadblock() const override;
     glm::dmat4                       portToMatrix(const std::vector<double>& parameters) const override;
 
   private:
@@ -640,11 +644,6 @@ size_t GraphMockAxisPort::getMaxAttachments() const
 size_t GraphMockAxisPort::getMaxLinks() const
 {
     return maxLinks;
-}
-
-bool GraphMockAxisPort::isRoadblock() const
-{
-    return false;
 }
 
 glm::dmat4 GraphMockAxisPort::portToMatrix(const std::vector<double>& parameters) const
