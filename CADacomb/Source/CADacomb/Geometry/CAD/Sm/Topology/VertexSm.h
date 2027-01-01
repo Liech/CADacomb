@@ -24,6 +24,8 @@ namespace CADacomb::CAD
 
         glm::dvec3 getPosition() const override;
 
+        long getStableId() const override;
+
         std::vector<std::unique_ptr<Shape>> getChildren() const override;
 
         SmVertex* getVertex() const;

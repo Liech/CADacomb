@@ -26,6 +26,8 @@ namespace CADacomb::CAD
         SurfaceType getSurfaceType() const override;
         Orientation getOrientation() const override;
 
+        long getStableId() const override;
+
         std::vector<std::unique_ptr<Wire>>  getWires() const override;
         std::vector<std::unique_ptr<Shape>> getChildren() const override;
 

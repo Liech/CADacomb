@@ -21,6 +21,8 @@ namespace CADacomb::CAD
         virtual CurveType   getCurveType() const   = 0;
         virtual Orientation getOrientation() const = 0;
 
+        virtual long getStableId() const = 0;
+
         virtual std::unique_ptr<Vertex> getStart() const = 0;
         virtual std::unique_ptr<Vertex> getEnd() const   = 0;
 

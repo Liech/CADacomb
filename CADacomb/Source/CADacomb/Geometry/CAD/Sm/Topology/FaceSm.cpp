@@ -3,6 +3,7 @@
 #include "BrepTransformSm.h"
 #include "CADacomb/Core/Util/AABB3.h"
 #include "SmPyError.h"
+#include "TopologyIdsSm.h"
 #include "WireSm.h"
 #include "measure.h"
 #include <SmBSplineSurface.h>
@@ -134,6 +135,11 @@ namespace CADacomb::CAD
     Orientation FaceSm::getOrientation() const
     {
         return orientation;
+    }
+
+    long FaceSm::getStableId() const
+    {
+        return TopologyIdsSm::readStableId(face);
     }
 
     std::vector<std::unique_ptr<Wire>> FaceSm::getWires() const

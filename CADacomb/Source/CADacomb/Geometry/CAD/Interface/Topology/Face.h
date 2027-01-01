@@ -23,6 +23,8 @@ namespace CADacomb::CAD
         virtual SurfaceType getSurfaceType() const = 0;
         virtual Orientation getOrientation() const = 0;
 
+        virtual long getStableId() const = 0;
+
         virtual std::vector<std::unique_ptr<Wire>> getWires() const = 0;
 
         virtual std::pair<glm::dvec2, glm::dvec2> getUVBounds() const                                          = 0;

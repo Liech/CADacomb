@@ -12,5 +12,7 @@ namespace CADacomb::CAD
         virtual ~Vertex();
 
         virtual glm::dvec3 getPosition() const = 0;
+
+        virtual long getStableId() const = 0;
     };
 }

@@ -25,6 +25,8 @@ namespace CADacomb::CAD
         CurveType   getCurveType() const override;
         Orientation getOrientation() const override;
 
+        long getStableId() const override;
+
         std::unique_ptr<Vertex>             getStart() const override;
         std::unique_ptr<Vertex>             getEnd() const override;
         std::vector<std::unique_ptr<Shape>> getChildren() const override;

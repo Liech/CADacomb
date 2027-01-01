@@ -4,6 +4,7 @@
 #include "CADacomb/Core/Util/AABB3.h"
 #include "ShellSm.h"
 #include "SmPyError.h"
+#include "TopologyIdsSm.h"
 #include "ext_shared.h"
 #include "measure.h"
 #include <SmApiQueries.h>
@@ -16,11 +17,13 @@ namespace CADacomb::CAD
     SolidSm::SolidSm(SmBrep* brepInput)
       : brep(brepInput, &smlibpy::delete_brep)
     {
+        TopologyIdsSm::stamp(brep.get());
     }
 
     SolidSm::SolidSm(const std::shared_ptr<SmBrep>& brepInput)
       : brep(brepInput)
     {
+        TopologyIdsSm::stamp(brep.get());
     }
 
     SolidSm::~SolidSm() {}
@@ -168,3 +171,54 @@ namespace CADacomb::CAD
         return brep;
     }
 }
+
+#ifdef ISTESTPROJECT
+#include "CADacomb/Geometry/CAD/Interface/Topology/Edge.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Face.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Shell.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Vertex.h"
+#include "CADacomb/Geometry/CAD/Interface/Topology/Wire.h"
+#include <SmApiPrimitives.h>
+#include <catch2/catch_test_macros.hpp>
+#include <set>
+
+TEST_CASE("SolidSm/ConstructorStampsStableIdsOnWholeBrep")
+{
+    SmBrep* brep = nullptr;
+    REQUIRE(SM_SUCCESS == SmApiCreateBox(SmVector3d(0, 0, 0), 10, 10, 10, brep));
+
+    CADacomb::CAD::SolidSm solid(brep);
+
+    std::set<long> allIds;
+    std::vector<std::unique_ptr<CADacomb::CAD::Shell>> shells = solid.getShells();
+    REQUIRE(shells.size() == 1);
+
+    for (const std::unique_ptr<CADacomb::CAD::Shell>& shell : shells)
+    {
+        std::vector<std::unique_ptr<CADacomb::CAD::Face>> faces = shell->getFaces();
+        for (const std::unique_ptr<CADacomb::CAD::Face>& face : faces)
+        {
+            REQUIRE(face->getStableId() != 0);
+            allIds.insert(face->getStableId());
+
+            for (const std::unique_ptr<CADacomb::CAD::Wire>& wire : face->getWires())
+            {
+                for (const std::unique_ptr<CADacomb::CAD::Edge>& edge : wire->getEdges())
+                {
+                    REQUIRE(edge->getStableId() != 0);
+                    allIds.insert(edge->getStableId());
+
+                    std::unique_ptr<CADacomb::CAD::Vertex> start = edge->getStart();
+                    std::unique_ptr<CADacomb::CAD::Vertex> end   = edge->getEnd();
+                    REQUIRE(start->getStableId() != 0);
+                    REQUIRE(end->getStableId() != 0);
+                    allIds.insert(start->getStableId());
+                    allIds.insert(end->getStableId());
+                }
+            }
+        }
+    }
+
+    REQUIRE(allIds.size() == 26);
+}
+#endif

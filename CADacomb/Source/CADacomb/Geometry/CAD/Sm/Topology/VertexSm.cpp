@@ -2,6 +2,7 @@
 
 #include "BrepTransformSm.h"
 #include "CADacomb/Core/Util/AABB3.h"
+#include "TopologyIdsSm.h"
 #include <SmVertex.h>
 
 namespace CADacomb::CAD
@@ -49,6 +50,11 @@ namespace CADacomb::CAD
     {
         SmPoint3d point = vertex->GetPoint();
         return glm::dvec3(point.x, point.y, point.z);
+    }
+
+    long VertexSm::getStableId() const
+    {
+        return TopologyIdsSm::readStableId(vertex);
     }
 
     std::vector<std::unique_ptr<Shape>> VertexSm::getChildren() const

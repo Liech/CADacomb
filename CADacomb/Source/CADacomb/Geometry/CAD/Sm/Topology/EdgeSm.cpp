@@ -3,6 +3,7 @@
 #include "BrepTransformSm.h"
 #include "CADacomb/Core/Util/AABB3.h"
 #include "SmPyError.h"
+#include "TopologyIdsSm.h"
 #include "VertexSm.h"
 #include <SmBSplineCurve.h>
 #include <SmCircle.h>
@@ -89,6 +90,11 @@ namespace CADacomb::CAD
     Orientation EdgeSm::getOrientation() const
     {
         return orientation;
+    }
+
+    long EdgeSm::getStableId() const
+    {
+        return TopologyIdsSm::readStableId(edge);
     }
 
     std::unique_ptr<Vertex> EdgeSm::getStart() const
