@@ -270,3 +270,302 @@ namespace CADacomb::CAD
         return copied;
     }
 }
+
+#ifdef ISTESTPROJECT
+#include <catch2/catch_test_macros.hpp>
+#include <SmApiPrimitives.h>
+#include <SmAttribute.h>
+#include <SmContext.h>
+#include <SmEdge.h>
+#include <SmFace.h>
+#include <SmTopologySweep.h>
+#include <SmTransSweepGeometry.h>
+#include <SmVertex.h>
+#include <new>
+
+TEST_CASE("ShapeOperationsSm/SpikeBooleanUnionPreservesTagAttribute")
+{
+    SmBrep* brepA = nullptr;
+    REQUIRE(SM_SUCCESS == SmApiCreateBox(SmVector3d(0, 0, 0), 10, 10, 10, brepA));
+
+    const SmContext& context = *brepA->GetContext();
+
+    SmTArray<SmEdge*> taggedEdges;
+    brepA->GetEdges(taggedEdges);
+    for (ULONG i = 0; i < taggedEdges.GetSize(); i++)
+    {
+        taggedEdges[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 42));
+    }
+
+    SmTArray<SmVertex*> taggedVertices;
+    brepA->GetVertices(taggedVertices);
+    for (ULONG i = 0; i < taggedVertices.GetSize(); i++)
+    {
+        taggedVertices[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 42));
+    }
+
+    SmBrep* brepB = nullptr;
+    REQUIRE(SM_SUCCESS == SmApiCreateBox(SmVector3d(5, 5, 5), 10, 10, 10, brepB));
+
+    SmBrep* result = nullptr;
+    REQUIRE(SM_SUCCESS == SmApiBooleanUnion(brepA, brepB, result));
+
+    auto countTagged = [](auto& entityArray, long primaryId)
+    {
+        ULONG total = entityArray.GetSize();
+        ULONG tagged = 0;
+        for (ULONG i = 0; i < total; i++)
+        {
+            SmTArray<SmAttribute*> attributes;
+            entityArray[i]->GetAttributes(attributes);
+            for (ULONG j = 0; j < attributes.GetSize(); j++)
+            {
+                SmTagAttribute* tag = dynamic_cast<SmTagAttribute*>(attributes[j]);
+                if (tag != nullptr && tag->m_lPrimaryID == primaryId)
+                {
+                    tagged++;
+                    break;
+                }
+            }
+        }
+        return std::pair<ULONG, ULONG>(tagged, total);
+    };
+
+    SmTArray<SmEdge*> resultEdges;
+    result->GetEdges(resultEdges);
+    auto edgeCounts = countTagged(resultEdges, 42);
+    INFO("edges tagged after union: " << edgeCounts.first << " of " << edgeCounts.second);
+
+    SmTArray<SmVertex*> resultVertices;
+    result->GetVertices(resultVertices);
+    auto vertexCounts = countTagged(resultVertices, 42);
+    INFO("vertices tagged after union: " << vertexCounts.first << " of " << vertexCounts.second);
+
+    REQUIRE(edgeCounts.first > 0);
+
+    smlibpy::delete_brep(result);
+}
+
+TEST_CASE("ShapeOperationsSm/SpikeNonManifoldSweepPreservesTagAttribute")
+{
+    SmBrep* brep = nullptr;
+    REQUIRE(SM_SUCCESS == SmApiCreateBox(SmVector3d(0, 0, 0), 10, 10, 10, brep));
+
+    const SmContext& context = *brep->GetContext();
+
+    SmTArray<SmFace*> taggedFaces;
+    brep->GetFaces(taggedFaces);
+    for (ULONG i = 0; i < taggedFaces.GetSize(); i++)
+    {
+        taggedFaces[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 7));
+    }
+
+    SmTArray<SmEdge*> taggedEdges;
+    brep->GetEdges(taggedEdges);
+    for (ULONG i = 0; i < taggedEdges.GetSize(); i++)
+    {
+        taggedEdges[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 7));
+    }
+
+    SmTArray<SmVertex*> taggedVertices;
+    brep->GetVertices(taggedVertices);
+    for (ULONG i = 0; i < taggedVertices.GetSize(); i++)
+    {
+        taggedVertices[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 7));
+    }
+
+    REQUIRE(SM_SUCCESS == SmApiNonManifoldSweep(brep, nullptr, SmVector3d(0, 0, 1), 5, TRUE, FALSE, nullptr, nullptr, nullptr));
+
+    auto countTagged = [](auto& entityArray, long primaryId)
+    {
+        ULONG total = entityArray.GetSize();
+        ULONG tagged = 0;
+        for (ULONG i = 0; i < total; i++)
+        {
+            SmTArray<SmAttribute*> attributes;
+            entityArray[i]->GetAttributes(attributes);
+            for (ULONG j = 0; j < attributes.GetSize(); j++)
+            {
+                SmTagAttribute* tag = dynamic_cast<SmTagAttribute*>(attributes[j]);
+                if (tag != nullptr && tag->m_lPrimaryID == primaryId)
+                {
+                    tagged++;
+                    break;
+                }
+            }
+        }
+        return std::pair<ULONG, ULONG>(tagged, total);
+    };
+
+    SmTArray<SmFace*> resultFaces;
+    brep->GetFaces(resultFaces);
+    auto faceCounts = countTagged(resultFaces, 7);
+    INFO("faces tagged after sweep: " << faceCounts.first << " of " << faceCounts.second);
+
+    SmTArray<SmEdge*> resultEdges;
+    brep->GetEdges(resultEdges);
+    auto edgeCounts = countTagged(resultEdges, 7);
+    INFO("edges tagged after sweep: " << edgeCounts.first << " of " << edgeCounts.second);
+
+    SmTArray<SmVertex*> resultVertices;
+    brep->GetVertices(resultVertices);
+    auto vertexCounts = countTagged(resultVertices, 7);
+    INFO("vertices tagged after sweep: " << vertexCounts.first << " of " << vertexCounts.second);
+
+    REQUIRE(faceCounts.first > 0);
+    REQUIRE(vertexCounts.first > 0);
+
+    smlibpy::delete_brep(brep);
+}
+
+TEST_CASE("ShapeOperationsSm/SpikeTopologySweepTagsSweptTopology")
+{
+    SmBrep* brep = nullptr;
+    REQUIRE(SM_SUCCESS == SmApiCreateBox(SmVector3d(0, 0, 0), 10, 10, 10, brep));
+
+    const SmContext& context = *brep->GetContext();
+
+    SmTArray<SmEdge*> originalEdges;
+    brep->GetEdges(originalEdges);
+    for (ULONG i = 0; i < originalEdges.GetSize(); i++)
+    {
+        originalEdges[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 7));
+    }
+
+    SmTArray<SmVertex*> originalVertices;
+    brep->GetVertices(originalVertices);
+    for (ULONG i = 0; i < originalVertices.GetSize(); i++)
+    {
+        originalVertices[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 7));
+    }
+
+    SmTranslationalSweepGeometry geometry(SmVector3d(0, 0, 5));
+    SmTopologySweep              sweep(geometry, TRUE, FALSE, FALSE, FALSE, TRUE, 99);
+
+    REQUIRE(SM_SUCCESS == sweep.DoSweep(brep, nullptr));
+
+    REQUIRE(sweep.GetMapToHigher() != nullptr);
+    REQUIRE(sweep.GetMapToSame() != nullptr);
+
+    long activeTagID = 0;
+    REQUIRE(sweep.GetTagging(activeTagID));
+    INFO("sweep tag id: " << activeTagID);
+
+    auto countTagged = [](auto& entityArray, long primaryId)
+    {
+        ULONG total = entityArray.GetSize();
+        ULONG tagged = 0;
+        for (ULONG i = 0; i < total; i++)
+        {
+            SmTArray<SmAttribute*> attributes;
+            entityArray[i]->GetAttributes(attributes);
+            for (ULONG j = 0; j < attributes.GetSize(); j++)
+            {
+                SmTagAttribute* tag = dynamic_cast<SmTagAttribute*>(attributes[j]);
+                if (tag != nullptr && tag->m_lPrimaryID == primaryId)
+                {
+                    tagged++;
+                    break;
+                }
+            }
+        }
+        return std::pair<ULONG, ULONG>(tagged, total);
+    };
+
+    SmTArray<SmFace*> resultFaces;
+    brep->GetFaces(resultFaces);
+    auto tag99Faces = countTagged(resultFaces, 99);
+    auto tag7Faces  = countTagged(resultFaces, 7);
+    INFO("faces with tag 99: " << tag99Faces.first << " of " << tag99Faces.second << ", faces with tag 7: " << tag7Faces.first);
+
+    SmTArray<SmEdge*> resultEdges;
+    brep->GetEdges(resultEdges);
+    auto tag99Edges = countTagged(resultEdges, 99);
+    auto tag7Edges  = countTagged(resultEdges, 7);
+    INFO("edges with tag 99: " << tag99Edges.first << " of " << tag99Edges.second << ", edges with tag 7: " << tag7Edges.first);
+
+    SmTArray<SmVertex*> resultVertices;
+    brep->GetVertices(resultVertices);
+    auto tag7Vertices = countTagged(resultVertices, 7);
+    INFO("vertices with tag 7: " << tag7Vertices.first << " of " << resultVertices.GetSize());
+
+    REQUIRE(tag7Faces.first > 0);
+
+    smlibpy::delete_brep(brep);
+}
+
+TEST_CASE("ShapeOperationsSm/SpikeBrepCopyPreservesTagAttribute")
+{
+    SmBrep* brep = nullptr;
+    REQUIRE(SM_SUCCESS == SmApiCreateBox(SmVector3d(0, 0, 0), 10, 10, 10, brep));
+
+    const SmContext& context = *brep->GetContext();
+
+    SmTArray<SmFace*> taggedFaces;
+    brep->GetFaces(taggedFaces);
+    for (ULONG i = 0; i < taggedFaces.GetSize(); i++)
+    {
+        taggedFaces[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 7));
+    }
+
+    SmTArray<SmEdge*> taggedEdges;
+    brep->GetEdges(taggedEdges);
+    for (ULONG i = 0; i < taggedEdges.GetSize(); i++)
+    {
+        taggedEdges[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 7));
+    }
+
+    SmTArray<SmVertex*> taggedVertices;
+    brep->GetVertices(taggedVertices);
+    for (ULONG i = 0; i < taggedVertices.GetSize(); i++)
+    {
+        taggedVertices[i]->AddAttribute(new (context) SmTagAttribute(SM_AI_TAG, 7));
+    }
+
+    SmBrep* copied = nullptr;
+    REQUIRE(SM_SUCCESS == SmApiBrepCopy(brep, copied));
+
+    auto countTagged = [](auto& entityArray, long primaryId)
+    {
+        ULONG total = entityArray.GetSize();
+        ULONG tagged = 0;
+        for (ULONG i = 0; i < total; i++)
+        {
+            SmTArray<SmAttribute*> attributes;
+            entityArray[i]->GetAttributes(attributes);
+            for (ULONG j = 0; j < attributes.GetSize(); j++)
+            {
+                SmTagAttribute* tag = dynamic_cast<SmTagAttribute*>(attributes[j]);
+                if (tag != nullptr && tag->m_lPrimaryID == primaryId)
+                {
+                    tagged++;
+                    break;
+                }
+            }
+        }
+        return std::pair<ULONG, ULONG>(tagged, total);
+    };
+
+    SmTArray<SmFace*> copiedFaces;
+    copied->GetFaces(copiedFaces);
+    auto faceCounts = countTagged(copiedFaces, 7);
+    INFO("faces tagged after copy: " << faceCounts.first << " of " << faceCounts.second);
+
+    SmTArray<SmEdge*> copiedEdges;
+    copied->GetEdges(copiedEdges);
+    auto edgeCounts = countTagged(copiedEdges, 7);
+    INFO("edges tagged after copy: " << edgeCounts.first << " of " << edgeCounts.second);
+
+    SmTArray<SmVertex*> copiedVertices;
+    copied->GetVertices(copiedVertices);
+    auto vertexCounts = countTagged(copiedVertices, 7);
+    INFO("vertices tagged after copy: " << vertexCounts.first << " of " << vertexCounts.second);
+
+    REQUIRE(faceCounts.first > 0);
+    REQUIRE(edgeCounts.first > 0);
+    REQUIRE(vertexCounts.first > 0);
+
+    smlibpy::delete_brep(copied);
+    smlibpy::delete_brep(brep);
+}
+#endif
